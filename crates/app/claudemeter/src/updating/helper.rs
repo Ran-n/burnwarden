@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.265143
-+ Revised: 	2026/12/10 12:43:17.533862
++ Revised: 	2026/12/14 17:35:10.590965
 */
 
 //! The administrator's run, `claudemeter --replace-installed <download>`, handled in `main` before
-//! any window or log. Everything it trusts comes from its own environment and the built-in release
+//! any window or log file; it logs to the terminal only. Everything it trusts comes from its own environment and the built-in release
 //! keys: the program is this executable, the folder is the download's own (refused if it is a
 //! link), and the download is accepted only through its signature. Its exit code is the report
 //! (see the install module).

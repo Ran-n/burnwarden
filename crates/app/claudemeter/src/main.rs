@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/10 09:39:32.620640
++ Revised: 	2026/12/14 17:35:10.557570
 */
 
 //! claudemeter: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -40,8 +40,12 @@ fn main() -> ExitCode {
         }
     };
     match command {
-        // Before any window, log or lock: the administrator's copy only swaps and records, then exits.
-        Command::ReplaceInstalled(job) => ExitCode::from(updating::replace_installed(job)),
+        // Before any window, log file or lock: the administrator's copy only swaps and records, then
+        // exits. Its log goes to the terminal, so none of its lines is dropped.
+        Command::ReplaceInstalled(job) => {
+            logging::setup_terminal();
+            ExitCode::from(updating::replace_installed(job))
+        }
         Command::Help => {
             println!("{}", cli::HELP);
             ExitCode::SUCCESS

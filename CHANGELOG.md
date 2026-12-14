@@ -12,6 +12,10 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed the administrator step of an update dropping its own log lines: it starts before logging, so it now logs to the terminal
+
 ## [0.2.1] - 2026-12-11
 
 ### Changed

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.296782
-+ Revised: 	2026/12/10 09:39:32.500167
++ Revised: 	2026/12/14 17:35:10.523656
 */
 
 //! Logs to the terminal and to a daily file (the last [`KEPT_DAYS`] kept), at the level `LOG_LEVEL`
-//! names (`info` by default).
+//! names (`info` by default). The administrator step logs to the terminal only.
 
 use std::path::Path;
 
@@ -28,13 +28,32 @@ pub enum LogFile {
     TerminalOnly,
 }
 
-pub fn setup(folder: &Path) -> LogFile {
+/// The filter `LOG_LEVEL` names: warnings from every crate, and that level from the app's own.
+fn filter() -> EnvFilter {
     let level = std::env::var("LOG_LEVEL").unwrap_or_else(|_| DEFAULT_LEVEL.to_owned());
-    let filter = || EnvFilter::new(format!("warn,claudemeter={level}"));
-    let terminal = tracing_subscriber::fmt::layer()
+    EnvFilter::new(format!("warn,claudemeter={level}"))
+}
+
+/// The terminal layer, shared by the app's log and the administrator step's.
+fn terminal_layer<S>() -> impl tracing_subscriber::Layer<S>
+where
+    S: tracing::Subscriber + for<'span> tracing_subscriber::registry::LookupSpan<'span>,
+{
+    tracing_subscriber::fmt::layer()
         .with_timer(ChronoLocal::new(TIME_FORMAT.to_owned()))
         .with_writer(std::io::stderr)
-        .with_filter(filter());
+        .with_filter(filter())
+}
+
+/// The administrator step's log: the terminal only. It may run as another account, so it never
+/// writes into this user's log folder; what the app must know comes back through its exit code and
+/// note. Someone running it by hand from a console still sees every line.
+pub fn setup_terminal() {
+    tracing_subscriber::registry().with(terminal_layer()).init();
+}
+
+pub fn setup(folder: &Path) -> LogFile {
+    let terminal = terminal_layer();
     let appender = std::fs::create_dir_all(folder).map_err(|error| error.to_string()).and_then(|()| {
         RollingFileAppender::builder()
             .rotation(Rotation::DAILY)

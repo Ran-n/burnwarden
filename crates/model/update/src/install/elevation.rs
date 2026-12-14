@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/11 07:48:00.169082
++ Revised: 	2026/12/14 17:35:10.629224
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -88,7 +88,7 @@ pub fn run_elevated_replace(
 }
 
 /// Reads the elevated run's result: the exit code, or the error that stopped it from starting.
-/// Exit 2 still counts as installed (the new program is in place), so it is logged and let through.
+/// Exit 3 still counts as installed (the new program is in place), so it is logged and let through.
 pub fn elevated_outcome(result: io::Result<u32>, note: Option<Note>) -> Result<(), InstallError> {
     let (reason, detail) = note.map_or((None, String::new()), |note| (note.reason, note.detail));
     match result {

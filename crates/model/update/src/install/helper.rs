@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.821863
-+ Revised: 	2026/12/10 09:39:33.177238
++ Revised: 	2026/12/14 17:35:10.665076
 */
 
 //! The administrator's half of an update: `claudemeter --replace-installed <download>`. It runs
-//! before any window, log or single-instance lock and reports only by exit code (the app that
-//! started it reads the note the helper leaves beside the download).
+//! before any window, log file or single-instance lock, logs to the terminal only, and reports by
+//! exit code (the app that started it reads the note the helper leaves beside the download).
 //!
 //! Trust comes from the signature, never from the arguments. The only argument is the download,
 //! which must be an ordinary file named as a download, directly in a folder that is not a link. Its
