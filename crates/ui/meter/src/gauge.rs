@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/10 16:32:38.493801
++ Revised: 	2026/12/14 20:09:45.047329
 */
 
 //! The current session as an arc gauge, drawn like the app icon's: a 240° track open at the
-//! bottom, filled clockwise from the lower left.
+//! bottom, filled clockwise from the lower left. Behind the fill, a faint arc can show where the
+//! limit ends at the pace used so far; past the end it turns to the warning colour.
 
 use gpui_kit::{
     AnyElement, App, Bounds, Hsla, IntoElement, ParentElement, PathBuilder, Pixels, Point, Styled, Window, canvas, div,
@@ -26,6 +27,18 @@ const FIGURE_LIFT_SHARE: f32 = 0.08;
 pub struct GaugeColors {
     pub track: Hsla,
     pub fill: Hsla,
+    /// The faint arc to where the pace ends, when it ends under the cap.
+    pub projection: Hsla,
+    /// The faint arc when the pace runs past the cap: it fills the whole track.
+    pub overrun: Hsla,
+}
+
+/// What a gauge shows: the share used, and where the pace ends when it can be judged (percent,
+/// over 100 when it runs out first).
+#[derive(Debug, Clone, Copy)]
+pub struct Reading {
+    pub percent: f64,
+    pub projected: Option<f64>,
 }
 
 /// What sits inside the gauge: `figure` in the middle of the arc as seen, `caption` in the gap
@@ -36,8 +49,7 @@ pub struct Inside {
 }
 
 /// A square gauge `size` wide.
-pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: Inside) -> AnyElement {
-    let share = (percent.clamp(0., 100.) / 100.) as f32;
+pub fn render(reading: Reading, colors: GaugeColors, size: f32, inside: Inside) -> AnyElement {
     let radius = radius_for(size);
     let lift = radius * FIGURE_LIFT_SHARE;
     // The ends sit `radius · sin 30°` below the centre; the caption is centred on them.
@@ -47,7 +59,7 @@ pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: Inside) -> A
         .flex_none()
         .size(px(size))
         .child(
-            canvas(|_, _, _| (), move |bounds, (), window, _: &mut App| paint(bounds, share, colors, window))
+            canvas(|_, _, _| (), move |bounds, (), window, _: &mut App| paint(bounds, reading, colors, window))
                 .absolute()
                 .size_full(),
         )
@@ -80,10 +92,21 @@ fn radius_for(size: f32) -> f32 {
     size / 2. - stroke_for(size) / 2. - 1.
 }
 
-fn paint(bounds: Bounds<Pixels>, share: f32, colors: GaugeColors, window: &mut Window) {
+/// A percentage as a share of the track, within it.
+fn share_of(percent: f64) -> f32 {
+    (percent.clamp(0., 100.) / 100.) as f32
+}
+
+fn paint(bounds: Bounds<Pixels>, reading: Reading, colors: GaugeColors, window: &mut Window) {
     let size = f32::from(bounds.size.width.min(bounds.size.height));
     let (center, radius, stroke) = (bounds.center(), radius_for(size), stroke_for(size));
     arc(window, Arc { center, radius, stroke, sweep: SWEEP_DEGREES }, colors.track);
+    let share = share_of(reading.percent);
+    // Drawn under the fill, so only the stretch the pace still adds shows.
+    if let Some(projected) = reading.projected.filter(|projected| share_of(*projected) > share) {
+        let color = if projected > 100. { colors.overrun } else { colors.projection };
+        arc(window, Arc { center, radius, stroke, sweep: SWEEP_DEGREES * share_of(projected) }, color);
+    }
     if share > 0. {
         // A sliver stays visible however small the share.
         arc(window, Arc { center, radius, stroke, sweep: (SWEEP_DEGREES * share).max(2.) }, colors.fill);

@@ -1,25 +1,29 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/14 19:55:46.457194
++ Revised: 	2026/12/14 20:21:51.459378
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, the
-//! pace forecast in one line, and every limit as the same arc gauge, the app icon's, side by side.
+//! key to the pace's faint arcs, and every limit as the same arc gauge, the app icon's, side by side.
 
 use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
 use ui::{Text, format_countdown, format_percent, reset_line, tr, tr_with};
-use usage::{Account, Limit, Pace, Plan};
+use usage::{Account, Limit, Plan};
 
 use crate::bar;
-use crate::gauge::{self, GaugeColors, Inside};
+use crate::gauge::{self, GaugeColors, Inside, Reading};
 use crate::{bar_level, words};
 
 /// How wide each limit's gauge is.
 const GAUGE_SIZE: f32 = 84.;
+/// The pace's faint arc, as a share of the fill colour's opacity.
+const PROJECTION_OPACITY: f32 = 0.35;
+/// The faint arc of a pace that runs out first, in the warning colour.
+const OVERRUN_OPACITY: f32 = 0.8;
 
 /// A group of the page: the shared panel.
 pub fn group(cx: &App) -> Div {
@@ -71,24 +75,29 @@ fn plan_mark(language: Language, plan: &Plan, cx: &App) -> Div {
         .children(times.map(|times| div().text_xs().text_color(theme.muted_foreground).child(times)))
 }
 
-/// The pace forecast in one line: which limit runs out before it resets, in the warning colour, or
-/// that every limit holds and how close the closest ends.
-pub fn pace(language: Language, pace: &Pace, now: DateTime<Utc>, cx: &App) -> AnyElement {
+/// The key to the gauges' faint arcs: a sample of one, and what it means.
+pub fn pace_legend(language: Language, cx: &App) -> AnyElement {
     let theme = cx.theme();
-    let (line, color) = match pace {
-        Pace::RunsOut { kind, at, resets_at } => {
-            let left = format_countdown(language, now, *at).unwrap_or_default();
-            let early = format_countdown(language, *at, *resets_at).unwrap_or_default();
-            let name = words::gauge_label(language, kind);
-            (tr_with(language, Text::PaceRunsOut, &[&name, &left, &early]), theme.warning)
-        }
-        Pace::Holds { kind, percent } => {
-            let name = words::gauge_label(language, kind);
-            let share = format_percent(language, percent.round());
-            (tr_with(language, Text::PaceHolds, &[&name, &share]), theme.muted_foreground)
-        }
-    };
-    div().text_xs().text_color(color).child(line).into_any_element()
+    let sample = bar::fill(bar_level(0., usage::Severity::Normal), cx).opacity(PROJECTION_OPACITY);
+    div()
+        .flex()
+        .items_center()
+        .justify_center()
+        .gap_1p5()
+        .text_xs()
+        .text_color(theme.muted_foreground)
+        // On the track's colour, as the arcs are, so the sample matches them.
+        .child(
+            div()
+                .flex_none()
+                .w(px(14.))
+                .h(px(6.))
+                .rounded_full()
+                .bg(theme.muted)
+                .child(div().size_full().rounded_full().bg(sample)),
+        )
+        .child(tr(language, Text::PaceLegend))
+        .into_any_element()
 }
 
 /// When `limit` starts again, or that it hasn't started.
@@ -102,7 +111,19 @@ fn when(language: Language, limit: &Limit, now: DateTime<Utc>) -> String {
 /// Every limit, drawn the same: the gauge with its share inside, its name, and when it resets.
 pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) -> AnyElement {
     let theme = cx.theme();
-    let colors = GaugeColors { track: theme.muted, fill: bar::fill(bar_level(limit.percent, limit.severity), cx) };
+    let fill = bar::fill(bar_level(limit.percent, limit.severity), cx);
+    let colors = GaugeColors {
+        track: theme.muted,
+        fill,
+        projection: fill.opacity(PROJECTION_OPACITY),
+        overrun: theme.warning.opacity(OVERRUN_OPACITY),
+    };
+    let pace = usage::pace(limit, now);
+    let reading = Reading { percent: limit.percent, projected: pace.map(|pace| pace.projected) };
+    let runs_out = pace
+        .and_then(|pace| pace.runs_out_at)
+        .and_then(|at| format_countdown(language, now, at))
+        .map(|left| div().text_xs().text_color(theme.warning).child(tr_with(language, Text::PaceRunsOutIn, &[&left])));
     let inside = Inside {
         figure: div()
             .text_lg()
@@ -127,8 +148,9 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
         .flex_col()
         .items_center()
         .text_center()
-        .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside))
+        .child(gauge::render(reading, colors, GAUGE_SIZE, inside))
         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(words::gauge_label(language, &limit.kind)))
         .child(div().text_xs().text_color(theme.muted_foreground).child(when))
+        .children(runs_out)
         .into_any_element()
 }

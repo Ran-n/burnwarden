@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/14 19:21:16.426290
++ Revised: 	2026/12/14 20:09:45.101080
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
@@ -37,18 +37,15 @@ pub fn content(page: Page, figures: Figures, cx: &App) -> Vec<AnyElement> {
     }
 }
 
-/// The account, then every limit's gauge in one row that wraps when the window is narrow, over the
-/// pace forecast once it can be judged. A report with neither limits nor an account says so.
+/// The account, then every limit's gauge in one row that wraps when the window is narrow, each with
+/// its pace as a faint arc, over the key to those arcs once a pace can be judged. A report with neither limits nor an account says so.
 fn usage(figures: Figures, cx: &App) -> Vec<AnyElement> {
     let Figures { language, report, account, clock } = figures;
     let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
-    let pace = usage::pace(&report.limits, clock.now()).map(|pace| sections::pace(language, &pace, clock.now(), cx));
-    let row = div()
-        .flex()
-        .flex_col()
-        .gap_2()
-        .child(div().flex().flex_wrap().gap_2().children(gauges))
-        .children(pace.map(|line| div().text_center().child(line)));
+    // The key shows only while a gauge has a faint arc to explain.
+    let judged = report.limits.iter().any(|limit| usage::pace(limit, clock.now()).is_some());
+    let legend = judged.then(|| sections::pace_legend(language, cx));
+    let row = div().flex().flex_col().gap_2().child(div().flex().flex_wrap().gap_2().children(gauges)).children(legend);
     let mut blocks: Vec<AnyElement> =
         account.map(|account| sections::account(language, account, cx)).into_iter().collect();
     if !report.limits.is_empty() {

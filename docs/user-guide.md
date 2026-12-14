@@ -46,12 +46,12 @@ opens Settings.
   - **Week:** the weekly limit across every model.
   - ***Model* week:** a model's own weekly limit (for example *Fable week*), when your plan has one.
   - Any other limit the service reports, by the service's own name.
-- **Pace forecast**, one line under the gauges: at the speed you've used each limit so far in its
-  window, whether one runs out before it resets (*At this pace: Session runs out in 1 h 20 min,
-  1 h 40 min before it resets*, in the warning colour), or that you stay under every limit and how
-  full the closest one ends (*Week ends near 79%*). A window is judged once a tenth of it has gone
-  by (30 minutes of a session, about 17 hours of a week); before that, or while a limit is full,
-  the line is left out.
+- **Pace, on each gauge:** a faint arc carries on past the fill to where that limit will be when it
+  resets, at the speed you've used it so far in its window. If that pace runs out before the reset,
+  the faint arc fills the rest of the gauge in the warning colour and *Runs out in 3 h 3 min* shows
+  under it. A key under the gauges explains the faint arc. A window is judged once a tenth of it
+  has gone by (30 minutes of a session, about 17 hours of a week); before that, or while a limit is
+  full, its gauge has no faint arc.
 
 **Credits** shows, side by side:
 

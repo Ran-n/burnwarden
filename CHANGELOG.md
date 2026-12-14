@@ -14,7 +14,7 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Added
 
-- Added a pace forecast under the usage gauges: whether a limit runs out before it resets at the speed used so far, or how full the closest one ends
+- Added the pace to each usage gauge: a faint arc to where the limit ends at reset at the speed used so far, filling the gauge in the warning colour with "Runs out in …" under it when it runs out first
 - Added a pin to the header that keeps the window above other windows with one click (the same setting as in Settings › General); it turns green while on
 
 ### Changed

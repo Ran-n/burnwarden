@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/14 20:03:29.332849
++ Revised: 	2026/12/14 20:09:45.128548
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -55,10 +55,8 @@ texts! {
     NotStarted => "Starts when used", "Empieza al usarse";
     ShareOther => "Other", "Otros";
     UsedWord => "used", "usado";
-    PaceRunsOut => "At this pace: {} runs out in {}, {} before it resets",
-        "A este ritmo: {} se agota en {}, {} antes de reiniciarse";
-    PaceHolds => "At this pace you stay under every limit · {} ends near {}",
-        "A este ritmo no llegas a ningún límite · {} acaba cerca de {}";
+    PaceRunsOutIn => "Runs out in {}", "Se agota en {}";
+    PaceLegend => "Faint arc: where this pace ends at reset", "Arco tenue: dónde acaba este ritmo al reiniciarse";
     ResetsIn => "Resets in {}", "Reinicio en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";

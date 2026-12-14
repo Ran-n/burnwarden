@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 23:07:07.189243
-+ Revised: 	2026/12/10 16:32:38.375238
++ Revised: 	2026/12/14 20:17:16.507919
 */
 
 //! The gauges' figures are placed: measured on the capture, each percentage's ink is centred
@@ -79,8 +79,13 @@ impl Box2 {
 fn check(image: &Image, state: &Value) -> Result<(), String> {
     let token = |name: &str| hex(state["colors"][name].as_str().unwrap_or_default());
     let (track, fill, text) = (token("muted")?, token("success")?, token("foreground")?);
+    // The pace's faint arc: the fill at 35 % over the track it is drawn on.
+    let faint = blend(fill, track, PROJECTION_OPACITY);
     // Exact colours only: a stroke's core pixels are, and the light border is 5 off the track.
-    let is_arc = |x, y| close(image.pixel(x, y), track, 2) || close(image.pixel(x, y), fill, 2);
+    let is_arc = |x, y| {
+        let pixel = image.pixel(x, y);
+        close(pixel, track, 2) || close(pixel, fill, 2) || close(pixel, faint, 3)
+    };
     let arcs = gauge_arcs(image, &is_arc)?;
     if arcs.len() < 2 {
         return Err(format!("{} gauges found, not at least 2", arcs.len()));
@@ -154,6 +159,14 @@ fn runs(values: &[u32], gap: u32) -> Vec<(u32, u32)> {
         }
     }
     result
+}
+
+/// The pace's faint arc as a share of the fill colour (the meter's `PROJECTION_OPACITY`).
+const PROJECTION_OPACITY: f64 = 0.35;
+
+/// `over` at `alpha` on top of `under`.
+fn blend(over: [u8; 3], under: [u8; 3], alpha: f64) -> [u8; 3] {
+    std::array::from_fn(|i| (f64::from(over[i]) * alpha + f64::from(under[i]) * (1. - alpha)).round() as u8)
 }
 
 fn close(pixel: [u8; 3], color: [u8; 3], tolerance: u8) -> bool {
