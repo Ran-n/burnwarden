@@ -29,6 +29,7 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Fixed
 
+- Fixed a window left on another monitor than the main one reopening at Windows' default size (about 1536 × 1095) on the main monitor: it now reopens where it was, at its own size
 - Fixed the administrator step of an update dropping its own log lines: it starts before logging, so it now logs to the terminal
 
 ## [0.2.1] - 2026-12-11

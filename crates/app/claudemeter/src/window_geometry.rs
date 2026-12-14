@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:39.272800
-+ Revised: 	2026/12/14 20:03:29.227162
++ Revised: 	2026/12/14 20:31:24.055850
 */
 
 //! Where and how big the window opens, and the test driver's cloaked window. The window's life
 //! (opening, hiding, coming back) is in `app_window`.
 
-use gpui_kit::{App, Bounds, Pixels, Point, TitlebarOptions, WindowBounds, WindowOptions, point, px, size};
+use gpui_kit::{App, Bounds, DisplayId, Pixels, Point, TitlebarOptions, WindowBounds, WindowOptions, point, px, size};
 use settings::{WINDOW_LAYOUT, WindowPlacement};
 
 /// A wide, low window: the limits' gauges sit side by side and fit without scrolling.
@@ -40,14 +40,22 @@ const DEFAULT_ORIGIN: (f32, f32) = (80., 60.);
 /// grab it. Less, and the screen it was on is gone (unplugged, or the layout changed).
 const VISIBLE_GRIP: (f32, f32) = (100., 20.);
 
+/// A connected screen: GPUI's id for it and its area.
+#[derive(Debug, Clone, Copy)]
+pub struct Screen {
+    pub id: DisplayId,
+    pub bounds: Bounds<Pixels>,
+}
+
 /// The options for a new window: the saved place and size when still on a connected screen
-/// (`screens`, the main one first), otherwise the default place.
-pub fn window_options(
-    placement: Option<WindowPlacement>,
-    visibility: Visibility,
-    screens: &[Bounds<Pixels>],
-) -> WindowOptions {
-    let bounds = match placement {
+/// (`screens`, the main one first), otherwise the default place on the main screen.
+///
+/// The window is opened on the screen it goes to: GPUI checks the place against the screen it is
+/// given (the main one when none is), and a place on any other screen would get Windows' default
+/// place and size instead.
+pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility, screens: &[Screen]) -> WindowOptions {
+    let main = screens.first().copied();
+    let (bounds, display) = match placement {
         Some(saved) => {
             // A size chosen for an older layout (the tall column) doesn't fit this one: the
             // window reopens where it was, at the default size.
@@ -56,20 +64,26 @@ pub fn window_options(
             } else {
                 (saved.width, saved.height.max(MIN_SIZE.1))
             };
-            let origin = if is_on_a_screen(&saved, width, screens) {
-                point(px(saved.x), px(saved.y))
-            } else {
-                default_origin(screens)
+            let kept = Bounds::new(point(px(saved.x), px(saved.y)), size(px(width), px(height)));
+            let (origin, display) = match screen_for(kept, screens) {
+                Some(screen) => (kept.origin, Some(screen)),
+                // With no screens known, the saved place is trusted.
+                None if screens.is_empty() => (kept.origin, None),
+                None => (default_origin(main), main),
             };
-            let rectangle = Bounds::new(origin, size(px(width), px(height)));
-            if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) }
+            let rectangle = Bounds::new(origin, kept.size);
+            let bounds =
+                if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) };
+            (bounds, display)
         }
         None => {
-            WindowBounds::Windowed(Bounds::new(default_origin(screens), size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1))))
+            let rectangle = Bounds::new(default_origin(main), size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)));
+            (WindowBounds::Windowed(rectangle), main)
         }
     };
     WindowOptions {
         window_bounds: Some(bounds),
+        display_id: display.map(|screen| screen.id),
         window_min_size: Some(size(px(MIN_SIZE.0), px(MIN_SIZE.1))),
         // The header is the title bar: it drags the window and holds the close button.
         titlebar: Some(TitlebarOptions {
@@ -84,25 +98,29 @@ pub fn window_options(
     }
 }
 
-/// The connected screens' areas, the main one first.
-pub fn screens(cx: &App) -> Vec<Bounds<Pixels>> {
-    let main = cx.primary_display().map(|display| display.bounds());
-    main.into_iter().chain(cx.displays().iter().map(|display| display.bounds())).collect()
+/// The connected screens, the main one first.
+pub fn screens(cx: &App) -> Vec<Screen> {
+    let screen =
+        |display: &std::rc::Rc<dyn gpui_kit::PlatformDisplay>| Screen { id: display.id(), bounds: display.bounds() };
+    let main = cx.primary_display().map(|display| screen(&display));
+    main.into_iter().chain(cx.displays().iter().map(screen)).collect()
 }
 
-/// Whether enough of the saved title bar lies on one of `screens` to grab it. With no screens
-/// known, the saved place is trusted.
-fn is_on_a_screen(saved: &WindowPlacement, width: f32, screens: &[Bounds<Pixels>]) -> bool {
-    let title_bar = Bounds::new(point(px(saved.x), px(saved.y)), size(px(width), px(VISIBLE_GRIP.1)));
-    screens.is_empty()
-        || screens.iter().any(|screen| {
-            let shared = screen.intersect(&title_bar);
-            f32::from(shared.size.width) >= VISIBLE_GRIP.0 && f32::from(shared.size.height) >= VISIBLE_GRIP.1
-        })
+/// The screen a saved window goes back to: the one under its centre (the one GPUI checks the place
+/// against), as long as enough of its title bar lies on a screen to grab it. `None` when it would be
+/// out of reach: the screen it was on is gone.
+fn screen_for(window: Bounds<Pixels>, screens: &[Screen]) -> Option<Screen> {
+    let title_bar = Bounds::new(window.origin, size(window.size.width, px(VISIBLE_GRIP.1)));
+    let reachable = screens.iter().any(|screen| {
+        let shared = screen.bounds.intersect(&title_bar);
+        f32::from(shared.size.width) >= VISIBLE_GRIP.0 && f32::from(shared.size.height) >= VISIBLE_GRIP.1
+    });
+    let centre = window.center();
+    reachable.then(|| screens.iter().find(|screen| screen.bounds.contains(&centre)).copied()).flatten()
 }
 
-fn default_origin(screens: &[Bounds<Pixels>]) -> Point<Pixels> {
-    let corner = screens.first().map_or(point(px(0.), px(0.)), |main| main.origin);
+fn default_origin(main: Option<Screen>) -> Point<Pixels> {
+    let corner = main.map_or(point(px(0.), px(0.)), |main| main.bounds.origin);
     point(corner.x + px(DEFAULT_ORIGIN.0), corner.y + px(DEFAULT_ORIGIN.1))
 }
 
@@ -145,16 +163,49 @@ mod tests {
         assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)));
     }
 
+    fn screen(id: u64, x: f32, y: f32) -> Screen {
+        Screen { id: DisplayId::new(id), bounds: Bounds::new(point(px(x), px(y)), size(px(2560.), px(1440.))) }
+    }
+
     #[test]
     fn a_place_on_a_screen_that_is_gone_moves_to_the_main_screen() {
-        let main = Bounds::new(point(px(0.), px(0.)), size(px(1920.), px(1080.)));
-        let unplugged = WindowPlacement { x: 2500., y: 100., ..SAVED };
+        let main = screen(1, 0., 0.);
+        let unplugged = WindowPlacement { x: 2700., y: 100., ..SAVED };
         let options = window_options(Some(unplugged), Visibility::Shown, &[main]);
         let Some(WindowBounds::Windowed(bounds)) = options.window_bounds else { panic!("windowed") };
         assert_eq!(bounds.origin, point(px(80.), px(60.)));
         assert_eq!(bounds.size, size(px(600.), px(420.)));
+        assert_eq!(options.display_id, Some(main.id));
         let kept = window_options(Some(SAVED), Visibility::Shown, &[main]);
         let Some(WindowBounds::Windowed(bounds)) = kept.window_bounds else { panic!("windowed") };
         assert_eq!(bounds.origin, point(px(30.), px(40.)));
+    }
+
+    #[test]
+    fn a_window_reopens_on_the_screen_it_was_on_not_the_main_one() {
+        // A screen left of the main one, at negative x: GPUI must be told it, or it opens the
+        // window at Windows' default size on the main screen.
+        let (main, left) = (screen(1, 0., 0.), screen(2, -2560., 0.));
+        let saved = WindowPlacement { x: -1716., y: 670., width: 460., height: 330., ..SAVED };
+        let options = window_options(Some(saved), Visibility::Shown, &[main, left]);
+        assert_eq!(options.display_id, Some(left.id));
+        let Some(WindowBounds::Windowed(bounds)) = options.window_bounds else { panic!("windowed") };
+        assert_eq!(bounds, Bounds::new(point(px(-1716.), px(670.)), size(px(460.), px(330.))));
+    }
+
+    #[test]
+    fn a_window_across_two_screens_goes_to_the_one_under_its_centre() {
+        let (main, left) = (screen(1, 0., 0.), screen(2, -2560., 0.));
+        // Mostly on the main screen, its left edge on the other.
+        let saved = WindowPlacement { x: -100., y: 100., width: 460., height: 330., ..SAVED };
+        let options = window_options(Some(saved), Visibility::Shown, &[main, left]);
+        assert_eq!(options.display_id, Some(main.id));
+    }
+
+    #[test]
+    fn a_new_window_opens_on_the_main_screen() {
+        let (main, left) = (screen(1, 0., 0.), screen(2, -2560., 0.));
+        assert_eq!(window_options(None, Visibility::Shown, &[main, left]).display_id, Some(main.id));
+        assert_eq!(window_options(None, Visibility::Shown, &[]).display_id, None);
     }
 }
