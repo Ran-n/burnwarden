@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 16:32:38.621685
++ Revised: 	2026/12/14 19:24:04.177718
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -14,6 +14,8 @@ texts! {
     // Shell
     NavMeter => "Usage", "Uso";
     NavSettings => "Settings", "Ajustes";
+    PinOnTop => "Keep above other windows", "Mantener encima de las demás ventanas";
+    UnpinOnTop => "Stop keeping above other windows", "Dejar de mantener encima de las demás ventanas";
     CloseWindow => "Close", "Cerrar";
     NavCredits => "Credits", "Créditos";
     NavResets => "Resets", "Reinicios";
@@ -53,8 +55,10 @@ texts! {
     NotStarted => "Starts when used", "Empieza al usarse";
     ShareOther => "Other", "Otros";
     UsedWord => "used", "usado";
-    NearestLimit => "Nearest limit: {}", "Límite más cercano: {}";
-    PercentUsed => "{} used", "{} usado";
+    PaceRunsOut => "At this pace: {} runs out in {}, {} before it resets",
+        "A este ritmo: {} se agota en {}, {} antes de reiniciarse";
+    PaceHolds => "At this pace you stay under every limit · {} ends near {}",
+        "A este ritmo no llegas a ningún límite · {} acaba cerca de {}";
     ResetsIn => "Resets in {}", "Se reinicia en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/10 16:32:38.337847
++ Revised: 	2026/12/14 19:32:45.691568
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -22,7 +22,32 @@ pub fn cases() -> Vec<Case> {
         ("click pages".to_owned(), Box::new(click_pages)),
         ("click settings tabs".to_owned(), Box::new(click_settings_tabs)),
         ("click refresh".to_owned(), Box::new(click_refresh)),
+        ("click keep on top".to_owned(), Box::new(click_keep_on_top)),
     ]
+}
+
+/// The header's pin turns keep-on-top on and off; the setting is saved and the pin shows its state.
+fn click_keep_on_top(shared: &mut Shared) -> Result<(), String> {
+    let app = shared.app();
+    app.show(json!({"page":"meter","theme":"light","language":"english","meter":{"always_on_top":false}}), NORMAL)?;
+    let result = (|| {
+        let colors = Colors::from_state(&app.state()?)?;
+        let pin = header_parts(&app.capture()?, &colors)?.pin;
+        app.click(pin.center())?;
+        app.wait_for(SOON, |state| state["settings"]["meter"]["always_on_top"] == true)?;
+        let on = app.capture()?.crop(pin);
+        app.click(pin.center())?;
+        app.wait_for(SOON, |state| state["settings"]["meter"]["always_on_top"] == false)?;
+        // Both captures follow a click on the pin, so any hover look is the same in each: only the
+        // selected state can tell them apart.
+        let off = app.capture()?.crop(pin);
+        if on.rgba == off.rgba {
+            return Err("the pin looks the same turned on as off".to_owned());
+        }
+        Ok(())
+    })();
+    app.show(json!({"page":"meter","meter":{"always_on_top":false}}), NORMAL)?;
+    result
 }
 
 /// Each header tab opens its page, and the gear opens Settings; the choice is saved.

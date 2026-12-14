@@ -25,7 +25,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then the nearest limit, the week at 44.1%, as one bar; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
+<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%), with the pace forecast under them: you stay under every limit, the week ends near 79%">
 
 [Why](#why-claudemeter) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-claudemeter) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -42,7 +42,7 @@ Your plan's limits live on a web page you have to open, sign in to and refresh. 
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
 - **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch.
-- **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows and start when you log on.
+- **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows (one click on the pin) and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
 - **Polite to the service.** It asks every 5 minutes by default (1, 5, 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
 
@@ -54,7 +54,7 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 
 | Page | What it's for |
 |---|---|
-| **Usage** | Your account and plan, the nearest limit as one bar, and a gauge per limit with its reset countdown |
+| **Usage** | Your account and plan, a gauge per limit with its reset countdown, and a pace forecast: which limit runs out before it resets, or how full the closest ends |
 | **Credits** | Your extra-usage credits and your linked API organisation |
 | **Resets** | The limit resets your plan grants, how many are left and until when |
 | **Activity** | Where the week's usage went |

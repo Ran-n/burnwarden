@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/10 16:32:38.531372
++ Revised: 	2026/12/14 19:21:16.390318
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, the
-//! nearest limit as one bar, and every limit as the same arc gauge, the app icon's, side by side.
+//! pace forecast in one line, and every limit as the same arc gauge, the app icon's, side by side.
 
 use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
-use ui::{Text, format_percent, reset_line, tr, tr_with};
-use usage::{Account, Limit, Plan};
+use ui::{Text, format_countdown, format_percent, reset_line, tr, tr_with};
+use usage::{Account, Limit, Pace, Plan};
 
 use crate::bar;
 use crate::gauge::{self, GaugeColors, Inside};
@@ -71,33 +71,24 @@ fn plan_mark(language: Language, plan: &Plan, cx: &App) -> Div {
         .children(times.map(|times| div().text_xs().text_color(theme.muted_foreground).child(times)))
 }
 
-/// The limit that stops you first, as one bar: its name, when it starts again and its share
-/// above it. Once it resets, the next refresh brings up whichever is then the fullest.
-pub fn nearest(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) -> AnyElement {
+/// The pace forecast in one line: which limit runs out before it resets, in the warning colour, or
+/// that every limit holds and how close the closest ends.
+pub fn pace(language: Language, pace: &Pace, now: DateTime<Utc>, cx: &App) -> AnyElement {
     let theme = cx.theme();
-    let level = bar_level(limit.percent, limit.severity);
-    let name = words::gauge_label(language, &limit.kind);
-    let share = tr_with(language, Text::PercentUsed, &[&format_percent(language, limit.percent)]);
-    let title = div()
-        .flex()
-        .items_baseline()
-        .gap_2()
-        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(tr_with(language, Text::NearestLimit, &[&name])))
-        .child(div().text_xs().text_color(theme.muted_foreground).child(when(language, limit, now)));
-    div()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .child(
-            div()
-                .flex()
-                .items_baseline()
-                .justify_between()
-                .child(title)
-                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(share)),
-        )
-        .child(bar::render(limit.percent, level, cx))
-        .into_any_element()
+    let (line, color) = match pace {
+        Pace::RunsOut { kind, at, resets_at } => {
+            let left = format_countdown(language, now, *at).unwrap_or_default();
+            let early = format_countdown(language, *at, *resets_at).unwrap_or_default();
+            let name = words::gauge_label(language, kind);
+            (tr_with(language, Text::PaceRunsOut, &[&name, &left, &early]), theme.warning)
+        }
+        Pace::Holds { kind, percent } => {
+            let name = words::gauge_label(language, kind);
+            let share = format_percent(language, percent.round());
+            (tr_with(language, Text::PaceHolds, &[&name, &share]), theme.muted_foreground)
+        }
+    };
+    div().text_xs().text_color(color).child(line).into_any_element()
 }
 
 /// When `limit` starts again, or that it hasn't started.

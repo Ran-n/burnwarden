@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/10 18:03:53.665765
++ Revised: 	2026/12/14 19:24:04.218358
 */
 
-//! The header, which is also the window's title bar: the usage tabs on the left; Settings,
-//! hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
+//! The header, which is also the window's title bar: the usage tabs on the left; keep-on-top,
+//! Settings, hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
 
+use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizable};
 use gpui_kit::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, WindowControlArea, div};
@@ -74,10 +75,24 @@ fn tabs(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> Ve
         .collect()
 }
 
-/// Settings, then hide-to-tray, as icons.
-fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> [Button; 2] {
+/// Keep-on-top, Settings, then hide-to-tray, as icons.
+fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> [Button; 3] {
     let session = workspace.session.read(cx);
     let (language, has_tray) = (session.language(), session.has_tray());
+    let pinned = session.settings().meter.always_on_top;
+    let pin_text = tr(language, if pinned { Text::UnpinOnTop } else { Text::PinOnTop });
+    let pinner = workspace.session.clone();
+    // The same setting as the General tab's box: either one turns it on or off.
+    let pin = Button::new("keep-on-top")
+        .ghost()
+        .small()
+        .icon(if pinned { AssetIcon::PinOff } else { AssetIcon::Pin })
+        .tooltip(pin_text)
+        .accessibility_label(pin_text)
+        .selected(pinned)
+        .on_click(move |_, _, cx| {
+            pinner.update(cx, |session, cx| session.update_settings(|s| s.meter.always_on_top = !pinned, cx))
+        });
     let settings = Button::new("page-settings")
         .ghost()
         .small()
@@ -95,7 +110,7 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .accessibility_label(tr(language, if has_tray { Text::HideToTray } else { Text::NoTray }))
         .disabled(!has_tray)
         .on_click(move |_, _, cx| hider.update(cx, |session, cx| session.request_hide(cx)));
-    [settings, hide]
+    [pin, settings, hide]
 }
 
 /// The usage tabs, left to right; Activity only while the breakdown is shown.

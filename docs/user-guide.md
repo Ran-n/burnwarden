@@ -30,16 +30,14 @@ because it asks for your usage under Claude Code's name.
 ## The usage tabs
 
 The window is wide and low. The tabs along the top are **Usage**, **Credits**, **Resets** and
-**Activity**; the gear on the right opens Settings.
+**Activity**. On the right, the pin keeps the window above other windows (click it again to stop;
+it's the same setting as in Settings › General), and the gear opens Settings.
 
 **Usage** shows:
 
 - **Account:** your name over your e-mail and organisation (left out when it is only the default
   one named after you); on the right, your plan's name (for
   example *Max*) with its multiple under it (*5× usage*).
-- **Nearest limit** (with two limits or more): one bar for the limit that stops you first, the
-  fullest one, with its share and when it resets. Once it resets, the bar moves on to whichever
-  limit is then the fullest.
 - **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used inside the
   arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
   started yet says *Starts when used*.
@@ -47,6 +45,12 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
   - **Week:** the weekly limit across every model.
   - ***Model* week:** a model's own weekly limit (for example *Fable week*), when your plan has one.
   - Any other limit the service reports, by the service's own name.
+- **Pace forecast**, one line under the gauges: at the speed you've used each limit so far in its
+  window, whether one runs out before it resets (*At this pace: Session runs out in 1 h 20 min,
+  1 h 40 min before it resets*, in the warning colour), or that you stay under every limit and how
+  full the closest one ends (*Week ends near 79%*). A window is judged once a tenth of it has gone
+  by (30 minutes of a session, about 17 hours of a week); before that, or while a limit is full,
+  the line is left out.
 
 **Credits** shows, side by side:
 

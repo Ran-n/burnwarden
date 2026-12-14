@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 14:16:18.454612
++ Revised: 	2026/12/14 19:24:04.138889
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -54,7 +54,7 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: &LogFile) -> ExitCode {
     updating::start_up_chores(&update_services);
     let relaunch_failed = Arc::new(OnceLock::new());
     let launch = Launch { wiring, update_services, listener, events, start, relaunch_failed: relaunch_failed.clone() };
-    gpui_kit::application().with_assets(gpui_kit::assets::Assets).run(move |cx| launch.open(cx));
+    gpui_kit::application().with_assets(ui::AppAssets).run(move |cx| launch.open(cx));
     // Told only now: a dialog inside GPUI's quit would run a message loop while the app is busy.
     if let Some(language) = relaunch_failed.get() {
         tell_user_in(*language, Text::RelaunchFailed);

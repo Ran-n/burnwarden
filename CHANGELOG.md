@@ -12,6 +12,15 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Added a pace forecast under the usage gauges: whether a limit runs out before it resets at the speed used so far, or how full the closest one ends
+- Added a pin to the header that keeps the window above other windows with one click (the same setting as in Settings › General)
+
+### Removed
+
+- Removed the nearest-limit bar from the Usage tab: it only repeated the fullest gauge
+
 ### Fixed
 
 - Fixed the administrator step of an update dropping its own log lines: it starts before logging, so it now logs to the terminal
