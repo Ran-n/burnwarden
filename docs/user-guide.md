@@ -30,8 +30,9 @@ because it asks for your usage under Claude Code's name.
 ## The usage tabs
 
 The window is wide and low. The tabs along the top are **Usage**, **Credits**, **Resets** and
-**Activity**. On the right, the pin keeps the window above other windows (click it again to stop;
-it's the same setting as in Settings › General), and the gear opens Settings.
+**Activity**. On the right, the pin keeps the window above other windows. It's on from the start and green while
+on; click it to turn it off or on again (it's the same setting as in Settings › General). The gear
+opens Settings.
 
 **Usage** shows:
 
@@ -97,7 +98,7 @@ Settings has its own tabs: **General** (usage and system), **Appearance** (theme
 | Setting | What it does |
 |---|---|
 | **Refresh every (minutes)** | 1, 5 (default), 15, 30 or 60 minutes between automatic refreshes |
-| **Keep the window above other windows** | The window stays on top of other windows |
+| **Keep the window above other windows** | The window stays on top of other windows; on by default, and the same as the header's pin |
 | **Show where the week's usage went** | Shows or hides the weekly breakdown |
 | **Appearance** | System, Light or Dark |
 | **Language** | System, English or Español |

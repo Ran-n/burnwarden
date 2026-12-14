@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/10 08:01:56.986459
++ Revised: 	2026/12/14 20:03:33.943619
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -153,7 +153,7 @@ mod tests {
     fn a_passed_reset_reads_any_moment() {
         assert_eq!(format_countdown(Language::English, at(17, 1), at(17, 0)), None);
         assert_eq!(reset_line(Language::English, at(17, 1), at(17, 0)), "Resets any moment");
-        assert_eq!(reset_line(Language::Spanish, at(16, 0), at(17, 0)), "Se reinicia en 1 h 0 min");
+        assert_eq!(reset_line(Language::Spanish, at(16, 0), at(17, 0)), "Reinicio en 1 h 0 min");
     }
 
     #[test]

@@ -15,7 +15,13 @@ All notable changes to claudemeter are recorded here. The format follows
 ### Added
 
 - Added a pace forecast under the usage gauges: whether a limit runs out before it resets at the speed used so far, or how full the closest one ends
-- Added a pin to the header that keeps the window above other windows with one click (the same setting as in Settings › General)
+- Added a pin to the header that keeps the window above other windows with one click (the same setting as in Settings › General); it turns green while on
+
+### Changed
+
+- Changed the window to be smaller: 460 × 330 by default (was 560 × 380), at least 440 × 310, with smaller gauges; a size saved for the bigger window reopens at the new default
+- Changed keep-on-top to be on by default for new settings
+- Changed the Spanish reset countdown to the shorter "Reinicio en …"
 
 ### Removed
 

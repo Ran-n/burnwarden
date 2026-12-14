@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/14 19:21:16.390318
++ Revised: 	2026/12/14 19:55:46.457194
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, the
@@ -19,7 +19,7 @@ use crate::gauge::{self, GaugeColors, Inside};
 use crate::{bar_level, words};
 
 /// How wide each limit's gauge is.
-const GAUGE_SIZE: f32 = 96.;
+const GAUGE_SIZE: f32 = 84.;
 
 /// A group of the page: the shared panel.
 pub fn group(cx: &App) -> Div {

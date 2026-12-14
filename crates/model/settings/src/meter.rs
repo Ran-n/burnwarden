@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.727229
-+ Revised: 	2026/12/09 17:10:24.727229
++ Revised: 	2026/12/14 19:55:46.431084
 */
 
 //! How the meter behaves: how often it asks, and whether its window stays on top.
@@ -24,7 +24,7 @@ pub struct MeterPreferences {
 
 impl Default for MeterPreferences {
     fn default() -> Self {
-        Self { refresh_minutes: DEFAULT_REFRESH_MINUTES, always_on_top: false, show_breakdown: true }
+        Self { refresh_minutes: DEFAULT_REFRESH_MINUTES, always_on_top: true, show_breakdown: true }
     }
 }
 
@@ -35,6 +35,6 @@ mod tests {
     #[test]
     fn defaults_refresh_every_five_minutes_in_a_normal_window() {
         let parsed: MeterPreferences = serde_json::from_str("{}").unwrap();
-        assert_eq!(parsed, MeterPreferences { refresh_minutes: 5, always_on_top: false, show_breakdown: true });
+        assert_eq!(parsed, MeterPreferences { refresh_minutes: 5, always_on_top: true, show_breakdown: true });
     }
 }

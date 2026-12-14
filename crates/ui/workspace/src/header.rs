@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/14 19:24:04.218358
++ Revised: 	2026/12/14 20:00:36.499797
 */
 
 //! The header, which is also the window's title bar: the usage tabs on the left; keep-on-top,
 //! Settings, hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
 
 use gpui_kit::assets::IconName as AssetIcon;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizable};
 use gpui_kit::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, WindowControlArea, div};
 use settings::Page;
@@ -82,17 +82,23 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
     let pinned = session.settings().meter.always_on_top;
     let pin_text = tr(language, if pinned { Text::UnpinOnTop } else { Text::PinOnTop });
     let pinner = workspace.session.clone();
-    // The same setting as the General tab's box: either one turns it on or off.
-    let pin = Button::new("keep-on-top")
-        .ghost()
-        .small()
-        .icon(if pinned { AssetIcon::PinOff } else { AssetIcon::Pin })
-        .tooltip(pin_text)
-        .accessibility_label(pin_text)
-        .selected(pinned)
-        .on_click(move |_, _, cx| {
-            pinner.update(cx, |session, cx| session.update_settings(|s| s.meter.always_on_top = !pinned, cx))
-        });
+    // The same setting as the General tab's box: either one turns it on or off. On, the pin is the
+    // app's green with no background, so it never runs into the gear's highlight beside it.
+    let pin = Button::new("keep-on-top").small().icon(AssetIcon::Pin).tooltip(pin_text).accessibility_label(pin_text);
+    let pin = if pinned {
+        let theme = cx.theme();
+        pin.custom(
+            ButtonCustomVariant::new(cx)
+                .foreground(theme.success)
+                .hover(theme.secondary_hover)
+                .active(theme.secondary_active),
+        )
+    } else {
+        pin.ghost()
+    };
+    let pin = pin.on_click(move |_, _, cx| {
+        pinner.update(cx, |session, cx| session.update_settings(|s| s.meter.always_on_top = !pinned, cx))
+    });
     let settings = Button::new("page-settings")
         .ghost()
         .small()

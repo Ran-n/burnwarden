@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/14 19:35:30.011896
++ Revised: 	2026/12/14 20:03:29.301562
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -46,8 +46,9 @@ pub enum SettingsTab {
 
 /// The window layout this version draws; a size saved under an older one doesn't fit it.
 /// 0 (missing) is the first, a tall column; 1 is the wide, low window in tabs; 2 is that window
-/// with its header as the title bar (a saved height lacks the room).
-pub const WINDOW_LAYOUT: u32 = 2;
+/// with its header as the title bar (a saved height lacks the room); 3 is the smaller window
+/// (460 × 330) with smaller gauges, so a size saved for the bigger one reopens at the new default.
+pub const WINDOW_LAYOUT: u32 = 3;
 
 /// Where the main window was and how big, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]

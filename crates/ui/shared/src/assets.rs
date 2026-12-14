@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:04.062686
-+ Revised: 	2026/12/14 19:24:04.062686
++ Revised: 	2026/12/14 20:00:36.541869
 */
 
 //! The window's asset source: the icon library's default set, plus the few icons claudemeter uses
@@ -12,7 +12,7 @@ use std::borrow::Cow;
 use gpui_kit::assets::icon_assets;
 use gpui_kit::{AssetSource, Result, SharedString};
 
-icon_assets!(ExtraIcons, [Pin, PinOff]);
+icon_assets!(ExtraIcons, [Pin]);
 
 /// The icons beyond the default set, then the default set.
 pub struct AppAssets;
@@ -41,8 +41,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_pin_icons_load_beside_the_default_set() {
-        for icon in [IconName::Pin, IconName::PinOff, IconName::Settings] {
+    fn the_pin_icon_loads_beside_the_default_set() {
+        for icon in [IconName::Pin, IconName::Settings] {
             let bytes = AppAssets.load(&IconName::path(icon)).unwrap().expect("icon embedded");
             assert!(bytes.starts_with(b"<svg"), "not an SVG");
         }

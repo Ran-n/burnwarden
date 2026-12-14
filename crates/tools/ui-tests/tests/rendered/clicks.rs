@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/14 19:32:45.691568
++ Revised: 	2026/12/14 20:00:36.587918
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -26,7 +26,8 @@ pub fn cases() -> Vec<Case> {
     ]
 }
 
-/// The header's pin turns keep-on-top on and off; the setting is saved and the pin shows its state.
+/// The header's pin turns keep-on-top on and off; the setting is saved and the pin shows its state
+/// (green while on).
 fn click_keep_on_top(shared: &mut Shared) -> Result<(), String> {
     let app = shared.app();
     app.show(json!({"page":"meter","theme":"light","language":"english","meter":{"always_on_top":false}}), NORMAL)?;

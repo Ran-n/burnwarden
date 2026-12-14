@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/14 19:24:04.177718
++ Revised: 	2026/12/14 20:03:29.332849
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -59,7 +59,7 @@ texts! {
         "A este ritmo: {} se agota en {}, {} antes de reiniciarse";
     PaceHolds => "At this pace you stay under every limit · {} ends near {}",
         "A este ritmo no llegas a ningún límite · {} acaba cerca de {}";
-    ResetsIn => "Resets in {}", "Se reinicia en {}";
+    ResetsIn => "Resets in {}", "Reinicio en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
     CreditsUsed => "{} of {} this month", "{} de {} este mes";
