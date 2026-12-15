@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/15 12:44:38.652832
++ Revised: 	2026/12/15 14:30:05.139661
 -->
 
 # Changelog
@@ -11,6 +11,14 @@ All notable changes to claudemeter are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Changed a single "the usage service asked to slow down" refusal to pass without a warning while figures are shown: the service allows about one read every two minutes, so a one-minute interval met one every few reads; refusals in a row still show
+
+### Fixed
+
+- Fixed the amber arc of a pace that runs out first looking brown in light mode: it is now a clean amber of its own, drawn solid
 
 ## [0.3.0] - 2026-12-15
 

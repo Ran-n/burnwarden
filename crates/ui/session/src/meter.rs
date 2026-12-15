@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 13:17:22.071025
++ Revised: 	2026/12/15 14:30:05.287709
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -41,6 +41,22 @@ pub struct MeterState {
     pub waiting_until: Option<DateTime<Utc>>,
     /// Account reads in a row that failed or left a part unread.
     pub account_misses_in_a_row: u32,
+}
+
+/// Refusals in a row from a service asking to slow down that pass without a word while figures
+/// are shown. The service allows about one usage read every two minutes, so a one-minute interval
+/// meets a refusal every few reads; the back-off catches up by itself, and a warning each time
+/// would only be noise.
+const QUIET_REFUSALS: u32 = 1;
+
+impl MeterState {
+    /// The usage problem worth showing: every one but a lone refusal while figures are shown.
+    pub fn shown_problem(&self) -> Option<&UsageError> {
+        let is_lone_refusal = self.problem == Some(UsageError::RateLimited)
+            && self.refusals_in_a_row <= QUIET_REFUSALS
+            && self.report.is_some();
+        self.problem.as_ref().filter(|_| !is_lone_refusal)
+    }
 }
 
 /// The account (plan, linked API organisation and its balance: up to three requests) is asked on
@@ -313,6 +329,35 @@ mod tests {
     fn a_failed_refresh_keeps_its_back_off() {
         let problem = UsageError::Unreachable(network::HttpError::Timeout);
         assert_eq!(wait_for_next(BASE, at(0), Some(&report(Some(at(10)))), Some(&problem)), BASE);
+    }
+
+    fn refused(refusals_in_a_row: u32, report: Option<UsageReport>) -> MeterState {
+        MeterState { problem: Some(UsageError::RateLimited), refusals_in_a_row, report, ..MeterState::default() }
+    }
+
+    #[test]
+    fn a_lone_refusal_with_figures_shown_passes_without_a_word() {
+        assert_eq!(refused(1, Some(report(None))).shown_problem(), None);
+    }
+
+    #[test]
+    fn refusals_in_a_row_are_shown() {
+        assert_eq!(refused(2, Some(report(None))).shown_problem(), Some(&UsageError::RateLimited));
+    }
+
+    #[test]
+    fn a_refusal_before_any_figures_is_shown() {
+        assert_eq!(refused(1, None).shown_problem(), Some(&UsageError::RateLimited));
+    }
+
+    #[test]
+    fn other_problems_are_always_shown() {
+        let state = MeterState {
+            problem: Some(UsageError::SignInExpired),
+            report: Some(report(None)),
+            ..MeterState::default()
+        };
+        assert_eq!(state.shown_problem(), Some(&UsageError::SignInExpired));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/15 08:36:22.942315
++ Revised: 	2026/12/15 14:30:05.239238
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -80,7 +80,7 @@ impl MeterView {
         let meter = session.meter();
         let older =
             meter.updated_at.map(|at| tr_with(language, Text::ShowingOlder, &[&format_clock(session.local(at))]));
-        let usage = meter.problem.as_ref().map(|problem| problem_block(language, problem, older, cx));
+        let usage = meter.shown_problem().map(|problem| problem_block(language, problem, older, cx));
         let account = meter.account_problem.as_ref().map(|problem| problem_block(language, problem, None, cx));
         usage.into_iter().chain(account).collect()
     }

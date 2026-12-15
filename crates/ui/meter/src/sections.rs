@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/15 11:00:24.989205
++ Revised: 	2026/12/15 14:27:29.285791
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, the
@@ -24,8 +24,6 @@ const GAUGE_SIZE: f32 = 84.;
 /// (WCAG's least for graphics) in each scheme, while still lighter than the fill.
 const PROJECTION_OPACITY_LIGHT: f32 = 0.7;
 const PROJECTION_OPACITY_DARK: f32 = 0.45;
-/// The faint arc of a pace that runs out first, in the warning colour.
-const OVERRUN_OPACITY: f32 = 0.8;
 
 /// A group of the page: the shared panel.
 pub fn group(cx: &App) -> Div {
@@ -141,7 +139,7 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
         track: theme.muted,
         fill,
         projection: on_track(theme.muted, fill, projection_opacity(cx)),
-        overrun: on_track(theme.muted, theme.warning, OVERRUN_OPACITY),
+        overrun: theme.warning_hover,
     };
     let pace = visible_pace(limit, now);
     let reading = Reading { percent: limit.percent, projected: pace.map(|pace| pace.projected) };

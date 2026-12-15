@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/15 10:04:36.427417
++ Revised: 	2026/12/15 14:27:29.145673
 */
 
 //! A limit as an arc gauge, drawn like the app icon's: a 240° track open at the
@@ -32,7 +32,8 @@ pub struct GaugeColors {
     pub fill: Hsla,
     /// The faint arc to where the pace ends, when it ends under the cap.
     pub projection: Hsla,
-    /// The faint arc when the pace runs past the cap: it fills the track from past the fill's end to the track's end.
+    /// The arc when the pace runs past the cap, in a clean amber of its own: it fills the track from
+    /// past the fill's end to the track's end.
     pub overrun: Hsla,
 }
 
