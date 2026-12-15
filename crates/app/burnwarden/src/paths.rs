@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.433634
-+ Revised: 	2026/12/15 20:03:08.983379
++ Revised: 	2026/12/15 20:49:27.162566
 */
 
 //! Where the app keeps its files: under Breren's folder in the user's data and config folders.
@@ -51,7 +51,8 @@ impl AppPaths {
         let (config, config_fate) = legacy::adopt(old.config_dir(), dirs.config_dir());
         let (cache, cache_fate) = legacy::adopt(old.cache_dir(), dirs.cache_dir());
         let mut paths = Self::under(data, config).with_cache(cache);
-        paths.adopted = vec![data_fate, config_fate, cache_fate];
+        let logs_fate = legacy::rename_old_logs(&paths.logs);
+        paths.adopted = vec![data_fate, config_fate, cache_fate, logs_fate];
         Ok(paths)
     }
 

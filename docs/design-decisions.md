@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/15 20:03:12.800549
++ Revised: 	2026/12/15 20:49:27.009651
 -->
 
 # Burnwarden design decisions
@@ -109,6 +109,6 @@ Copies already in use know only the old names, so the rename is a bridge (the in
 - **Forges.** The repos were renamed on GitHub, GitLab and Codeberg, which redirect the old address. GitHub and Codeberg redirect the old copies' `releases/latest` request to the release; GitLab answers the old API path with a malformed redirect (`…/permalink/latest(/)/(/suffix_path)`, a 404), so claudemeter's copies find updates through GitHub alone: one answering source is enough for them, and GitLab's failure is only logged. Never create a repo named `claudemeter` under `Ran-n`: it would end the redirects.
 - **Release files.** Each release also carries both programs under the old names (`update::bridge_asset_name`), byte for byte, each with its `.b3` and a `.minisig` whose statement names the old file, as claudemeter checks (a test runs 0.3.1's statement, copied word for word, against what `burnwarden-sign` writes). The statement's `claudemeter-release-v2` prefix and the keys stay: they are the signature protocol's, not the app's name.
 - **A copy that updates itself** keeps its file name (`claudemeter.exe`, or the portable file's), its folder and its old uninstaller. So the app keeps holding the old running marks (`claudemeter-running`, and with the folder; never renamed), and a program still called `claudemeter.exe` keeps `claudemeter` as its start-at-logon entry's name, which its old uninstaller removes; any other copy uses `burnwarden` and removes a `claudemeter` entry that starts it. The installed-app record takes the new name at the first start of the new version (the record is rewritten when the version changes).
-- **Settings and logs** move from `Breren\claudemeter` to `Breren\burnwarden` at the first start, folder by folder (data, config, cache), and the old folder goes once empty; a folder an older copy still holds stays in use for that run. `CLAUDEMETER_HOME` is still read when `BURNWARDEN_HOME` isn't set, and old update downloads are cleaned up with the new.
+- **Settings and logs** move from `Breren\claudemeter` to `Breren\burnwarden` at the first start, folder by folder (data, config, cache), and the old folder goes once empty; its log files take the new prefix (`claudemeter.<date>.log` → `burnwarden.<date>.log`), since the daily rotation only deletes files of its own; a folder an older copy still holds stays in use for that run. `CLAUDEMETER_HOME` is still read when `BURNWARDEN_HOME` isn't set, and old update downloads are cleaned up with the new.
 - **The installer** keeps the AppId, so it upgrades an install of claudemeter in place (in its folder, `Programs\claudemeter`): Setup closes the old program too (Restart Manager only watches the files it replaces, so the old one is registered), deletes it and what an update left beside it, removes its shortcuts when they start this folder's program, and moves its start-at-logon entry to the new name. The release workflow's installer test upgrades the last published release; for 0.4.0 that is claudemeter 0.3.1, and the test checks all of this.
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.187236
-+ Revised: 	2026/12/15 20:03:11.586050
++ Revised: 	2026/12/15 20:54:15.159321
 */
 
 //! The tray icon under the real mouse: a left click brings the window back, a right click opens
@@ -39,7 +39,11 @@ fn icon_point(state: &Value) -> Result<(i32, i32), String> {
     let number = |key: &str| area[key].as_i64().and_then(|n| i32::try_from(n).ok());
     let (Some(x), Some(y), Some(width), Some(height)) = (number("x"), number("y"), number("width"), number("height"))
     else {
-        return Err("unverified: the system doesn't say where the tray icon is".to_owned());
+        // Windows gives no place for an icon among the hidden icons: a program at a new path
+        // starts there.
+        return Err("unverified: the system doesn't say where the tray icon is; if Burnwarden's icon is \
+                    among the hidden icons, drag it onto the taskbar and run again"
+            .to_owned());
     };
     let point = (x + width / 2, y + height / 2);
     match owner_at(point.0, point.1) {
