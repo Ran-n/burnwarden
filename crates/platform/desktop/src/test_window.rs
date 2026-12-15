@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:49.643731
-+ Revised: 	2026/12/09 17:10:49.643731
++ Revised: 	2026/12/15 08:36:13.039167
 */
 
 //! Another process's window, for the rendered UI tests: find it, capture its pixels with
@@ -29,7 +29,7 @@ mod imp {
     };
     use windows_sys::Win32::Storage::Xps::PrintWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClientRect, GetWindowThreadProcessId, PostMessageW, WM_CHAR, WM_CLOSE, WM_KEYDOWN, WM_KEYUP,
+        EnumWindows, GetClientRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CHAR, WM_CLOSE, WM_KEYDOWN, WM_KEYUP,
         WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
     };
 
@@ -55,9 +55,11 @@ mod imp {
         let mut pid = 0u32;
         let mut rect = RECT { left: 0, top: 0, right: 0, bottom: 0 };
         // SAFETY: a valid window handle from EnumWindows and local out-parameters.
+        // Only a shown window counts (a cloaked one is shown to Windows): the app keeps its window,
+        // hidden, while it runs in the tray.
         let sized = unsafe {
             GetWindowThreadProcessId(window, &mut pid);
-            GetClientRect(window, &mut rect) != 0
+            IsWindowVisible(window) != 0 && GetClientRect(window, &mut rect) != 0
         } && rect.right > 200
             && rect.bottom > 200;
         if pid == search.pid && sized {
@@ -196,7 +198,7 @@ mod imp {
     }
 }
 
-/// The main window of process `pid`, once it has one.
+/// The shown main window of process `pid`, once it has one; a hidden window doesn't count.
 pub fn find_window(pid: u32) -> Option<isize> {
     imp::find_window(pid)
 }

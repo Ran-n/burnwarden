@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/10 16:32:38.411206
++ Revised: 	2026/12/15 08:36:13.123852
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -62,6 +62,18 @@ fn ended_well(app: &mut TestApp) -> Result<(), String> {
     if status.success() { Ok(()) } else { Err(format!("the app ended with {status}")) }
 }
 
+/// Whether the app's window stops showing within a moment.
+fn hidden_soon(app: &mut TestApp) -> bool {
+    let deadline = std::time::Instant::now() + SOON;
+    while std::time::Instant::now() < deadline {
+        if app.window().is_err() {
+            return true;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    false
+}
+
 fn hide_button(app: &mut TestApp) -> Result<Rect, String> {
     let colors = Colors::from_state(&app.state()?)?;
     Ok(header_parts(&app.capture()?, &colors)?.hide)
@@ -79,8 +91,9 @@ fn hidden_by_the_button() -> Result<(), String> {
     if (saved["width"].as_f64(), saved["height"].as_f64()) != (Some(f64::from(NORMAL.0)), Some(f64::from(NORMAL.1))) {
         return Err(format!("hidden, but its place was saved as {saved}"));
     }
-    if app.window().is_ok() {
-        return Err("hidden, but its window is still there".to_owned());
+    // The window is hidden (posted to Windows, so it takes a moment) and kept for coming back.
+    if !hidden_soon(&mut app) {
+        return Err("hidden, but its window still shows".to_owned());
     }
     tray(&mut app, "open")?;
     app.wait_for(SOON, is_shown)?;

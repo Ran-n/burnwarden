@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.159082
-+ Revised: 	2026/12/10 08:01:55.098902
++ Revised: 	2026/12/15 08:36:13.067650
 */
 
 /// Shows a window that was created hidden, cloaked: it renders (so it can be captured and receive
@@ -43,6 +43,47 @@ pub fn try_show_hidden(hwnd: isize) -> std::io::Result<()> {
 pub fn try_show_hidden(hwnd: isize) -> std::io::Result<()> {
     let _ = hwnd;
     Ok(())
+}
+
+/// Asks Windows to show the window `hwnd` again; posted, as [`hide_window`] is. Elsewhere than
+/// Windows it reports that it isn't supported.
+pub fn show_window(hwnd: isize) -> std::io::Result<()> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 call; see SAFETY")]
+    // SAFETY: one Win32 call on a window handle owned by this process; no memory is passed.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SW_SHOW, ShowWindowAsync};
+        if ShowWindowAsync(hwnd as windows_sys::Win32::Foundation::HWND, SW_SHOW) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
+}
+
+/// Asks Windows to hide the window `hwnd`. Posted, not done at once: the focus change it brings is
+/// delivered later through the message loop, so the caller's UI isn't re-entered mid-update.
+/// Elsewhere than Windows it reports that it isn't supported.
+pub fn hide_window(hwnd: isize) -> std::io::Result<()> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 call; see SAFETY")]
+    // SAFETY: one Win32 call on a window handle owned by this process; no memory is passed.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SW_HIDE, ShowWindowAsync};
+        if ShowWindowAsync(hwnd as windows_sys::Win32::Foundation::HWND, SW_HIDE) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
 }
 
 /// Where a window sits among the others.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.249024
-+ Revised: 	2026/12/10 08:01:56.122884
++ Revised: 	2026/12/15 08:29:58.068153
 */
 
 //! A wrong signature or a wrong checksum is refused with a plain sentence, and nothing is replaced.
@@ -41,6 +41,7 @@ fn wrong_signature() -> Result<(), String> {
     let stranger = SecretKey::generate().map_err(|e| e.to_string())?;
     rig.forge.route("/dl/sig", Reply::ok(rig.signature(&stranger, &new_program())));
     let mut app = try_update(&rig, "NotSigned")?;
+    app.expect_error("release signature refused");
     let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
     snapshot::check("banner-signature-refused-light", &image)?;
     if rig.forge.hits(BINARY) != 0 {
@@ -59,6 +60,7 @@ fn wrong_checksum() -> Result<(), String> {
     rig.forge.route("/dl/b3", Reply::ok(checksum_line(&digest(&other), &Rig::asset())));
     rig.forge.route("/dl/sig", Reply::ok(rig.signature(&rig.key, &other)));
     let mut app = try_update(&rig, "ChecksumMismatch")?;
+    app.expect_error("download refused");
     let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
     snapshot::check("banner-checksum-refused-light", &image)?;
     rig.program_unchanged()?;

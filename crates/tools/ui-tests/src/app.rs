@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/10 08:01:55.768216
++ Revised: 	2026/12/15 08:29:58.038313
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -20,10 +20,17 @@ use crate::image::Image;
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 const QUIT_TIMEOUT: Duration = Duration::from_secs(15);
 
+/// The file in the app's home that takes its error output.
+const STDERR_FILE: &str = "stderr.log";
+
 pub struct TestApp {
     child: Child,
     stdin: ChildStdin,
     lines: mpsc::Receiver<String>,
+    /// Where the app's error output goes: checked for errors once it has ended.
+    stderr: PathBuf,
+    /// Errors the case causes on purpose, each by a part of its line: allowed, and required.
+    expected_errors: Vec<String>,
 }
 
 /// The debug app binary next to this test's own build.
@@ -72,7 +79,7 @@ impl TestApp {
             .args(arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::from(std::fs::File::create(home.join("stderr.log")).map_err(|e| e.to_string())?));
+            .stderr(Stdio::from(std::fs::File::create(home.join(STDERR_FILE)).map_err(|e| e.to_string())?));
         for (name, value) in environment {
             command.env(name, value);
         }
@@ -80,7 +87,7 @@ impl TestApp {
             command.spawn().map_err(|error| format!("couldn't start {}: {error}", app_binary().display()))?;
         let stdin = child.stdin.take().ok_or("no stdin")?;
         let lines = read_lines(child.stdout.take().ok_or("no stdout")?);
-        let mut app = TestApp { child, stdin, lines };
+        let mut app = TestApp { child, stdin, lines, stderr: home.join(STDERR_FILE), expected_errors: Vec::new() };
         app.wait_until_loaded()?;
         Ok(app)
     }
@@ -167,11 +174,35 @@ impl TestApp {
         let deadline = Instant::now() + QUIT_TIMEOUT;
         while Instant::now() < deadline {
             if let Some(status) = self.child.try_wait().map_err(|error| error.to_string())? {
-                return Ok(status);
+                return self.no_errors_logged().map(|()| status);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
         Err("the app didn't end in time".to_owned())
+    }
+
+    /// Marks an error this case causes on purpose (a part of its log line): it is then allowed when
+    /// the app ends, and must have been logged.
+    pub fn expect_error(&mut self, part: &str) {
+        self.expected_errors.push(part.to_owned());
+    }
+
+    /// Every way the app ends must be clean: an error it (or GPUI) logged fails the case, with the
+    /// lines, unless the case expected it. The tests run it at `warn`, so errors reach the file.
+    fn no_errors_logged(&self) -> Result<(), String> {
+        let text = std::fs::read_to_string(&self.stderr).map_err(|error| format!("the app's stderr: {error}"))?;
+        let errors: Vec<String> =
+            text.lines().map(without_colours).filter(|line| line.split_whitespace().nth(2) == Some("ERROR")).collect();
+        let is_expected = |line: &String| self.expected_errors.iter().any(|part| line.contains(part.as_str()));
+        let unexpected: Vec<&String> = errors.iter().filter(|line| !is_expected(line)).collect();
+        if !unexpected.is_empty() {
+            let lines: Vec<&str> = unexpected.iter().map(|line| line.as_str()).collect();
+            return Err(format!("the app logged errors: {}", lines.join(" | ")));
+        }
+        match self.expected_errors.iter().find(|part| !errors.iter().any(|line| line.contains(part.as_str()))) {
+            Some(missing) => Err(format!("the expected error \"{missing}\" wasn't logged")),
+            None => Ok(()),
+        }
     }
 
     /// Waits until `condition` holds for the state, or fails after `timeout`.
@@ -220,6 +251,21 @@ impl Drop for TestApp {
     }
 }
 
+/// A log line without its terminal colour codes (`ESC [ … m`).
+fn without_colours(line: &str) -> String {
+    let mut plain = String::with_capacity(line.len());
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        if c == '\u{1b}' {
+            // Skip to the code's closing letter.
+            chars.by_ref().find(char::is_ascii_alphabetic);
+        } else {
+            plain.push(c);
+        }
+    }
+    plain
+}
+
 fn command(home: &Path) -> Command {
     let mut command = Command::new(app_binary());
     command.env("CLAUDEMETER_HOME", home).env("CLAUDEMETER_UI_TEST", "1").env("LOG_LEVEL", "warn");
@@ -247,4 +293,16 @@ fn wait_for_window(pid: u32) -> Result<isize, String> {
         std::thread::sleep(Duration::from_millis(100));
     }
     Err("the app's window didn't appear".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colour_codes_are_taken_out_of_a_log_line() {
+        let line = "2026-12-15 08:19:23 \u{1b}[31mERROR\u{1b}[0m : Invalid window handle.";
+        assert_eq!(without_colours(line), "2026-12-15 08:19:23 ERROR : Invalid window handle.");
+        assert_eq!(without_colours(line).split_whitespace().nth(2), Some("ERROR"));
+    }
 }

@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/10 12:43:18.076426
++ Revised: 	2026/12/15 08:36:22.942315
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
-//! move. It exists only while the window is open, so nothing ticks while hidden.
+//! move. While the window is hidden in the tray the tick goes on, but nothing is drawn: Windows
+//! sends no paint to a hidden window.
 
 use std::time::Duration;
 
