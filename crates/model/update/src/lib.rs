@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/10 09:39:33.517542
++ Revised: 	2026/12/15 09:38:16.332963
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -26,9 +26,9 @@ pub use check::{CHECK_DEADLINE, Offer, Status, check, decide, is_offered};
 pub use download::{DownloadError, DownloadJob, Limits, Progress, VerifiedFile, Watch, download};
 pub use install::{
     DOWNLOAD_PREFIX, EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, HelperExit, HelperPorts, HelperReason, InstallError,
-    LEFTOVER_AGE, Launcher, REPLACE_FLAG, Replacement, Replacer, Route, Scene, Staged, Trust, clean_leftovers,
-    copy_has_hash, download_folder, elevated_outcome, helper_arguments, install, replace_program_file, route,
-    run_elevated_replace, run_helper,
+    LEFTOVER_AGE, REPLACE_FLAG, Replacement, Replacer, Route, Scene, Staged, Trust, clean_leftovers, copy_has_hash,
+    download_folder, elevated_outcome, helper_arguments, install, replace_program_file, route, run_elevated_replace,
+    run_helper,
 };
 pub use registration::{APP_ID, InstallRecord, RecordValues, Registration, UNINSTALL_KEY, sync_registration};
 pub use release::{Asset, Release, ReleaseError, parse_github, parse_gitlab, parse_tag};

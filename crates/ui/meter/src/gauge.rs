@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/14 20:09:45.047329
++ Revised: 	2026/12/15 10:04:36.427417
 */
 
-//! The current session as an arc gauge, drawn like the app icon's: a 240° track open at the
-//! bottom, filled clockwise from the lower left. Behind the fill, a faint arc can show where the
-//! limit ends at the pace used so far; past the end it turns to the warning colour.
+//! A limit as an arc gauge, drawn like the app icon's: a 240° track open at the
+//! bottom, filled clockwise from the lower left. Beyond the fill, past a small gap, a faint arc can
+//! show where the limit ends at the pace used so far; past the end it turns to the warning colour.
 
 use gpui_kit::{
     AnyElement, App, Bounds, Hsla, IntoElement, ParentElement, PathBuilder, Pixels, Point, Styled, Window, canvas, div,
@@ -16,12 +16,15 @@ use gpui_kit::{
 /// Where the arc starts, clockwise from three o'clock on screen: the lower left.
 const START_DEGREES: f32 = 150.;
 const SWEEP_DEGREES: f32 = 240.;
-/// The track's thickness as a share of the gauge's width (12 px on a 128 px gauge).
+/// The track's thickness as a share of the gauge's width (about 8 px on the 84 px gauge).
 const STROKE_SHARE: f32 = 0.094;
 /// How far above the circle's centre the figure sits, as a share of the radius. The arc's drawn
 /// middle (a quarter radius up) looks too high: the eye takes the ring as closing around the
 /// centre, so the figure goes just above it, clear of the caption between the ends.
 const FIGURE_LIFT_SHARE: f32 = 0.08;
+/// Pixels of track left bare between the fill's round end and the pace arc's, so the two read apart
+/// whatever their colours (an amber fill and an amber run-out arc would otherwise merge).
+const PACE_GAP: f32 = 3.;
 
 #[derive(Debug, Clone, Copy)]
 pub struct GaugeColors {
@@ -29,7 +32,7 @@ pub struct GaugeColors {
     pub fill: Hsla,
     /// The faint arc to where the pace ends, when it ends under the cap.
     pub projection: Hsla,
-    /// The faint arc when the pace runs past the cap: it fills the whole track.
+    /// The faint arc when the pace runs past the cap: it fills the track from past the fill's end to the track's end.
     pub overrun: Hsla,
 }
 
@@ -100,17 +103,32 @@ fn share_of(percent: f64) -> f32 {
 fn paint(bounds: Bounds<Pixels>, reading: Reading, colors: GaugeColors, window: &mut Window) {
     let size = f32::from(bounds.size.width.min(bounds.size.height));
     let (center, radius, stroke) = (bounds.center(), radius_for(size), stroke_for(size));
-    arc(window, Arc { center, radius, stroke, sweep: SWEEP_DEGREES }, colors.track);
+    arc(window, Arc { center, radius, stroke, start: 0., sweep: SWEEP_DEGREES }, colors.track);
     let share = share_of(reading.percent);
-    // Drawn under the fill, so only the stretch the pace still adds shows.
-    if let Some(projected) = reading.projected.filter(|projected| share_of(*projected) > share) {
+    if let Some(projected) = reading.projected {
         let color = if projected > 100. { colors.overrun } else { colors.projection };
-        arc(window, Arc { center, radius, stroke, sweep: SWEEP_DEGREES * share_of(projected) }, color);
+        if let Some((start, sweep)) = pace_span(reading.percent, projected, size) {
+            arc(window, Arc { center, radius, stroke, start, sweep }, color);
+        }
     }
     if share > 0. {
         // A sliver stays visible however small the share.
-        arc(window, Arc { center, radius, stroke, sweep: (SWEEP_DEGREES * share).max(2.) }, colors.fill);
+        arc(window, Arc { center, radius, stroke, start: 0., sweep: (SWEEP_DEGREES * share).max(2.) }, colors.fill);
     }
+}
+
+/// Whether a gauge `size` wide has room to draw the pace's arc: it must end far enough past the
+/// fill to clear the fill's round end, the gap and its own round start.
+pub fn pace_arc_drawn(percent: f64, projected: f64, size: f32) -> bool {
+    pace_span(percent, projected, size).is_some()
+}
+
+/// Where the pace's arc starts and how far it sweeps, in degrees along the track.
+fn pace_span(percent: f64, projected: f64, size: f32) -> Option<(f32, f32)> {
+    let skip = (stroke_for(size) + PACE_GAP) / radius_for(size);
+    let start = SWEEP_DEGREES * share_of(percent) + skip.to_degrees();
+    let sweep = SWEEP_DEGREES * share_of(projected) - start;
+    (sweep > 0.).then_some((start, sweep))
 }
 
 #[derive(Clone, Copy)]
@@ -118,6 +136,8 @@ struct Arc {
     center: Point<Pixels>,
     radius: f32,
     stroke: f32,
+    /// Degrees past the track's start where this arc begins.
+    start: f32,
     sweep: f32,
 }
 
@@ -130,7 +150,8 @@ impl Arc {
 
 /// A stroked arc with round ends.
 fn arc(window: &mut Window, arc: Arc, color: Hsla) {
-    let (from, to) = (arc.at(START_DEGREES), arc.at(START_DEGREES + arc.sweep));
+    let begin = START_DEGREES + arc.start;
+    let (from, to) = (arc.at(begin), arc.at(begin + arc.sweep));
     let mut path = PathBuilder::stroke(px(arc.stroke));
     path.move_to(from);
     path.arc_to(point(px(arc.radius), px(arc.radius)), px(0.), arc.sweep > 180., true, to);
@@ -154,5 +175,18 @@ fn paint_built(window: &mut Window, path: PathBuilder, color: Hsla) {
     match path.build() {
         Ok(path) => window.paint_path(path, color),
         Err(error) => tracing::error!(target: "claudemeter::meter", ?error, "gauge path not drawn"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pace_arc_needs_room_past_the_fill() {
+        assert!(pace_arc_drawn(20., 50., 84.));
+        assert!(!pace_arc_drawn(45., 50., 84.), "too close to the fill to clear it");
+        assert!(!pace_arc_drawn(95., 200., 84.), "a runaway pace with no track left");
+        assert!(!pace_arc_drawn(50., 40., 84.));
     }
 }

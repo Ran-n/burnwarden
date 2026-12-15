@@ -1,14 +1,24 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.836861
-+ Revised: 	2026/12/09 17:10:31.836861
++ Revised: 	2026/12/15 11:20:01.747298
 #>
 
 # Shared by build-installer.ps1 and test-installer.ps1.
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-# Must equal AppId in claudemeter.iss and APP_ID in crates/model/update/src/registration.rs.
-$UninstallKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{EFEE1958-81B0-4EFF-A902-A4AD91C02B5E}_is1'
+# Must equal AppGuid in claudemeter.iss and APP_ID in crates/model/update/src/registration.rs.
+$AppGuid = 'EFEE1958-81B0-4EFF-A902-A4AD91C02B5E'
+$AppDisplayName = 'claudemeter'
+# The identity the installer test gives its own build when claudemeter is really installed, so the
+# two never share a record, shortcuts or a name (claudemeter.iss takes them as /D defines).
+$TestAppGuid = '6C1D3B5E-2F47-4A8B-9E21-7D0C4F8A3B96'
+$TestAppDisplayName = 'claudemeter installer test'
+
+function Get-UninstallKey([string]$guid = $AppGuid) {
+    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$guid}_is1"
+}
+$UninstallKey = Get-UninstallKey
 
 function Get-AppVersion {
     $manifest = Get-Content (Join-Path $RepoRoot 'Cargo.toml') -Raw
@@ -32,9 +42,9 @@ function Find-InnoCompiler {
     throw 'Inno Setup 6 was not found. Install it with: winget install JRSoftware.InnoSetup (or choco install innosetup)'
 }
 
-function Get-Shortcuts {
+function Get-Shortcuts([string]$name = $AppDisplayName) {
     @{
-        StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) 'claudemeter.lnk'
-        Desktop   = Join-Path ([Environment]::GetFolderPath('Desktop')) 'claudemeter.lnk'
+        StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) "$name.lnk"
+        Desktop   = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
     }
 }

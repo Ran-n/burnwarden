@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/11 07:48:00.239122
++ Revised: 	2026/12/15 09:38:16.265888
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -87,18 +87,24 @@ pub fn write_note(download: &Path, reason: HelperReason, detail: &str) -> std::i
     writeln!(file, "{}\t{detail}", reason.code())
 }
 
-/// Reads the note beside the download and deletes it. `None` when there is no note or it can't
-/// be read (the failure is the caller's to log, so it is not hidden: see `install::elevation`).
+/// Reads the note beside the download and deletes it. `None` when there is none; an error when it
+/// can't be read (the caller logs it: see `install::elevation`). A note that was read but couldn't
+/// be deleted is still given, and the failed delete logged.
 pub fn take_note(download: &Path) -> std::io::Result<Option<Note>> {
     let path = sibling(download, NOTE_SUFFIX);
-    let mut text = String::new();
-    match std::fs::File::open(&path) {
-        Ok(file) => file.take(NOTE_LIMIT).read_to_string(&mut text).map(drop)?,
+    let mut bytes = Vec::new();
+    let read = match std::fs::File::open(&path) {
+        Ok(file) => file.take(NOTE_LIMIT).read_to_end(&mut bytes).map(drop),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
+        Err(error) => Err(error),
+    };
+    // Removed whether or not it could be read, so a bad note never outlives its update.
+    if let Err(error) = std::fs::remove_file(&path) {
+        tracing::warn!(target: "claudemeter::update", %error, "the administrator's note couldn't be removed");
     }
-    std::fs::remove_file(&path)?;
-    Ok(parse_note(&text))
+    read?;
+    // Lossy: the cap can cut a character in two, which must not cost the reason code before it.
+    Ok(parse_note(&String::from_utf8_lossy(&bytes)))
 }
 
 /// Reads the first line: `code<TAB>detail`. Unknown codes keep the detail and have no reason.
@@ -150,6 +156,37 @@ mod tests {
         assert_eq!(note.detail, "the copy didn't match");
         assert!(!sibling(&download, NOTE_SUFFIX).exists());
         assert_eq!(take_note(&download).unwrap(), None);
+    }
+
+    #[test]
+    fn a_long_note_cut_inside_a_character_still_gives_its_reason() {
+        let folder = tempfile::tempdir().unwrap();
+        let download = folder.path().join("claudemeter-update-x");
+        // "checksum" + tab is 9 bytes; 251 two-byte characters put a cut at byte 512 mid-character.
+        write_note(&download, HelperReason::Checksum, &"é".repeat(300)).unwrap();
+        let note = take_note(&download).unwrap().unwrap();
+        assert_eq!(note.reason, Some(HelperReason::Checksum));
+        assert!(!sibling(&download, NOTE_SUFFIX).exists());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_note_that_cant_be_removed_still_gives_its_reason() {
+        use std::os::windows::fs::OpenOptionsExt;
+        const FILE_SHARE_READ: u32 = 1;
+        let folder = tempfile::tempdir().unwrap();
+        let download = folder.path().join("claudemeter-update-x");
+        write_note(&download, HelperReason::Checksum, "the copy didn't match").unwrap();
+        // Held open without sharing deletion, so the note can be read but not removed.
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(FILE_SHARE_READ)
+            .open(sibling(&download, NOTE_SUFFIX))
+            .unwrap();
+        let note = take_note(&download).unwrap().unwrap();
+        assert_eq!(note.reason, Some(HelperReason::Checksum));
+        assert!(sibling(&download, NOTE_SUFFIX).exists(), "the held note couldn't go");
+        drop(held);
     }
 
     #[test]

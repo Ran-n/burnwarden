@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/10 21:19:24.186831
++ Revised: 	2026/12/15 12:40:36.876785
 -->
 
 # Changelog
@@ -14,13 +14,13 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Added
 
-- Added the pace to each usage gauge: a faint arc to where the limit ends at reset at the speed used so far, filling the gauge in the warning colour with "Runs out in …" under it when it runs out first
+- Added the pace to each usage gauge: a faint arc to where the limit ends at reset at the speed used so far, filling the rest of the gauge in the warning colour with "Runs out in …" under it when it runs out first, and a key under the gauges
 - Added a pin to the header that keeps the window above other windows with one click (the same setting as in Settings › General); it turns green while on
 
 ### Changed
 
 - Changed the window to be smaller: 460 × 330 by default (was 560 × 380), at least 440 × 310, with smaller gauges; a size saved for the bigger window reopens at the new default
-- Changed keep-on-top to be on by default for new settings
+- Changed keep-on-top to be on by default for new settings; a copy that saved it off keeps it off
 - Changed the Spanish reset countdown to the shorter "Reinicio en …"
 
 ### Removed
@@ -29,9 +29,23 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Fixed
 
-- Fixed "Invalid window handle" errors logged every time the window closed: the window is now kept, hidden, while the app runs in the tray, and closing it hides it and quits
+- Fixed "Invalid window handle" errors logged every time the window closed: the window is now kept, hidden, while the app runs in the tray (and comes back on the main monitor if its own was unplugged meanwhile), and closing it quits (or hides it while Keep running in the tray is on)
 - Fixed a window left on another monitor than the main one reopening at Windows' default size (about 1536 × 1095) on the main monitor: it now reopens where it was, at its own size
-- Fixed the administrator step of an update dropping its own log lines: it starts before logging, so it now logs to the terminal
+- Fixed the administrator step of an update dropping its own log lines: it starts before logging, so it now logs to the terminal when run from one
+- Fixed a usage answer with `limits: null` being read as an error instead of no limits (or, beside the older fields, as theirs), and a malformed older-style limit costing the whole answer instead of that limit
+- Fixed a limit the service names other than weekly being shown as a model week
+- Fixed an older-style used amount too large to hold in whole cents being shown as a huge figure instead of unknown
+- Fixed an older-style extra-usage cap written with a decimal point being dropped, and older credits without a currency being dropped without a log line
+- Fixed the administrator step's note being lost when it was read but couldn't be deleted
+- Fixed a window that couldn't open from the tray failing silently: the app now says so and stays in the tray
+- Fixed a download longer than it said being reported as one that ended early: the reason now reads "the download didn't arrive whole"
+- Fixed the administrator step's signature read: it now never reads past the size limit, even when the file grows after its size was checked
+- Fixed a reset less than a second away reading "0 min"
+- Fixed uninstalling while a claudemeter from another folder (a portable copy) was running: the uninstaller now waits only for the copy in its own folder
+- Fixed a `LOG_LEVEL` the app couldn't read silently logging warnings only: it now says so and logs at the default level
+- Fixed the last log lines at quit being lost: the log is now closed after the final line
+- Fixed an update note cut inside a character losing its reason, and a note that couldn't be read being left behind
+- Fixed the signing tool overwriting an existing signature, leaving a half-written key or signature after a failed write, and signing a file only named like a release file
 
 ## [0.2.1] - 2026-12-11
 

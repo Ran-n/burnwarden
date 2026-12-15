@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/14 20:09:45.128548
++ Revised: 	2026/12/15 09:46:31.196026
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -14,8 +14,8 @@ texts! {
     // Shell
     NavMeter => "Usage", "Uso";
     NavSettings => "Settings", "Ajustes";
-    PinOnTop => "Keep above other windows", "Mantener encima de las demás ventanas";
-    UnpinOnTop => "Stop keeping above other windows", "Dejar de mantener encima de las demás ventanas";
+    PinOnTop => "Keep the window above other windows", "Mantener la ventana por encima de las demás";
+    UnpinOnTop => "Stop keeping the window above other windows", "Dejar de mantener la ventana por encima de las demás";
     CloseWindow => "Close", "Cerrar";
     NavCredits => "Credits", "Créditos";
     NavResets => "Resets", "Reinicios";
@@ -31,6 +31,8 @@ texts! {
         "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
     StartFailed => "claudemeter couldn't start. Its log has the details: %APPDATA%\\Breren\\claudemeter\\data\\logs",
         "claudemeter no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
+    WindowFailed => "claudemeter couldn't open its window; it stays in the tray. Its log has the details: %APPDATA%\\Breren\\claudemeter\\data\\logs",
+        "claudemeter no ha podido abrir su ventana; sigue en la bandeja. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
     NoHomeFolder => "claudemeter couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
         "claudemeter no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
     RelaunchFailed => "claudemeter was updated, but the new version couldn't be started. Start claudemeter again.",
@@ -56,7 +58,7 @@ texts! {
     ShareOther => "Other", "Otros";
     UsedWord => "used", "usado";
     PaceRunsOutIn => "Runs out in {}", "Se agota en {}";
-    PaceLegend => "Faint arc: where this pace ends at reset", "Arco tenue: dónde acaba este ritmo al reiniciarse";
+    PaceLegend => "Faint arc: where this pace ends at reset; amber: it runs out first", "Arco tenue: dónde acaba este ritmo al reinicio; ámbar: se agota antes";
     ResetsIn => "Resets in {}", "Reinicio en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
@@ -188,7 +190,7 @@ texts! {
     ReasonStalled => "the download stalled", "la descarga se quedó parada";
     ReasonInterrupted => "the download stopped unexpectedly", "la descarga se detuvo de forma inesperada";
     ReasonTookTooLong => "the download took too long", "la descarga tardó demasiado";
-    ReasonTruncated => "the download ended early", "la descarga terminó antes de tiempo";
+    ReasonTruncated => "the download didn't arrive whole", "la descarga no llegó completa";
     ReasonDisk => "it couldn't be saved", "no se ha podido guardar";
     ReasonReplace => "the old program couldn't be replaced", "no se ha podido sustituir el programa anterior";
     ReasonCancelled => "the update was cancelled", "se canceló la actualización";

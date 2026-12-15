@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.394714
-+ Revised: 	2026/12/09 17:10:28.394714
++ Revised: 	2026/12/15 09:38:16.979257
 */
 
 //! A fixture release server for updater tests: canned routes, a declared length that may differ
@@ -58,7 +58,8 @@ struct State {
     requests: Vec<String>,
 }
 
-/// The running server; it stops serving when dropped (its thread ends with the test process).
+/// The running server. Its thread serves until the test process ends; dropping this handle doesn't
+/// stop it, so each test makes its own on a fresh port.
 pub struct TestForge {
     base: String,
     state: Arc<Mutex<State>>,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/10 09:39:32.178593
++ Revised: 	2026/12/15 09:38:15.793962
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -46,7 +46,16 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
         "colors": colors,
         "window": window,
     });
-    match find_personal(&state, &personal_words()) {
+    impersonal(state, &personal_words())
+}
+
+/// `state` when none of `words` is in it. With no word to look for the check would pass anything,
+/// so nothing is captured then.
+fn impersonal(state: Value, words: &[String]) -> Result<Value, String> {
+    if words.is_empty() {
+        return Err("the account and profile names are unknown, so nothing personal can be ruled out".to_owned());
+    }
+    match find_personal(&state, words) {
         Some(word) => {
             Err(format!("personal data in the app's state ({} characters); nothing may be captured", word.len()))
         }
@@ -107,4 +116,19 @@ fn colors(cx: &App) -> Value {
         "success": hex(theme.success),
         "group_box": hex(theme.group_box),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn a_state_is_given_only_when_it_can_be_checked_and_is_clean() {
+        let words = ["alex".to_owned()];
+        assert!(impersonal(json!({"a":"fine"}), &words).is_ok());
+        assert!(impersonal(json!({"a":"C:\\Users\\Alex"}), &words).is_err());
+        assert!(impersonal(json!({"a":"fine"}), &[]).is_err(), "no names: nothing can be ruled out");
+    }
 }

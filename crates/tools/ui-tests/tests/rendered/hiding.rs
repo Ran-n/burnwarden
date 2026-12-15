@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/15 08:36:13.123852
++ Revised: 	2026/12/15 12:24:56.540075
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -23,10 +23,11 @@ const SOON: Duration = Duration::from_secs(5);
 type OwnCase = (&'static str, fn() -> Result<(), String>);
 
 pub fn cases() -> Vec<Case> {
-    let cases: [OwnCase; 7] = [
+    let cases: [OwnCase; 8] = [
         ("hidden by the button and back", hidden_by_the_button),
         ("hidden by closing", hidden_by_closing),
         ("hidden closing off quits", closing_quits),
+        ("hidden close button clicked quits", close_button_clicked_quits),
         ("hidden quits from the tray", quits_from_the_tray),
         ("hidden refresh from the tray", refreshes_from_the_tray),
         ("hidden start", starts_hidden),
@@ -132,14 +133,27 @@ fn closing_quits() -> Result<(), String> {
     if settings["window"].is_object() { Ok(()) } else { Err(format!("the window's place wasn't saved: {saved}")) }
 }
 
+/// A press on the X that GPUI didn't take for the title bar's close comes as an ordinary click: the
+/// button closes the window itself, the same way.
+fn close_button_clicked_quits() -> Result<(), String> {
+    let home = Home::new("hiding")?;
+    let mut app = launch(&home)?;
+    let colors = Colors::from_state(&app.state()?)?;
+    let close = header_parts(&app.capture()?, &colors)?.close;
+    app.click(close.center())?;
+    ended_well(&mut app)
+}
+
 fn quits_from_the_tray() -> Result<(), String> {
     let home = Home::new("hiding")?;
     let mut app = launch(&home)?;
     app.show(json!({"system":{"close_to_tray":true}}), NORMAL)?;
     app.close_window()?;
     app.wait_for(SOON, is_hidden)?;
-    // The app may be gone before it answers.
-    let _ = tray(&mut app, "quit");
+    // The app may be gone before it answers; whether it ended well is checked next.
+    if let Err(error) = tray(&mut app, "quit") {
+        eprintln!("hiding: the tray's quit got no answer, as when the app ends first: {error}");
+    }
     ended_well(&mut app)?;
     // Everything was let go of: the same folder starts again.
     let again = launch(&home)?;

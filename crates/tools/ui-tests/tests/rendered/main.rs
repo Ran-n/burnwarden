@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/09 23:10:24.353615
++ Revised: 	2026/12/15 09:43:29.195500
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
@@ -17,13 +17,15 @@ mod about;
 mod clicks;
 mod gauges;
 mod hiding;
+mod pace;
 mod screens;
 mod updates;
 
 use std::process::ExitCode;
 use std::time::Instant;
 
-/// A test that may use the shared app (screens and clicks) or start its own (hiding, updates).
+/// A test that may use the shared app (screens, gauges, clicks, about) or start its own (hiding,
+/// updates, pace).
 pub type Case = (String, Box<dyn FnOnce(&mut Shared) -> Result<(), String>>);
 
 /// One app process for every case that doesn't need its own environment.
@@ -50,8 +52,15 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let filter: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
-    let groups =
-        [screens::cases(), gauges::cases(), about::cases(), clicks::cases(), hiding::cases(), updates::cases()];
+    let groups = [
+        screens::cases(),
+        gauges::cases(),
+        pace::cases(),
+        about::cases(),
+        clicks::cases(),
+        hiding::cases(),
+        updates::cases(),
+    ];
     let cases: Vec<Case> = groups
         .into_iter()
         .flatten()
@@ -85,7 +94,7 @@ fn run(cases: Vec<Case>, shared: &mut Shared) -> usize {
     if let Some(app) = shared.app.take()
         && let Err(error) = app.quit()
     {
-        println!("FAILED  clean quit: {error}");
+        println!("FAILED  clean quit of the shared app (screens, gauges, clicks, about): {error}");
         failures += 1;
     }
     println!("\n{} of {total} passed", total.saturating_sub(failures));

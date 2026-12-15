@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/10 11:29:38.076857
++ Revised: 	2026/12/15 09:54:39.135379
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -71,7 +71,7 @@ pub enum DownloadError {
     Stalled,
     #[error("the download took too long")]
     TookTooLong,
-    #[error("the download ended early")]
+    #[error("the download didn't arrive whole")]
     Truncated,
     #[error("the download was cancelled")]
     Cancelled,

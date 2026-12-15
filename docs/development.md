@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/10 16:06:02.260405
++ Revised: 	2026/12/15 12:24:54.988150
 -->
 
 # claudemeter development guide
@@ -80,6 +80,7 @@ Debug builds also read these, so the updater and the UI can be tested end to end
 | `CLAUDEMETER_UPDATE_DIR=<folder>` | download updates here |
 | `CLAUDEMETER_UPDATE_REPLACE=<file>` | an update replaces this file instead of the running program, and the restart is reported, not done |
 | `CLAUDEMETER_UI_TEST=1` | the rendered UI test driver: stand-in usage and a fixed clock, no automatic update checks, no tray icon, the logon entry left alone |
+| `CLAUDEMETER_UI_TEST_NOW=<RFC 3339 time>` | with the driver: fix the clock at this time instead of the fixture's (an invalid time is logged and ignored) |
 | `CLAUDEMETER_UI_TEST_TRAY=1` | with the driver: show the real tray icon, for the real-input tests that click it |
 
 The clean-code limits (functions 40 lines, 4 parameters, nesting, no boolean flag parameters, reasons on every `#[expect]`) are Clippy lints, set in `Cargo.toml` and `clippy.toml`.
@@ -101,7 +102,7 @@ cargo test -p claudemeter-ui-tests --test rendered -- hidden     # only cases wh
 | `CLAUDEMETER_SHOW_TEST_WINDOW=1` | show the window while the tests run |
 | `CLAUDEMETER_UPDATE_BASELINES=1` | rewrite the baselines instead of comparing |
 
-What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; clicking the header's tabs and gear, Settings' tabs, and Refresh; hidden mode (the button, closing, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum).
+What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; the pace forecast running out, in light English and dark Spanish (the warning arc and *Runs out in …*, at an earlier clock); clicking the header's tabs, gear and keep-on-top pin (green while on), Settings' tabs, and Refresh; hidden mode (the button, closing, clicking the X, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum). Every case also fails when its app logged an error it didn't expect, and when the app doesn't quit cleanly.
 
 A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve an intended change, rerun with `CLAUDEMETER_UPDATE_BASELINES=1` and open every rewritten baseline: only the intended part changed, no text is clipped or overlapping, nothing personal is on screen. Then regenerate the README screenshots from them: `CLAUDEMETER_UPDATE_BASELINES=1 cargo test -p claudemeter-ui-tests --lib` (a test fails while they differ).
 
@@ -139,9 +140,10 @@ The names come from one function (`update::asset_name`); CI gets them from `clau
 $env:CLAUDEMETER_RELEASE_TARGET = 'windows-x86_64'; cargo build --release -p claudemeter
 powershell -File packaging\windows\build-installer.ps1      # → dist\…-setup.exe
 powershell -File packaging\windows\test-installer.ps1       # install, reinstall, over a running copy, uninstall; checks each
+powershell -File packaging\windows\test-installer.ps1 -Previous <older setup.exe>   # also: upgrade that release in place
 ```
 
-The test script refuses to run beside a real installation, installs into a scratch folder under `target/`, and deletes nothing outside `target/`. It uses the real per-user installed-app record and shortcuts while it runs, and removes them; your own start-at-logon entry is put back. It refuses to run while claudemeter runs, so don't run it beside the rendered or real-input tests: their copies hold the same running mark (`claudemeter-running`), and the uninstaller then refuses (exit code 1). It also starts the installed program in the tray on a scratch home, to check that Setup closes a running copy and that Uninstall refuses until it quits.
+The test script installs into a scratch folder under `target/` and deletes nothing outside `target/`; your own start-at-logon entry is put back. Without claudemeter installed it tests the given installer, with the real installed-app record and shortcuts while it runs, and removes them. With claudemeter installed (running or not), it builds its own copy of the installer from the same program (`build-installer.ps1 -TestIdentity`: another id, and the name *claudemeter installer test* for the record and shortcuts) and tests that, so your installation is never touched; the running mark is per folder, so neither your copy nor the rendered tests' hold up its uninstall. It also starts the installed program on a scratch home (in the tray, with its window open, and with its window closed to the tray), to check that Setup closes a running copy cleanly in each, and that Uninstall refuses until it quits. With `-Previous <older setup>` it also installs that release, starts it with its window open, and checks that this one upgrades it in place; that step is skipped beside a real installation, since the older installer has the real identity. The installed program is a release build, so it asks the real usage service with your sign-in.
 
 **Steps:**
 
@@ -157,7 +159,7 @@ The test script refuses to run beside a real installation, installs into a scrat
    cargo run -q -p claudemeter-sign -- verify $files
    ```
 
-   Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | claudemeter-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text).
+   Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | claudemeter-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text). The tool never overwrites a `.minisig`: remove it to sign again.
 5. Upload the two `.minisig` files to the draft, attach the full set of 6 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`. Codeberg caps release files per account (1.5 GiB, `GET /api/v1/user/quota`); when an upload is refused with *quota exceeded*, free space only from this repo's older releases (oldest first, never its latest), and if that isn't enough leave the Codeberg release with its notes and a line pointing to the GitHub release. 0.1.0 is like that: Codeberg has only its portable program.
 
 **The elevated helper.** `claudemeter --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 3 (swapped, but the all-users installed-app record wasn't updated; 2 stays the usage error), writing the reason to `<download>.reason` for 3, and for 1 once the download itself passed its file checks. It isn't for people to run.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 23:07:07.189243
-+ Revised: 	2026/12/14 20:17:16.507919
++ Revised: 	2026/12/15 09:43:29.130910
 */
 
 //! The gauges' figures are placed: measured on the capture, each percentage's ink is centred
@@ -77,10 +77,11 @@ impl Box2 {
 }
 
 fn check(image: &Image, state: &Value) -> Result<(), String> {
-    let token = |name: &str| hex(state["colors"][name].as_str().unwrap_or_default());
+    let token = |name: &str| ui_tests::image::parse_hex(state["colors"][name].as_str().unwrap_or_default());
     let (track, fill, text) = (token("muted")?, token("success")?, token("foreground")?);
-    // The pace's faint arc: the fill at 35 % over the track it is drawn on.
-    let faint = blend(fill, track, PROJECTION_OPACITY);
+    // The pace's faint arc: the fill, at the scheme's opacity, over the track it is drawn on.
+    let opacity = if state["settings"]["theme"] == "dark" { PROJECTION_OPACITY_DARK } else { PROJECTION_OPACITY_LIGHT };
+    let faint = blend(fill, track, opacity);
     // Exact colours only: a stroke's core pixels are, and the light border is 5 off the track.
     let is_arc = |x, y| {
         let pixel = image.pixel(x, y);
@@ -161,8 +162,10 @@ fn runs(values: &[u32], gap: u32) -> Vec<(u32, u32)> {
     result
 }
 
-/// The pace's faint arc as a share of the fill colour (the meter's `PROJECTION_OPACITY`).
-const PROJECTION_OPACITY: f64 = 0.35;
+/// The pace's faint arc as a share of the fill colour, per scheme (the meter's
+/// `PROJECTION_OPACITY_LIGHT` and `_DARK`).
+const PROJECTION_OPACITY_LIGHT: f64 = 0.7;
+const PROJECTION_OPACITY_DARK: f64 = 0.45;
 
 /// `over` at `alpha` on top of `under`.
 fn blend(over: [u8; 3], under: [u8; 3], alpha: f64) -> [u8; 3] {
@@ -171,13 +174,4 @@ fn blend(over: [u8; 3], under: [u8; 3], alpha: f64) -> [u8; 3] {
 
 fn close(pixel: [u8; 3], color: [u8; 3], tolerance: u8) -> bool {
     pixel.iter().zip(color).all(|(a, b)| a.abs_diff(b) <= tolerance)
-}
-
-fn hex(text: &str) -> Result<[u8; 3], String> {
-    let digits = text.trim_start_matches('#');
-    let channel = |at: usize| u8::from_str_radix(digits.get(at..at + 2).unwrap_or("x"), 16);
-    match (channel(0), channel(2), channel(4)) {
-        (Ok(r), Ok(g), Ok(b)) => Ok([r, g, b]),
-        _ => Err(format!("not a colour: {text}")),
-    }
 }

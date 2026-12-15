@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.110940
-+ Revised: 	2026/12/09 17:10:24.110940
++ Revised: 	2026/12/15 09:38:15.754121
 */
 
 //! Nothing personal may reach a captured screen: every state the driver returns is searched,
@@ -14,10 +14,27 @@ pub fn personal_words() -> Vec<String> {
     let profile = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME")).unwrap_or_default();
     let folder = profile.rsplit(['\\', '/']).next().unwrap_or_default().to_owned();
     let account = std::env::var("USERNAME").or_else(|_| std::env::var("USER")).unwrap_or_default();
-    let mut words: Vec<String> =
-        [account, folder].into_iter().filter(|word| word.len() >= 2).map(|word| word.to_lowercase()).collect();
+    words_of(&[account, folder])
+}
+
+/// Each name lowercased and split as text is (`in_text`), so "Ada Lovelace" is found as "ada".
+/// Tokens of one character are left out (counted in characters, not bytes, so a one-letter name
+/// in any script is treated alike): one letter would match every initial on screen.
+fn words_of(names: &[String]) -> Vec<String> {
+    let mut words: Vec<String> = names
+        .iter()
+        .flat_map(|name| tokens(name).collect::<Vec<_>>())
+        .filter(|word| word.chars().count() >= 2)
+        .collect();
+    words.sort();
     words.dedup();
     words
+}
+
+fn tokens(text: &str) -> impl Iterator<Item = String> + '_ {
+    text.split(|c: char| !(c.is_alphanumeric() || c == '.' || c == '_' || c == '-'))
+        .filter(|token| !token.is_empty())
+        .map(str::to_lowercase)
 }
 
 /// The first personal word found, as a whole token (a name inside a longer word doesn't count).
@@ -33,9 +50,7 @@ pub fn find_personal(value: &Value, words: &[String]) -> Option<String> {
 }
 
 fn in_text(text: &str, words: &[String]) -> Option<String> {
-    text.split(|c: char| !(c.is_alphanumeric() || c == '.' || c == '_' || c == '-'))
-        .map(str::to_lowercase)
-        .find(|token| words.contains(token))
+    tokens(text).find(|token| words.contains(token))
 }
 
 #[cfg(test)]
@@ -51,5 +66,12 @@ mod tests {
         assert_eq!(find_personal(&json!({"/home/alex": 1}), &words), Some("alex".to_owned()));
         assert_eq!(find_personal(&json!({"a":"Alexander's cards"}), &words), None);
         assert_eq!(find_personal(&json!({"a":"C:\\Users\\Public\\x"}), &words), None);
+    }
+
+    #[test]
+    fn a_name_of_several_words_is_found_by_each() {
+        let words = words_of(&["Ada Lovelace".to_owned(), "ada".to_owned(), "x".to_owned()]);
+        assert_eq!(words, ["ada", "lovelace"]);
+        assert_eq!(find_personal(&json!({"a":"Hello Ada"}), &words), Some("ada".to_owned()));
     }
 }

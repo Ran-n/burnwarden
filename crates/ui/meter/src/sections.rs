@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/14 20:21:51.459378
++ Revised: 	2026/12/15 11:00:24.989205
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, the
@@ -9,10 +9,10 @@
 
 use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
-use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{AnyElement, App, Div, FontWeight, Hsla, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
 use ui::{Text, format_countdown, format_percent, reset_line, tr, tr_with};
-use usage::{Account, Limit, Plan};
+use usage::{Account, Limit, Pace, Plan};
 
 use crate::bar;
 use crate::gauge::{self, GaugeColors, Inside, Reading};
@@ -20,8 +20,10 @@ use crate::{bar_level, words};
 
 /// How wide each limit's gauge is.
 const GAUGE_SIZE: f32 = 84.;
-/// The pace's faint arc, as a share of the fill colour's opacity.
-const PROJECTION_OPACITY: f32 = 0.35;
+/// The pace's faint arc, as a share of the fill colour's opacity: enough for 3:1 against the panel
+/// (WCAG's least for graphics) in each scheme, while still lighter than the fill.
+const PROJECTION_OPACITY_LIGHT: f32 = 0.7;
+const PROJECTION_OPACITY_DARK: f32 = 0.45;
 /// The faint arc of a pace that runs out first, in the warning colour.
 const OVERRUN_OPACITY: f32 = 0.8;
 
@@ -75,10 +77,33 @@ fn plan_mark(language: Language, plan: &Plan, cx: &App) -> Div {
         .children(times.map(|times| div().text_xs().text_color(theme.muted_foreground).child(times)))
 }
 
-/// The key to the gauges' faint arcs: a sample of one, and what it means.
+/// How faint the pace's arc is in the current scheme.
+fn projection_opacity(cx: &App) -> f32 {
+    if cx.theme().mode.is_dark() { PROJECTION_OPACITY_DARK } else { PROJECTION_OPACITY_LIGHT }
+}
+
+/// `color` at `opacity` over the track, as one solid colour. An arc drawn translucent darkens where
+/// its round ends overlap its stroke (a blot at each end, plain on the light track).
+fn on_track(track: Hsla, color: Hsla, opacity: f32) -> Hsla {
+    track.blend(color.opacity(opacity))
+}
+
+/// The pace a gauge shows: only one ending past the fill (an unused limit, or one at its reset, has
+/// nothing to show). Its arc may still lack the room to be drawn: see `pace_arc_shows`.
+pub fn visible_pace(limit: &Limit, now: DateTime<Utc>) -> Option<Pace> {
+    usage::pace(limit, now).filter(|pace| pace.projected.min(100.) > limit.percent.clamp(0., 100.))
+}
+
+/// Whether `limit`'s gauge draws a pace arc, so the key has something to explain.
+pub fn pace_arc_shows(limit: &Limit, now: DateTime<Utc>) -> bool {
+    visible_pace(limit, now).is_some_and(|pace| gauge::pace_arc_drawn(limit.percent, pace.projected, GAUGE_SIZE))
+}
+
+/// The key to the gauges' faint arcs and what they mean. Each arc takes its own gauge's colour, so
+/// the sample is in the text's neutral colour, as faint as the arcs, rather than one gauge's.
 pub fn pace_legend(language: Language, cx: &App) -> AnyElement {
     let theme = cx.theme();
-    let sample = bar::fill(bar_level(0., usage::Severity::Normal), cx).opacity(PROJECTION_OPACITY);
+    let sample = on_track(theme.muted, theme.muted_foreground, projection_opacity(cx));
     div()
         .flex()
         .items_center()
@@ -86,7 +111,7 @@ pub fn pace_legend(language: Language, cx: &App) -> AnyElement {
         .gap_1p5()
         .text_xs()
         .text_color(theme.muted_foreground)
-        // On the track's colour, as the arcs are, so the sample matches them.
+        // On the track's colour, as the arcs are.
         .child(
             div()
                 .flex_none()
@@ -115,10 +140,10 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
     let colors = GaugeColors {
         track: theme.muted,
         fill,
-        projection: fill.opacity(PROJECTION_OPACITY),
-        overrun: theme.warning.opacity(OVERRUN_OPACITY),
+        projection: on_track(theme.muted, fill, projection_opacity(cx)),
+        overrun: on_track(theme.muted, theme.warning, OVERRUN_OPACITY),
     };
-    let pace = usage::pace(limit, now);
+    let pace = visible_pace(limit, now);
     let reading = Reading { percent: limit.percent, projected: pace.map(|pace| pace.projected) };
     let runs_out = pace
         .and_then(|pace| pace.runs_out_at)
@@ -137,9 +162,9 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
             .into_any_element(),
     };
     let when = when(language, limit, now);
-    // Every tile takes an equal share of the row, so each gauge sits in the middle of its share
-    // whatever the length of the text under it.
-    // Each tile starts at the gauge's width and grows to share its row; the row wraps when full.
+    // Each tile starts at the gauge's width and grows to an equal share of its row, so each gauge
+    // sits in the middle of its share whatever the length of the text under it; the row wraps when
+    // full.
     div()
         .flex_grow(1.)
         .flex_basis(px(GAUGE_SIZE))
@@ -153,4 +178,54 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
         .child(div().text_xs().text_color(theme.muted_foreground).child(when))
         .children(runs_out)
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::TimeZone;
+    use usage::{LimitKind, Severity};
+
+    use super::*;
+
+    fn session(percent: f64) -> Limit {
+        let resets_at = Utc.with_ymd_and_hms(2026, 12, 10, 15, 0, 0).single();
+        Limit { kind: LimitKind::Session, percent, resets_at, severity: Severity::Normal }
+    }
+
+    fn at(hour: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 10, hour, 0, 0).unwrap()
+    }
+
+    #[test]
+    fn an_unused_limit_has_no_arc_to_show() {
+        assert_eq!(visible_pace(&session(0.), at(12)), None);
+    }
+
+    #[test]
+    fn a_limit_that_will_grow_shows_its_arc() {
+        // Two hours into five at 20 %: on course for 50 %.
+        assert!(visible_pace(&session(20.), at(12)).is_some_and(|pace| pace.runs_out_at.is_none()));
+    }
+
+    #[test]
+    fn a_limit_running_out_shows_its_arc() {
+        assert!(visible_pace(&session(60.), at(12)).is_some_and(|pace| pace.runs_out_at.is_some()));
+    }
+
+    #[test]
+    fn a_pace_too_close_to_the_fill_or_the_end_draws_no_arc() {
+        let late = Utc.with_ymd_and_hms(2026, 12, 10, 14, 30, 0).unwrap();
+        // Nine tenths gone at 45 %: on course for 50 %, too close to the fill for an arc.
+        assert!(visible_pace(&session(45.), late).is_some());
+        assert!(!pace_arc_shows(&session(45.), late));
+        // At 95 % it runs out, said in words, with no track left for the arc.
+        assert!(visible_pace(&session(95.), at(12)).is_some_and(|pace| pace.runs_out_at.is_some()));
+        assert!(!pace_arc_shows(&session(95.), at(12)));
+        assert!(pace_arc_shows(&session(20.), at(12)));
+    }
+
+    #[test]
+    fn at_the_reset_the_pace_adds_nothing_to_show() {
+        assert_eq!(visible_pace(&session(40.), at(15)), None);
+    }
 }

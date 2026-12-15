@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/10 13:17:22.004263
++ Revised: 	2026/12/15 09:54:39.316818
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -52,6 +52,7 @@ pub(super) fn stream(
         hasher.update(chunk);
         file.write_all(chunk).map_err(disk)
     })?;
+    // Short or long, a body that isn't the size it declared didn't arrive whole.
     if body.length.is_some_and(|length| length != meter.received) {
         return Err(DownloadError::Truncated);
     }
@@ -76,7 +77,7 @@ fn copy(
         // A short wait keeps Cancel quick; a stall is measured from the last data.
         match chunks.recv_timeout(left.min(Duration::from_millis(250))) {
             Ok(chunk) => {
-                // The cause is logged here: the user sees only "incomplete" (Truncated).
+                // The cause is logged here: the user sees only "didn't arrive whole" (Truncated).
                 let chunk = chunk.map_err(|error| {
                     tracing::warn!(target: LOG, %error, "the download's connection broke off");
                     DownloadError::Truncated

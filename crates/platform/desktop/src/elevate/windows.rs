@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.665022
-+ Revised: 	2026/12/10 09:39:34.308769
++ Revised: 	2026/12/15 09:38:16.641181
 */
 
 //! The Win32 side of an elevated run: `ShellExecuteExW` with the `runas` verb, a wait, and the exit code.
@@ -83,6 +83,6 @@ fn close(process: HANDLE) {
     #[expect(unsafe_code, reason = "releases the process handle ShellExecuteExW returned")]
     let closed = unsafe { CloseHandle(process) };
     if closed == 0 {
-        tracing::debug!(target: "claudemeter::update", error = %io::Error::last_os_error(), "a process handle wouldn't close");
+        tracing::warn!(target: "claudemeter::update", error = %io::Error::last_os_error(), "a process handle wouldn't close");
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.872704
-+ Revised: 	2026/12/10 08:01:54.219107
++ Revised: 	2026/12/15 09:38:16.369093
 */
 
 //! BLAKE3 (the published checksum) and BLAKE2b-512 (what minisign signs), computed in one pass.
@@ -62,19 +62,24 @@ pub fn digest_file(path: &Path) -> std::io::Result<Digests> {
     let mut hasher = Hasher::new();
     let mut buffer = vec![0u8; CHUNK_SIZE];
     loop {
-        match file.read(&mut buffer)? {
-            0 => return Ok(hasher.finish()),
-            read => hasher.update(&buffer[..read]),
+        match file.read(&mut buffer) {
+            Ok(0) => return Ok(hasher.finish()),
+            Ok(read) => hasher.update(&buffer[..read]),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
         }
     }
 }
+
+/// A BLAKE3 hash written as hex: 32 bytes, two characters each.
+const BLAKE3_HEX_LEN: usize = 64;
 
 /// The hash in a `.b3` file: the first 64 characters of its first line, hex in either case,
 /// returned in lowercase.
 pub fn parse_checksum_line(text: &str) -> Option<String> {
     let first = text.lines().next()?;
-    let hash = first.get(..64)?;
-    let ends_cleanly = first[64..].chars().next().is_none_or(char::is_whitespace);
+    let hash = first.get(..BLAKE3_HEX_LEN)?;
+    let ends_cleanly = first[BLAKE3_HEX_LEN..].chars().next().is_none_or(char::is_whitespace);
     (ends_cleanly && hash.chars().all(|c| c.is_ascii_hexdigit())).then(|| hash.to_ascii_lowercase())
 }
 

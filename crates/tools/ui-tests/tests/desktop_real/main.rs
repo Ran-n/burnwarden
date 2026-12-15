@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.156659
-+ Revised: 	2026/12/10 08:43:31.517462
++ Revised: 	2026/12/15 12:40:36.990881
 */
 
 //! Real-input UI tests (Windows, opt-in): the real mouse and keyboard, with the window shown, for
@@ -23,6 +23,7 @@ use std::process::ExitCode;
 use std::time::Instant;
 
 use desktop::real_input::screen::see_physical_pixels;
+use ui_tests::layout::{Colors, HeaderParts, header_parts};
 use ui_tests::{Home, TestApp};
 
 type Case = (&'static str, fn() -> Result<(), String>);
@@ -39,6 +40,25 @@ pub fn launch(home: &Home, extra: &[(&str, String)]) -> Result<TestApp, String> 
     // lands on a window that is moving.
     std::thread::sleep(SETTLE);
     Ok(app)
+}
+
+/// The header's controls once two captures a moment apart agree. A window just opened can still be
+/// drawing its icons (they are rasterised as they load): read too early, the rightmost control found
+/// isn't the X, and real input pressed there does nothing.
+pub fn settled_header(app: &mut TestApp) -> Result<HeaderParts, String> {
+    const APART: std::time::Duration = std::time::Duration::from_millis(250);
+    const TRIES: usize = 20;
+    let colors = Colors::from_state(&app.state()?)?;
+    let mut last = header_parts(&app.capture()?, &colors)?;
+    for _ in 0..TRIES {
+        std::thread::sleep(APART);
+        let now = header_parts(&app.capture()?, &colors)?;
+        if now == last {
+            return Ok(now);
+        }
+        last = now;
+    }
+    Err("the header kept changing; its controls couldn't be read".to_owned())
 }
 
 fn main() -> ExitCode {

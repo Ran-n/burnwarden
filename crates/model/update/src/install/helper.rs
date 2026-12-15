@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.821863
-+ Revised: 	2026/12/14 17:35:10.665076
++ Revised: 	2026/12/15 09:38:16.187912
 */
 
 //! The administrator's half of an update: `claudemeter --replace-installed <download>`. It runs
@@ -23,6 +23,7 @@ use semver::Version;
 
 use crate::install::elevation::{EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED};
 use crate::install::reason::{HelperReason, write_note};
+use crate::install::replacing::has_blake3;
 use crate::registration::{InstallRecord, sync_registration};
 use crate::signature::hashes::digest_file;
 use crate::signature::minisign::{MinisignSignature, Statement, accept_file, accept_signed, parse};
@@ -88,7 +89,14 @@ impl Refusal {
 /// Runs the job. A refused download is left alone and gets no note (its path is not trusted).
 /// Every other stop writes its note beside the download.
 pub fn run_helper(download: &Path, scene: &Scene, trust: &Trust, ports: &HelperPorts) -> HelperExit {
-    let Ok(download) = vet::vet_download(download, scene.folder) else { return HelperExit::Failed };
+    // No note for a refused path: writing beside it would be writing where the caller chose.
+    let download = match vet::vet_download(download, scene.folder) {
+        Ok(download) => download,
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::update", %error, "the download was refused before any check");
+            return HelperExit::Failed;
+        }
+    };
     match replace(&download, scene, trust, ports) {
         Ok(None) => HelperExit::Done,
         Ok(Some(record_error)) => {
@@ -120,7 +128,7 @@ fn replace(download: &Path, scene: &Scene, trust: &Trust, ports: &HelperPorts) -
     let aside = swap_in(scene.program, download, ports.ops, &verify).map_err(swap_refusal)?;
     // The old program is in use (this helper runs from it); the system removes it at the next restart.
     if let Err(error) = ports.ops.delete_at_restart(&aside) {
-        tracing::info!(target: "claudemeter::update", %error, "the old program stays until the next update");
+        tracing::warn!(target: "claudemeter::update", %error, "the old program stays until the next update");
     }
     let version = statement.version;
     let program_folder = scene.program.parent().unwrap_or_else(|| Path::new(""));
@@ -151,9 +159,7 @@ fn check_statement(text: &str, trust: &Trust) -> Result<(PublicKey, Statement), 
 fn check_copy(copy: &Path, text: &str, key: &PublicKey, blake3: &str) -> io::Result<()> {
     let signature = parse(text).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))?;
     let digests = digest_file(copy)?;
-    if !digests.blake3_hex().eq_ignore_ascii_case(blake3) {
-        return Err(io::Error::new(io::ErrorKind::InvalidData, "the copy doesn't match the signed checksum"));
-    }
+    has_blake3(&digests, blake3)?;
     accept_file(&signature, key, &digests.blake2b)
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error.to_string()))
 }

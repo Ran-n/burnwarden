@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.602421
-+ Revised: 	2026/12/09 17:10:28.602421
++ Revised: 	2026/12/15 09:38:17.042469
 */
 
 //! Captured pixels, and PNG reading and writing for baselines.
@@ -85,10 +85,25 @@ impl Image {
 
 /// `#rrggbb` as bytes.
 pub fn parse_hex(text: &str) -> Result<[u8; 3], String> {
-    let digits = text.trim_start_matches('#');
-    let channel = |at: usize| u8::from_str_radix(digits.get(at..at + 2).unwrap_or("x"), 16);
-    match (channel(0), channel(2), channel(4)) {
-        (Ok(r), Ok(g), Ok(b)) if digits.len() == 6 => Ok([r, g, b]),
-        _ => Err(format!("{text:?} isn't a #rrggbb colour")),
+    let digits = text.strip_prefix('#').unwrap_or(text);
+    // Only hex digits: `from_str_radix` alone would take a sign ("+f").
+    if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(format!("{text:?} isn't a #rrggbb colour"));
+    }
+    let channel = |at: usize| u8::from_str_radix(&digits[at..at + 2], 16).map_err(|error| error.to_string());
+    Ok([channel(0)?, channel(2)?, channel(4)?])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_hash_and_six_hex_digits_are_a_colour() {
+        assert_eq!(parse_hex("#0a1B2c"), Ok([0x0a, 0x1b, 0x2c]));
+        assert_eq!(parse_hex("0a1b2c"), Ok([0x0a, 0x1b, 0x2c]));
+        for wrong in ["#+f+f+f", "##0a1b2c", "#0a1b2", "#0a1b2c3", "#0a1b2g"] {
+            assert!(parse_hex(wrong).is_err(), "{wrong}");
+        }
     }
 }

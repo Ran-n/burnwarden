@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/10 12:43:17.881325
++ Revised: 	2026/12/15 10:03:38.774286
 */
 
 use chrono::TimeZone;
@@ -170,4 +170,52 @@ fn an_answer_with_no_limits_field_is_unreadable_not_an_account_without_limits() 
     assert!(matches!(parse_usage(br#"{"extra_usage":null}"#), Err(UsageError::Unreadable(_))));
     assert!(parse_usage(br#"{"limits":[]}"#).unwrap().limits.is_empty());
     assert!(parse_usage(br#"{"five_hour":null}"#).unwrap().limits.is_empty());
+    // A limits field that is there but null is the service saying "none now".
+    assert!(parse_usage(br#"{"limits":null}"#).unwrap().limits.is_empty());
+}
+
+#[test]
+fn a_null_limits_field_beside_the_older_fields_leaves_the_answer_to_them() {
+    let json = br#"{"limits":null,"five_hour":{"utilization":12.5,"resets_at":null}}"#;
+    let limits = parse_usage(json).unwrap().limits;
+    assert_eq!(limits.iter().map(|limit| limit.percent).collect::<Vec<_>>(), [12.5]);
+}
+
+#[test]
+fn an_older_monthly_cap_with_a_decimal_point_is_kept() {
+    let json = br#"{"limits":[],"extra_usage":{"is_enabled":true,"monthly_limit":5000.0,"used_credits":1.0,"currency":"USD"}}"#;
+    let cap = parse_usage(json).unwrap().credits.unwrap().monthly_limit;
+    assert_eq!(cap, Some(Money { minor: 5000, currency: "USD".to_owned(), exponent: 2 }));
+    let fraction =
+        br#"{"limits":[],"extra_usage":{"is_enabled":true,"monthly_limit":50.5,"used_credits":1.0,"currency":"USD"}}"#;
+    assert_eq!(parse_usage(fraction).unwrap().credits.unwrap().monthly_limit, None);
+}
+
+#[test]
+fn an_older_used_amount_out_of_range_means_unknown_credits() {
+    let json = br#"{"limits":[],"extra_usage":{"is_enabled":true,"used_credits":1e20,"currency":"USD"}}"#;
+    assert_eq!(parse_usage(json).unwrap().credits, None);
+}
+
+#[test]
+fn older_extra_usage_without_a_currency_means_unknown_credits() {
+    let json = br#"{"limits":[],"extra_usage":{"is_enabled":true,"used_credits":1.0}}"#;
+    assert_eq!(parse_usage(json).unwrap().credits, None);
+}
+
+#[test]
+fn a_model_limit_is_a_week_only_when_the_service_calls_it_weekly() {
+    let json = br#"{"limits":[
+        {"kind":"weekly_scoped","percent":3,"scope":{"model":{"display_name":"Fable"}}},
+        {"kind":"daily_scoped","percent":4,"scope":{"model":{"display_name":"Fable"}}}]}"#;
+    let kinds: Vec<LimitKind> = parse_usage(json).unwrap().limits.into_iter().map(|limit| limit.kind).collect();
+    assert_eq!(kinds, [LimitKind::WeeklyModel("Fable".to_owned()), LimitKind::Other("daily_scoped".to_owned())]);
+}
+
+#[test]
+fn a_malformed_older_limit_costs_only_that_limit() {
+    let json = br#"{"five_hour":{"utilization":"x"},"seven_day":{"utilization":12}}"#;
+    let limits = parse_usage(json).unwrap().limits;
+    assert_eq!(limits.len(), 1);
+    assert_eq!((&limits[0].kind, limits[0].percent), (&LimitKind::Weekly, 12.));
 }

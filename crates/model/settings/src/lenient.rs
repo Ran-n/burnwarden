@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:49:28.386205
-+ Revised: 	2026/12/10 11:29:37.690230
++ Revised: 	2026/12/15 09:38:16.054853
 */
 
 //! Lenient settings fields: a value this version doesn't understand costs only its own field.
@@ -26,7 +26,7 @@ where
 
 /// Deserializes a settings group field by field: a field this version can't read keeps the
 /// group's default for that field (with a warning), and every other field keeps its value. Used
-/// with `#[serde(deserialize_with = ...)]` on the groups (usage, updates, system).
+/// with `#[serde(deserialize_with = ...)]` on the groups (meter, updates, system).
 pub fn each_field_or_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
@@ -49,7 +49,11 @@ where
             restore(&mut kept, &name, previous);
         }
     }
-    Ok(serde_json::from_value(kept).unwrap_or_default())
+    // Every field that couldn't be read was put back, so this reads; if it ever doesn't, say so.
+    Ok(serde_json::from_value(kept).unwrap_or_else(|error| {
+        tracing::warn!(target: "claudemeter::settings", %error, "a settings group was replaced by its defaults");
+        T::default()
+    }))
 }
 
 /// Puts back the field's earlier value, or removes it when it had none.

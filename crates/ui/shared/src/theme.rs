@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.544522
-+ Revised: 	2026/12/10 08:01:57.303224
++ Revised: 	2026/12/15 09:38:17.545601
 */
 
 //! The app's look: its own light and dark palettes (`assets/theme/claudemeter.json`, drawn from
@@ -31,18 +31,18 @@ fn install_palette(cx: &mut App) {
     if theme.light_theme.name.starts_with("claudemeter") {
         return;
     }
-    match palette() {
-        Ok(set) => {
-            for config in set.themes {
-                if config.mode.is_dark() {
-                    theme.dark_theme = Rc::new(config);
-                } else {
-                    theme.light_theme = Rc::new(config);
-                }
-            }
-        }
+    let set = match palette() {
+        Ok(set) => set,
         Err(error) => {
-            tracing::error!(target: "claudemeter::theme", %error, "palette unreadable, using the kit's colours")
+            tracing::error!(target: "claudemeter::theme", %error, "palette unreadable, using the kit's colours");
+            return;
+        }
+    };
+    for config in set.themes {
+        if config.mode.is_dark() {
+            theme.dark_theme = Rc::new(config);
+        } else {
+            theme.light_theme = Rc::new(config);
         }
     }
 }

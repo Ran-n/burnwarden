@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.552735
-+ Revised: 	2026/12/10 13:48:33.998805
++ Revised: 	2026/12/15 09:54:58.893062
 */
 
 //! Which files the administrator's copy will read: an ordinary file named with the download prefix,
@@ -9,7 +9,7 @@
 //! from being led elsewhere through a link; the signature and the hash are what make a file trusted.
 
 use std::fs::Metadata;
-use std::io;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use desktop::sibling;
@@ -41,10 +41,15 @@ pub fn vet_download(download: &Path, folder: &Path) -> io::Result<PathBuf> {
 /// The `.minisig` text beside the download, read after the same checks as the download.
 pub fn read_signature(download: &Path, folder: &Path) -> io::Result<String> {
     let path = vet_plain_file(&sibling(download, SIGNATURE_SUFFIX), folder)?;
-    if std::fs::metadata(&path)?.len() > SIGNATURE_LIMIT {
+    // Read through one handle and never past the limit: the folder is the user's, so the file can
+    // grow between a size check and the read.
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?.take(SIGNATURE_LIMIT + 1).read_to_end(&mut bytes)?;
+    // Measured before decoding, so an oversized file cut mid-character is still "too large".
+    if bytes.len() as u64 > SIGNATURE_LIMIT {
         return Err(refuse("the signature file is too large"));
     }
-    std::fs::read_to_string(path)
+    String::from_utf8(bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
 }
 
 /// Checks a path is an ordinary file whose canonical parent is the canonical folder.
@@ -96,9 +101,10 @@ mod tests {
 
     #[test]
     fn a_file_outside_the_folder_is_refused() {
-        let (_, outside) = folder_with("claudemeter-update-2");
+        // Kept alive: dropped, the file would be gone and refused for that instead.
+        let (_kept, outside) = folder_with("claudemeter-update-2");
         let folder = tempfile::tempdir().unwrap();
-        assert!(vet_download(&outside, folder.path()).is_err());
+        assert_refused(vet_download(&outside, folder.path()), "isn't directly inside");
     }
 
     #[test]
@@ -107,13 +113,13 @@ mod tests {
         std::fs::create_dir(folder.path().join("sub")).unwrap();
         let nested = folder.path().join("sub").join("claudemeter-update-4");
         std::fs::write(&nested, b"x").unwrap();
-        assert!(vet_download(&nested, folder.path()).is_err());
+        assert_refused(vet_download(&nested, folder.path()), "isn't directly inside");
     }
 
     #[test]
     fn a_wrong_prefix_is_refused() {
         let (folder, path) = folder_with("evil.exe");
-        assert!(vet_download(&path, folder.path()).is_err());
+        assert_refused(vet_download(&path, folder.path()), "isn't named as an update download");
     }
 
     #[test]
@@ -121,7 +127,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         std::fs::create_dir(folder.path().join("claudemeter-update-dir")).unwrap();
         let path = folder.path().join("claudemeter-update-dir");
-        assert!(vet_download(&path, folder.path()).is_err());
+        assert_refused(vet_download(&path, folder.path()), "something other than a file");
     }
 
     #[test]
@@ -130,7 +136,7 @@ mod tests {
         std::fs::write(folder.path().join("claudemeter-update-5.minisig"), b"sig").unwrap();
         assert_eq!(read_signature(&path, folder.path()).unwrap(), "sig");
         std::fs::write(folder.path().join("claudemeter-update-5.minisig"), vec![b'a'; 2048]).unwrap();
-        assert!(read_signature(&path, folder.path()).is_err(), "too large");
+        assert_refused(read_signature(&path, folder.path()), "too large");
     }
 
     /// A linked folder is refused even though the file behind the link is a plain download. Only
@@ -143,7 +149,7 @@ mod tests {
         let base = tempfile::tempdir().unwrap();
         let link = base.path().join("updates");
         std::os::unix::fs::symlink(real.path(), &link).unwrap();
-        assert!(vet_download(&link.join("claudemeter-update-7"), &link).is_err());
+        assert_refused(vet_download(&link.join("claudemeter-update-7"), &link), "is a link");
     }
 
     /// The Windows form: a directory junction, which any user can make.
@@ -161,12 +167,18 @@ mod tests {
             .output()
             .unwrap();
         assert!(made.status.success(), "the junction couldn't be made");
-        assert!(vet_download(&link.join("claudemeter-update-8"), &link).is_err());
+        assert_refused(vet_download(&link.join("claudemeter-update-8"), &link), "is a link");
     }
 
     #[test]
     fn a_missing_signature_is_an_error() {
         let (folder, path) = folder_with("claudemeter-update-6");
-        assert!(read_signature(&path, folder.path()).is_err());
+        assert_eq!(read_signature(&path, folder.path()).unwrap_err().kind(), io::ErrorKind::NotFound);
+    }
+
+    /// Refused, and for the reason the test is about.
+    fn assert_refused<T: std::fmt::Debug>(result: io::Result<T>, why: &str) {
+        let error = result.expect_err("refused");
+        assert!(error.to_string().contains(why), "refused for another reason: {error}");
     }
 }

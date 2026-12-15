@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.480322
-+ Revised: 	2026/12/09 23:23:53.061817
++ Revised: 	2026/12/15 09:38:15.919433
 */
 
 //! The usage the test driver's app shows: fixed figures from the repository's fixtures, with a
@@ -20,9 +20,19 @@ const PREPAID: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/prepa
 
 /// The moment the fixture was taken: 1 h 48 min before the session resets.
 const NOW: &str = "2026-12-09T15:11:33Z";
+/// Another fixed time for a case that needs one (RFC 3339), e.g. early in the session, where its
+/// pace runs out before the reset.
+pub const NOW_VARIABLE: &str = "CLAUDEMETER_UI_TEST_NOW";
 
+/// The driver's fixed time: [`NOW_VARIABLE`] when it is set, otherwise the fixture's.
 pub fn now() -> DateTime<Utc> {
-    DateTime::parse_from_rfc3339(NOW).expect("a fixed time").with_timezone(&Utc)
+    let wanted = std::env::var(NOW_VARIABLE).ok();
+    let parsed = wanted.as_deref().map(DateTime::parse_from_rfc3339);
+    if let Some(Err(error)) = &parsed {
+        tracing::error!(target: "claudemeter::driver", %error, "the test clock isn't RFC 3339; the fixture's time is used");
+    }
+    let fixed = parsed.and_then(Result::ok).unwrap_or_else(|| DateTime::parse_from_rfc3339(NOW).expect("a fixed time"));
+    fixed.with_timezone(&Utc)
 }
 
 pub struct StandInUsage;

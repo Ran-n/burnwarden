@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.622657
-+ Revised: 	2026/12/09 17:54:24.059801
++ Revised: 	2026/12/15 09:38:16.571755
 */
 
 //! Everything one usage answer holds.
@@ -27,11 +27,4 @@ pub struct UsageReport {
     pub shares: Vec<UsageShare>,
     /// Limit resets the plan grants; empty when it grants none.
     pub resets: Vec<ResetGrant>,
-}
-
-impl UsageReport {
-    /// The highest share of any limit, for the tray's summary.
-    pub fn highest_percent(&self) -> Option<f64> {
-        self.limits.iter().map(Limit::clamped_percent).reduce(f64::max)
-    }
 }

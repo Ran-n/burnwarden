@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 21:19:24.092258
++ Revised: 	2026/12/15 09:38:17.691731
 -->
 
 # claudemeter user guide
@@ -49,9 +49,10 @@ opens Settings.
 - **Pace, on each gauge:** a faint arc carries on past the fill to where that limit will be when it
   resets, at the speed you've used it so far in its window. If that pace runs out before the reset,
   the faint arc fills the rest of the gauge in the warning colour and *Runs out in 3 h 3 min* shows
-  under it. A key under the gauges explains the faint arc. A window is judged once a tenth of it
+  under it. A key under the gauges explains the faint and amber arcs. A window is judged once a tenth of it
   has gone by (30 minutes of a session, about 17 hours of a week); before that, or while a limit is
-  full, its gauge has no faint arc.
+  full, its gauge has no faint arc. Nor does one whose pace ends just past the fill, or one so full
+  that no track is left past it (*Runs out in …* still shows); the key shows only while an arc does.
 
 **Credits** shows, side by side:
 
@@ -73,7 +74,7 @@ limit (Claude Code, chats, …). Turning it off in **Settings › General** hide
 Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
 again now. A tab with nothing to show says so.
 
-The gauge and bars are green, turn amber from 75 % and red from 90 % (or sooner when the service flags a limit).
+The gauges are green and turn amber from 75 % and red from 90 % (or sooner when the service flags a limit); the credits bar follows the same colours.
 When a refresh fails, the last figures stay, marked with their time, and a red box says why.
 
 ---
@@ -83,7 +84,7 @@ When a refresh fails, the last figures stay, marked with their time, and a red b
 While claudemeter runs, its gauge icon sits in the tray. Hover it for *Session … · Week …*;
 click it to open the window. Its menu has **Open claudemeter**, **Refresh now** and **Quit**.
 The header is also the window's title bar: drag its empty stretch (between the tabs and the icons)
-to move the window. Its icons at the right are Settings, hide to the tray, and the **X**, which
+to move the window. Its icons at the right are the pin (keep the window above other windows; green while on, and on by default), Settings, hide to the tray, and the **X**, which
 closes the window (it stays running in the tray when **Settings › General** says so). There is no
 minimise or maximise button: double-click the header's empty stretch to maximise or restore, and
 minimise from the taskbar button. **Alt+F4** closes from the keyboard.

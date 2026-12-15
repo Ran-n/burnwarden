@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.539053
-+ Revised: 	2026/12/09 17:54:24.214899
++ Revised: 	2026/12/15 09:38:16.813947
 */
 
 //! Claude Code's sign-in, as it stores it: `<config>/.credentials.json`, where `<config>` is
@@ -22,7 +22,7 @@ use thiserror::Error;
 
 mod version;
 
-pub use version::{installed_claude_code_version, newest_version};
+pub use version::installed_claude_code_version;
 
 /// The file name inside Claude Code's config folder.
 pub const CREDENTIALS_FILE: &str = ".credentials.json";

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/10 08:01:52.075980
+#+ Revised: 	2026/12/15 11:27:45.827581
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -90,9 +90,18 @@ jobs:
       - name: Installer (Windows)
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           ./packaging/windows/build-installer.ps1 -Binary $env:BINARY -OutputDir dist
-          ./packaging/windows/test-installer.ps1
+          # Also the upgrade from the latest published release, which a clean runner can install.
+          $previous = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty'
+          if ($previous) {
+            gh release download $previous --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir previous
+            ./packaging/windows/test-installer.ps1 -Previous (Get-Item previous/*-setup.exe).FullName
+          } else {
+            ./packaging/windows/test-installer.ps1
+          }
       - name: The installer's name is the one the app expects
         run: |
           expected="$("target/${{ matrix.rust_target }}/release/claudemeter-asset-name" ${{ matrix.target }} setup | tr -d '\r')"

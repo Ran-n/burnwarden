@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.778807
-+ Revised: 	2026/12/09 17:10:28.778807
++ Revised: 	2026/12/15 09:38:17.160859
 */
 
 //! The README's screenshots: one SVG per screen that holds the light and the dark baseline and
@@ -37,8 +37,15 @@ fn baseline(name: &str) -> Result<(Image, Vec<u8>), String> {
 
 /// The SVG for one screen, from its two baselines.
 pub fn svg(light: &str, dark: &str) -> Result<String, String> {
-    let ((image, light_png), (_, dark_png)) = (baseline(light)?, baseline(dark)?);
+    let ((image, light_png), (dark_image, dark_png)) = (baseline(light)?, baseline(dark)?);
     let (width, height) = (image.width, image.height);
+    // One size for both, so neither picture is stretched to the other's.
+    if (dark_image.width, dark_image.height) != (width, height) {
+        return Err(format!(
+            "{dark} is {}×{}, {light} is {width}×{height}: the two looks must be the same size",
+            dark_image.width, dark_image.height
+        ));
+    }
     let picture = |class: &str, png: &[u8]| {
         format!(
             r#"<image class="{class}" width="{width}" height="{height}" href="data:image/png;base64,{}"/>"#,

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.177709
-#+ Revised: 	2026/12/09 17:10:28.177709
+#+ Revised: 	2026/12/15 09:38:16.881895
 # ------------------------------------------------------------------------------
 
 [package]
@@ -21,6 +21,7 @@ path = "src/main.rs"
 update.workspace = true
 semver.workspace = true
 rpassword.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
 minisign-verify.workspace = true

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/14 17:35:10.557570
++ Revised: 	2026/12/15 09:38:15.890256
 */
 
 //! claudemeter: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -27,6 +27,7 @@ mod updating;
 mod window_geometry;
 
 use std::process::ExitCode;
+use std::sync::Arc;
 
 use cli::Command;
 
@@ -41,7 +42,8 @@ fn main() -> ExitCode {
     };
     match command {
         // Before any window, log file or lock: the administrator's copy only swaps and records, then
-        // exits. Its log goes to the terminal, so none of its lines is dropped.
+        // exits. Its log goes to the terminal: run elevated it has none, so what the app must know
+        // comes back through its exit code and the note beside the download.
         Command::ReplaceInstalled(job) => {
             logging::setup_terminal();
             ExitCode::from(updating::replace_installed(job))
@@ -59,7 +61,7 @@ fn main() -> ExitCode {
 }
 
 /// Sets logging up first, so every later step is recorded, then runs the command.
-fn run_with_logging(run: impl FnOnce(&paths::AppPaths, &logging::LogFile) -> ExitCode) -> ExitCode {
+fn run_with_logging(run: impl FnOnce(&paths::AppPaths, Arc<logging::LogFile>) -> ExitCode) -> ExitCode {
     let paths = match paths::AppPaths::for_user() {
         Ok(paths) => paths,
         // No folders means no log either: the user is told, in their language.
@@ -69,9 +71,8 @@ fn run_with_logging(run: impl FnOnce(&paths::AppPaths, &logging::LogFile) -> Exi
             return ExitCode::FAILURE;
         }
     };
-    let log_file = logging::setup(&paths.logs);
+    let log_file = Arc::new(logging::setup(&paths.logs));
     tracing::info!(target: "claudemeter", version = env!("CARGO_PKG_VERSION"), "starting");
-    let code = run(&paths, &log_file);
-    tracing::info!(target: "claudemeter", "stopped");
-    code
+    // "stopped" is logged by the run on each way out, before it closes the log.
+    run(&paths, log_file)
 }

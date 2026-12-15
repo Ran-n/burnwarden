@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/10 13:48:33.961847
++ Revised: 	2026/12/15 09:38:15.950838
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs), the
@@ -51,7 +51,9 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
     let scratch = update::overrides::value(update::overrides::REPLACE_VAR).map(PathBuf::from);
     let program = scratch.clone().unwrap_or_else(|| {
         std::env::current_exe().unwrap_or_else(|error| {
-            tracing::warn!(target: "claudemeter::update", %error, "the program's own path is unknown; updates can't restart it");
+            tracing::warn!(
+                target: "claudemeter::update", %error, "the program's own path is unknown; updates are refused"
+            );
             PathBuf::new()
         })
     });

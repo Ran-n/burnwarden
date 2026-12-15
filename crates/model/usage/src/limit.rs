@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.452370
-+ Revised: 	2026/12/14 19:20:34.368942
++ Revised: 	2026/12/15 09:38:16.402710
 */
 
 //! One usage limit: how much of it is used and when it starts again.
@@ -44,7 +44,8 @@ impl Severity {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Limit {
     pub kind: LimitKind,
-    /// 0 to 100, with decimals where the service gives them.
+    /// The share used, in percent, with decimals where the service gives them. Not clamped: past
+    /// 100 is past the limit (see [`Limit::clamped_percent`] for drawing).
     pub percent: f64,
     /// When the limit starts again; `None` when the service didn't say.
     pub resets_at: Option<DateTime<Utc>>,

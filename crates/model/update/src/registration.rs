@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/10 08:43:30.987424
++ Revised: 	2026/12/15 11:20:01.276434
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -168,7 +168,8 @@ mod tests {
     fn the_key_matches_the_installers_app_id() {
         let script = include_str!("../../../../packaging/windows/claudemeter.iss");
         let id = APP_ID.trim_start_matches('{').trim_end_matches('}');
-        assert!(script.contains(&format!("AppId={{{{{id}}}")), "the .iss AppId must be {APP_ID}");
+        assert!(script.contains(&format!("#define AppGuid \"{id}\"")), "the .iss AppGuid must be {APP_ID}");
+        assert!(script.contains("AppId={{{#AppGuid}}"), "the .iss AppId must come from AppGuid");
         assert!(UNINSTALL_KEY.ends_with(&format!("{APP_ID}_is1")));
     }
 }

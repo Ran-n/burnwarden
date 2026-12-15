@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/14 20:00:36.587918
++ Revised: 	2026/12/15 09:38:17.196515
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -37,6 +37,12 @@ fn click_keep_on_top(shared: &mut Shared) -> Result<(), String> {
         app.click(pin.center())?;
         app.wait_for(SOON, |state| state["settings"]["meter"]["always_on_top"] == true)?;
         let on = app.capture()?.crop(pin);
+        // On, the pin is drawn in the app's green.
+        let green = (0..on.height)
+            .any(|y| (0..on.width).any(|x| on.pixel(x, y).iter().zip(colors.success).all(|(a, b)| a.abs_diff(b) <= 3)));
+        if !green {
+            return Err("the pin isn't green while on".to_owned());
+        }
         app.click(pin.center())?;
         app.wait_for(SOON, |state| state["settings"]["meter"]["always_on_top"] == false)?;
         // Both captures follow a click on the pin, so any hover look is the same in each: only the

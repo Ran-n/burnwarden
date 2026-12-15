@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.159082
-+ Revised: 	2026/12/15 08:36:13.067650
++ Revised: 	2026/12/15 12:24:56.103960
 */
 
 /// Shows a window that was created hidden, cloaked: it renders (so it can be captured and receive
 /// posted messages) but never appears on screen, in the taskbar or in Alt+Tab, and never takes
 /// the focus. (It stays on the desktop: GPUI ignores posted clicks on a window beyond its edge.)
 /// For the rendered UI tests. `hwnd` is the Win32 window handle; elsewhere nothing happens.
-/// A failed cloak is logged, not returned: the window then shows, which the tests tolerate.
+/// A failed cloak is logged, not returned: the window then stays hidden, so the test's capture
+/// fails and says so.
 pub fn show_hidden(hwnd: isize) {
     if let Err(error) = try_show_hidden(hwnd) {
         tracing::warn!(target: "claudemeter::desktop", %error, "the test window could not be cloaked");
@@ -86,6 +87,89 @@ pub fn hide_window(hwnd: isize) -> std::io::Result<()> {
     }
 }
 
+/// Moves the window `hwnd` to `x`, `y` on the screen, in physical pixels, keeping its size, its
+/// place among the others and the focus. Elsewhere than Windows it reports that it isn't supported.
+pub fn move_window(hwnd: isize, x: i32, y: i32) -> std::io::Result<()> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 call; see SAFETY")]
+    // SAFETY: one Win32 call on a window handle owned by this process; no memory is passed.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SWP_NOACTIVATE, SWP_NOSIZE, SWP_NOZORDER, SetWindowPos};
+        let window = hwnd as windows_sys::Win32::Foundation::HWND;
+        if SetWindowPos(window, std::ptr::null_mut(), x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (hwnd, x, y);
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
+}
+
+/// Moves the window `hwnd` to `offset` (in 96-DPI pixels) from the main screen's top left corner,
+/// scaled to that screen's own DPI, keeping its size, its place among the others and the focus.
+pub fn move_to_main_screen(hwnd: isize, offset: (i32, i32)) -> std::io::Result<()> {
+    let (left, top, dpi) = main_screen()?;
+    move_window(hwnd, left + scaled(offset.0, dpi), top + scaled(offset.1, dpi))
+}
+
+/// `value` 96-DPI pixels at `dpi`.
+fn scaled(value: i32, dpi: u32) -> i32 {
+    (i64::from(value) * i64::from(dpi) / 96) as i32
+}
+
+/// The main screen's top left corner, in physical pixels, and its DPI.
+fn main_screen() -> std::io::Result<(i32, i32, u32)> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 calls; see SAFETY")]
+    // SAFETY: the monitor handle comes from the system; `info` and the DPI outputs are local values
+    // sized and initialised as the calls require.
+    unsafe {
+        use windows_sys::Win32::Foundation::POINT;
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTOPRIMARY, MONITORINFO, MonitorFromPoint,
+        };
+        use windows_sys::Win32::UI::HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI};
+        // The main screen is the one at the virtual screen's origin.
+        let monitor = MonitorFromPoint(POINT { x: 0, y: 0 }, MONITOR_DEFAULTTOPRIMARY);
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(monitor, &mut info) == 0 {
+            return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "the main screen couldn't be read"));
+        }
+        let (mut dpi_x, mut dpi_y) = (96, 96);
+        let read = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y);
+        if read != 0 {
+            return Err(std::io::Error::other(format!("the main screen's DPI couldn't be read (HRESULT {read:#x})")));
+        }
+        Ok((info.rcMonitor.left, info.rcMonitor.top, dpi_x))
+    }
+    #[cfg(not(windows))]
+    Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+}
+
+/// Asks the window `hwnd` to close, as its system close does (`WM_CLOSE`, posted): the app's own
+/// close handling then decides what closing means.
+pub fn request_close(hwnd: isize) -> std::io::Result<()> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "one reviewed Win32 call; see SAFETY")]
+    // SAFETY: posting a message copies its two integers; nothing of ours is borrowed.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_CLOSE};
+        if PostMessageW(hwnd as windows_sys::Win32::Foundation::HWND, WM_CLOSE, 0, 0) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
+}
+
 /// Where a window sits among the others.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Stacking {
@@ -119,5 +203,17 @@ pub fn set_stacking(hwnd: isize, stacking: Stacking) -> std::io::Result<()> {
     {
         let _ = (hwnd, stacking);
         Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_place_is_scaled_to_the_screen() {
+        assert_eq!(scaled(80, 96), 80);
+        assert_eq!(scaled(80, 144), 120);
+        assert_eq!(scaled(-60, 192), -120);
     }
 }

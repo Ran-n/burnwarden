@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:53.448027
-+ Revised: 	2026/12/09 17:10:53.448027
++ Revised: 	2026/12/15 09:38:17.119297
 */
 
 //! Finding controls in a capture by their exact theme colour.
@@ -71,9 +71,4 @@ impl Fill<'_> {
 /// How many pixels are within `tolerance` of `color`.
 pub fn count(image: &Image, color: [u8; 3], tolerance: u8) -> usize {
     image.rgba.as_chunks::<4>().0.iter().filter(|p| close([p[0], p[1], p[2]], color, tolerance)).count()
-}
-
-/// Whether a horizontal band holds any pixel unlike `background`: something is drawn there.
-pub fn row_has_content(image: &Image, y: u32, background: [u8; 3]) -> bool {
-    (0..image.width).any(|x| !close(image.pixel(x, y), background, 12))
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/14 20:03:33.943619
++ Revised: 	2026/12/15 10:04:36.515723
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -44,7 +44,7 @@ pub fn format_countdown(language: Language, now: DateTime<Utc>, at: DateTime<Utc
         return None;
     }
     // Rounded up: "0 min" left would read as already reset.
-    let minutes = (remaining.num_seconds() + 59) / 60;
+    let minutes = ((remaining.num_milliseconds() + 59_999) / 60_000).max(1);
     let (days, hours, minutes) = (minutes / (24 * 60), minutes / 60 % 24, minutes % 60);
     let text = if days > 0 {
         tr_with(language, Text::DurationDaysHours, &[&days.to_string(), &hours.to_string()])
@@ -147,6 +147,10 @@ mod tests {
     fn the_last_seconds_still_show_a_minute() {
         let now = at(16, 59) + Duration::seconds(30);
         assert_eq!(format_countdown(Language::English, now, at(17, 0)).unwrap(), "1 min");
+        let last_moment = at(17, 0) - Duration::milliseconds(400);
+        assert_eq!(format_countdown(Language::English, last_moment, at(17, 0)).unwrap(), "1 min");
+        let last_instant = at(17, 0) - Duration::microseconds(400);
+        assert_eq!(format_countdown(Language::English, last_instant, at(17, 0)).unwrap(), "1 min");
     }
 
     #[test]

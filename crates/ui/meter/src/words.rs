@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/10 12:43:18.123673
++ Revised: 	2026/12/15 09:38:17.461429
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -79,7 +79,9 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
         // A reason this version has no words for: the service's code would be English in every
         // language, so it says only "off" and leaves the code to the log.
         Some(other) => {
-            tracing::info!(target: "claudemeter::meter", reason = other, "credits are off for a reason with no words yet");
+            tracing::info!(
+                target: "claudemeter::meter", reason = other, "credits are off for a reason with no words yet"
+            );
             tr(language, Text::CreditsOff).to_owned()
         }
         None => tr(language, Text::CreditsOff).to_owned(),

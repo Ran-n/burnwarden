@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.307791
-+ Revised: 	2026/12/09 17:10:28.307791
++ Revised: 	2026/12/15 09:38:16.947101
 */
 
 use std::io::Write;
@@ -11,6 +11,7 @@ use std::process::{Command, Stdio};
 use semver::Version;
 use sign_tool::{keygen, keys, read_secret, sign_assets, verify_assets};
 use update::signature::{PublicKey, SecretKey, built_in_keys};
+use update::{Form, Target, asset_name};
 
 const TOOL: &str = env!("CARGO_BIN_EXE_claudemeter-sign");
 
@@ -19,7 +20,7 @@ fn version() -> Version {
 }
 
 fn asset(folder: &Path, bytes: &[u8]) -> PathBuf {
-    let path = folder.join(format!("claudemeter-{}-linux-x86_64-portable", version()));
+    let path = folder.join(asset_name(&version(), Target::WindowsX86_64, Form::Portable));
     std::fs::write(&path, bytes).unwrap();
     path
 }
@@ -77,6 +78,35 @@ fn keygen_never_overwrites() {
 }
 
 #[test]
+fn signing_never_overwrites_a_signature() {
+    let folder = tempfile::tempdir().unwrap();
+    let secret = SecretKey::generate().unwrap();
+    let file = asset(folder.path(), b"signed once");
+    let signature = format!("{}.minisig", file.display());
+    std::fs::write(&signature, "keep me").unwrap();
+    assert!(sign_assets(&secret, &[&file], &version()).unwrap_err().contains("remove it to sign again"));
+    assert_eq!(std::fs::read_to_string(&signature).unwrap(), "keep me");
+    // A set with one signed file signs none of the others either.
+    let setup = folder.path().join(asset_name(&version(), Target::WindowsX86_64, Form::Setup));
+    std::fs::write(&setup, b"not signed yet").unwrap();
+    assert!(sign_assets(&secret, &[&setup, &file], &version()).unwrap_err().contains("remove it to sign again"));
+    assert!(!folder.path().join(format!("{}.minisig", setup.file_name().unwrap().to_string_lossy())).exists());
+}
+
+#[test]
+fn a_set_that_cant_all_be_signed_leaves_no_signature() {
+    let folder = tempfile::tempdir().unwrap();
+    let secret = SecretKey::generate().unwrap();
+    let file = asset(folder.path(), b"readable");
+    let signature = format!("{}.minisig", file.display());
+    let gone = folder.path().join("gone").join(asset_name(&version(), Target::WindowsX86_64, Form::Setup));
+    assert!(sign_assets(&secret, &[&file, &gone], &version()).unwrap_err().contains("couldn't read"));
+    assert!(!Path::new(&signature).exists(), "the readable file wasn't signed alone");
+    assert!(sign_assets(&secret, &[&file, &file], &version()).unwrap_err().contains("named twice"));
+    assert!(!Path::new(&signature).exists());
+}
+
+#[test]
 fn wrong_inputs_give_a_reason() {
     let folder = tempfile::tempdir().unwrap();
     let (secret_path, _) = key_file(folder.path());
@@ -86,7 +116,13 @@ fn wrong_inputs_give_a_reason() {
     assert!(
         sign_assets(&secret, &[&stranger], &version()).unwrap_err().contains("sign from the release tag's checkout")
     );
-    let missing = folder.path().join(format!("claudemeter-{}-missing", version()));
+    // A name that only starts like a release file isn't one.
+    let lookalike = folder.path().join(format!("claudemeter-{}-beta.1-windows-x86_64-portable.exe", version()));
+    std::fs::write(&lookalike, b"x").unwrap();
+    assert!(
+        sign_assets(&secret, &[&lookalike], &version()).unwrap_err().contains("sign from the release tag's checkout")
+    );
+    let missing = folder.path().join("gone").join(asset_name(&version(), Target::WindowsX86_64, Form::Setup));
     assert!(sign_assets(&secret, &[&missing], &version()).unwrap_err().contains("couldn't read"));
     assert!(verify_assets(&[&missing], &version(), &[]).unwrap_err().contains("couldn't read"));
     let not_a_key = folder.path().join("bad.key");

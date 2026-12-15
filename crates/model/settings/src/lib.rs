@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.683296
-+ Revised: 	2026/12/10 08:43:30.450368
++ Revised: 	2026/12/15 09:38:16.088147
 */
 
 //! Everything the user can choose, remembered between runs.
 //!
 //! Every field has a default and unknown or missing fields fall back to it, so a
-//! settings file written by another version still loads. The JSON file itself is
-//! written by the app crate's adapter; this crate only defines [`SettingsStore`].
+//! settings file written by another version still loads. The store is the trait
+//! [`SettingsStore`]; [`JsonSettingsFile`] is the JSON file the app uses.
 
 mod file;
 mod lenient;

@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.041526
-+ Revised: 	2026/12/10 08:43:31.239272
++ Revised: 	2026/12/15 09:38:16.709691
 */
 
-//! The installer's entry under `HKEY_CURRENT_USER\…\Uninstall`. Other systems have no such record.
+//! The installer's entry under `…\Uninstall`, in `HKEY_CURRENT_USER` for a per-user install or
+//! `HKEY_LOCAL_MACHINE` for an all-users one. Other systems have no such record.
 
 use std::path::PathBuf;
 

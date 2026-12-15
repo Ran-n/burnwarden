@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/10 14:32:47.533548
++ Revised: 	2026/12/15 09:38:16.470522
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -27,13 +27,17 @@ const LOG: &str = "claudemeter::usage";
 
 /// Usage JSON into a report. An error is JSON that isn't an object, or one with no field for the
 /// limits at all (a changed answer must not look like an account without limits). A limit field
-/// that is there but null is the service saying "none now", and counts as an answer.
+/// that is there but null is the service saying "none now", and counts as an answer; a null
+/// `limits` beside the older fields leaves the answer to them.
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
     let root = object(bytes)?;
-    let limits = match root.get("limits").and_then(Value::as_array) {
-        Some(entries) => entries.iter().filter_map(|entry| read_or_warn(entry, "usage limit", listed_limit)).collect(),
-        None if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => legacy_limits(&root),
-        None => return Err(UsageError::Unreadable("the answer has no limits".to_owned())),
+    let limits = match root.get("limits") {
+        Some(Value::Array(entries)) => {
+            entries.iter().filter_map(|entry| read_or_warn(entry, "usage limit", listed_limit)).collect()
+        }
+        _ if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => legacy_limits(&root),
+        Some(Value::Null) => Vec::new(),
+        _ => return Err(UsageError::Unreadable("the answer has no limits".to_owned())),
     };
     Ok(UsageReport { limits, credits: credits(&root), shares: shares(&root), resets: resets(&root) })
 }
@@ -105,7 +109,7 @@ fn time(value: &Value) -> Option<DateTime<Utc>> {
 
 /// Reads one entry. An absent (null) entry gives `None` quietly; a present but malformed one is
 /// logged as skipped, naming only the kind of entry.
-fn read_or_warn<T>(value: &Value, what: &'static str, read: fn(&Value) -> Option<T>) -> Option<T> {
+fn read_or_warn<T>(value: &Value, what: &'static str, read: impl Fn(&Value) -> Option<T>) -> Option<T> {
     if value.is_null() {
         return None;
     }
@@ -125,9 +129,11 @@ fn listed_limit(entry: &Value) -> Option<Limit> {
     let kind = match entry["kind"].as_str()? {
         "session" => LimitKind::Session,
         "weekly_all" => LimitKind::Weekly,
+        // A model's own limit counts as a week only when the service says it is weekly: the pace
+        // gives every model week seven days.
         other => match text(&entry["scope"]["model"]["display_name"]) {
-            Some(model) => LimitKind::WeeklyModel(model),
-            None => LimitKind::Other(other.to_owned()),
+            Some(model) if other.starts_with(WEEKLY_PREFIX) => LimitKind::WeeklyModel(model),
+            _ => LimitKind::Other(other.to_owned()),
         },
     };
     Some(Limit {
@@ -140,18 +146,21 @@ fn listed_limit(entry: &Value) -> Option<Limit> {
 
 /// The fields of the answer before limits were listed.
 const LEGACY_FIELDS: [&str; 2] = ["five_hour", "seven_day"];
+/// How the service names its weekly limits' kinds (`weekly_all`, `weekly_scoped`).
+const WEEKLY_PREFIX: &str = "weekly";
 
 fn legacy_limits(root: &Value) -> Vec<Limit> {
     LEGACY_FIELDS
         .into_iter()
         .zip([LimitKind::Session, LimitKind::Weekly])
         .filter_map(|(field, kind)| {
-            let entry = &root[field];
-            Some(Limit {
-                kind,
-                percent: percent(entry, "utilization_precise", "utilization")?,
-                resets_at: time(&entry["resets_at"]),
-                severity: Severity::Normal,
+            read_or_warn(&root[field], "usage limit", |entry| {
+                Some(Limit {
+                    kind: kind.clone(),
+                    percent: percent(entry, "utilization_precise", "utilization")?,
+                    resets_at: time(&entry["resets_at"]),
+                    severity: Severity::Normal,
+                })
             })
         })
         .collect()

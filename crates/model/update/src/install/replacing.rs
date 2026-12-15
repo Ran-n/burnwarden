@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.644140
-+ Revised: 	2026/12/10 21:19:24.027057
++ Revised: 	2026/12/15 09:38:16.300526
 */
 
 //! Putting a verified file in place of the program: directly when this user may write beside it,
@@ -14,15 +14,20 @@ use std::path::Path;
 use desktop::replace_program;
 
 use crate::install::{InstallError, Route, Staged, route, run_elevated_replace};
-use crate::signature::hashes::digest_file;
+use crate::signature::hashes::{Digests, digest_file};
 
 /// The copy beside the program must hash to the verified download's BLAKE3.
 pub fn copy_has_hash(copy: &Path, blake3: &str) -> io::Result<()> {
-    let digests = digest_file(copy)?;
+    has_blake3(&digest_file(copy)?, blake3)
+}
+
+/// Whether `digests` carry the BLAKE3 `blake3` (hex, either case); a mismatch is `InvalidData`,
+/// which the swap reads as a checksum refusal.
+pub fn has_blake3(digests: &Digests, blake3: &str) -> io::Result<()> {
     if digests.blake3_hex().eq_ignore_ascii_case(blake3) {
         Ok(())
     } else {
-        Err(io::Error::new(io::ErrorKind::InvalidData, "the copy doesn't match the verified download"))
+        Err(io::Error::new(io::ErrorKind::InvalidData, "the copy doesn't match the signed checksum"))
     }
 }
 

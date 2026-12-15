@@ -1,23 +1,26 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/15 08:36:13.150152
++ Revised: 	2026/12/15 12:24:56.377707
 */
 
-//! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
-//! showing opens it again where it was: GPUI can't hide a window on every system, and nothing is
-//! rendered meanwhile. The session and its work go on.
+//! The window's life: opened once, hidden to the tray and brought back, and taken down only when
+//! the app quits (see `AppWindow::hidden`). Nothing is drawn while it is hidden; the session and
+//! its work go on.
 
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 use gpui_kit::{AnyWindowHandle, App, AppContext, Context, Entity, Subscription, WeakEntity, Window};
 use session::{HideRequested, Session};
 use settings::Language;
 use tray::{OnEvent, Tray, TrayEvent};
+use ui::Text;
 use updates_ui::Updater;
 use workspace::Workspace;
 
 use crate::cli::StartMode;
+use crate::start_error::tell_user_in;
 use crate::window_geometry::{self, Visibility};
 use crate::{app_tray, driver};
 
@@ -41,11 +44,19 @@ pub struct AppWindow {
     /// What the tray's tooltip says now, so it is only changed when the figures change.
     tray_summary: String,
     is_quitting: bool,
+    /// Set, with the app's language, when the window couldn't be opened and the app had to quit:
+    /// the user is told once GPUI has ended.
+    window_failed: Arc<OnceLock<Language>>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl AppWindow {
-    pub fn new(session: Entity<Session>, updater: Entity<Updater>, cx: &mut Context<Self>) -> Self {
+    pub fn new(
+        session: Entity<Session>,
+        updater: Entity<Updater>,
+        window_failed: Arc<OnceLock<Language>>,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let subscriptions = vec![
             cx.subscribe(&session, |this: &mut Self, _, _: &HideRequested, cx| this.hide(cx)),
             cx.observe(&session, |this: &mut Self, _, cx| this.follow_session(cx)),
@@ -61,6 +72,7 @@ impl AppWindow {
             language,
             tray_summary: String::new(),
             is_quitting: false,
+            window_failed,
             _subscriptions: subscriptions,
         }
     }
@@ -113,6 +125,7 @@ impl AppWindow {
 
     pub fn show(&mut self, cx: &mut Context<Self>) {
         if self.is_quitting {
+            tracing::info!(target: LOG, "the window was asked for while the app quits; it isn't shown");
             return;
         }
         if let Some(window) = self.window {
@@ -120,15 +133,29 @@ impl AppWindow {
             return;
         }
         match self.open(cx) {
-            Ok(window) => self.window = Some(window),
-            Err(error) => {
-                tracing::error!(target: LOG, %error, "window could not be opened");
-                // Without a window or a tray nothing could ever be reached again.
-                if !self.session.read(cx).has_tray() {
-                    cx.quit();
-                }
+            Ok(window) => {
+                self.window = Some(window);
+                self.hidden = false;
             }
+            Err(error) => self.window_not_opened(&error, cx),
         }
+    }
+
+    /// Without a window or a tray nothing could ever be reached again: quit, and say so once GPUI
+    /// has ended. With a tray the app stays there, to try again on the next Open, and says so in a
+    /// box of its own thread, since one on GPUI's would run a message loop while the app is busy.
+    fn window_not_opened(&mut self, error: &str, cx: &mut Context<Self>) {
+        tracing::error!(target: LOG, %error, "window could not be opened");
+        let session = self.session.read(cx);
+        if session.has_tray() {
+            let language = session.language();
+            std::thread::spawn(move || tell_user_in(language, Text::WindowFailed));
+            return;
+        }
+        if self.window_failed.set(session.language()).is_err() {
+            tracing::debug!(target: LOG, "a failed window was already noted");
+        }
+        cx.quit();
     }
 
     fn open(&self, cx: &mut Context<Self>) -> Result<AnyWindowHandle, String> {
@@ -153,24 +180,65 @@ impl AppWindow {
     }
 
     /// Shows the kept window again if hidden (cloaked under the test driver), and brings it to the
-    /// front.
+    /// front. A hidden window whose screen is gone is first moved to the main one, from a task of
+    /// its own: the move reaches GPUI's window procedure at once, which must not happen mid-update.
     fn bring_back(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) {
+        let screens = window_geometry::screens(cx);
+        let stray = match self.hidden {
+            true => window.update(cx, |_, window, _| {
+                window_geometry::out_of_reach(window.bounds(), &screens).then(|| native_handle(window))
+            }),
+            false => Ok(None),
+        };
+        match stray {
+            Ok(Some(Ok(hwnd))) => {
+                cx.spawn(async move |this, cx| {
+                    window_geometry::move_to_main_screen(hwnd);
+                    let shown = this.update(cx, |this, cx| this.show_back(window, cx));
+                    shown.unwrap_or_else(
+                        |error| tracing::error!(target: LOG, %error, "the moved window couldn't be shown"),
+                    );
+                })
+                .detach();
+            }
+            Ok(Some(Err(error))) => {
+                tracing::error!(target: LOG, %error, "the window's screen is gone, and it couldn't be moved");
+                self.show_back(window, cx);
+            }
+            _ => self.show_back(window, cx),
+        }
+    }
+
+    /// Shows the kept window where it is, and brings it to the front; not once the app quits (a
+    /// moved window's show comes later, and the app may have begun quitting meanwhile).
+    fn show_back(&mut self, window: AnyWindowHandle, cx: &mut Context<Self>) {
+        if self.is_quitting {
+            return;
+        }
         let cloaked = self.is_driven && !driver::shows_window();
-        let unhide_as = match std::mem::take(&mut self.hidden) {
+        let unhide_as = match self.hidden {
             false => None,
             true if cloaked => Some(Visibility::Cloaked),
             true => Some(Visibility::Shown),
         };
         let shown = window.update(cx, |_, window, cx| {
-            unhide(window, unhide_as, cx);
-            window.activate_window();
+            let unhidden = unhide(window, unhide_as, cx);
+            // Activating takes the focus from whatever the person is using; a cloaked test window
+            // must never do that.
+            if !cloaked {
+                window.activate_window();
+            }
+            unhidden
         });
-        if let Err(error) = shown {
-            tracing::error!(target: LOG, %error, "the window couldn't be brought to the front");
+        match shown {
+            // Shown only once Windows took the request; otherwise it stays hidden, to try again.
+            Ok(Ok(())) => self.hidden = false,
+            Ok(Err(error)) => tracing::error!(target: LOG, %error, "the hidden window couldn't be shown again"),
+            Err(error) => tracing::error!(target: LOG, %error, "the window couldn't be brought to the front"),
         }
     }
 
-    /// Takes down where the window is now, so the save on quit has it: a move or resize is
+    /// Notes where the window is now, so the save on quit has it: a move or resize is
     /// otherwise saved only after it has settled for a moment.
     pub fn remember_place(this: &Entity<Self>, cx: &mut App) {
         let (window, session) = {
@@ -192,14 +260,15 @@ impl AppWindow {
         let session = self.session.clone();
         let hidden = window.update(cx, |_, window, cx| {
             workspace::save_placement(&session, window, cx);
-            hide_natively(window);
+            hide_natively(window)
         });
         match hidden {
-            Ok(()) => {
+            Ok(Ok(())) => {
                 self.hidden = true;
                 cx.notify();
                 tracing::info!(target: LOG, "window hidden to the tray");
             }
+            Ok(Err(error)) => tracing::error!(target: LOG, %error, "the window couldn't be hidden"),
             Err(error) => tracing::error!(target: LOG, %error, "the window was gone already"),
         }
     }
@@ -207,9 +276,18 @@ impl AppWindow {
     /// Closes the window for good: hides it, then quits. The window isn't destroyed first (see
     /// `hidden`); quitting takes it down with the app.
     pub fn close(&mut self, cx: &mut Context<Self>) {
+        // Once is enough: the close button and the title bar's own close can both ask.
+        if self.is_quitting {
+            return;
+        }
         let Some(window) = self.window else { return };
-        if let Err(error) = window.update(cx, |_, window, _| hide_natively(window)) {
-            tracing::debug!(target: LOG, %error, "the window had closed already");
+        // From now on an Open (tray, second launch) brings nothing back: the app is going.
+        self.is_quitting = true;
+        match window.update(cx, |_, window, _| hide_natively(window)) {
+            Ok(Ok(())) => {}
+            // It quits all the same; the window just shows until it goes.
+            Ok(Err(error)) => tracing::warn!(target: LOG, %error, "the window couldn't be hidden before quitting"),
+            Err(error) => tracing::debug!(target: LOG, %error, "the window had closed already"),
         }
         cx.spawn(async move |_, cx| {
             cx.background_executor().timer(HIDE_SETTLE).await;
@@ -218,7 +296,8 @@ impl AppWindow {
         .detach();
     }
 
-    /// A window closed for good ends the app; one hidden doesn't.
+    /// A window GPUI took down ends the app. The app never closes its own window (it hides it, or
+    /// quits), so this is a backstop: without a window, an app with no tray couldn't be reached.
     pub fn on_window_closed(&mut self, cx: &mut Context<Self>) {
         let is_gone = self.window.is_some_and(|open| !cx.windows().contains(&open));
         if is_gone {
@@ -251,13 +330,13 @@ impl AppWindow {
     }
 }
 
-/// Whether a close request may close the window; with the tray setting on it hides it instead.
-/// The system's close is always declined and done by GPUI instead: let through, the system destroys
-/// the window first, and GPUI's own teardown then works on a dead window (each step logs "Invalid
-/// window handle"). Instead the app hides it and quits (`AppWindow::close`).
+/// The system's close, always declined: let through, the system destroys the window first, and
+/// GPUI's own teardown then works on a dead window (each step logs "Invalid window handle"). With
+/// the tray setting on the app hides the window instead; otherwise it hides it and quits
+/// (`AppWindow::close`).
 fn should_close(session: &Entity<Session>, owner: WeakEntity<AppWindow>, window: &mut Window, cx: &mut App) -> bool {
     if !session.read(cx).closes_to_tray() {
-        // Its place is taken down now, for the save on quit.
+        // Its place is noted now, for the save on quit.
         workspace::note_placement(session, window, cx);
         cx.defer(move |cx| close_later(owner, cx));
         return false;
@@ -269,34 +348,33 @@ fn should_close(session: &Entity<Session>, owner: WeakEntity<AppWindow>, window:
 }
 
 /// Brings a hidden window back as `visibility` says; `None` leaves a shown window as it is.
-fn unhide(window: &Window, visibility: Option<Visibility>, cx: &App) {
+fn unhide(window: &Window, visibility: Option<Visibility>, cx: &App) -> std::io::Result<()> {
     match visibility {
-        Some(Visibility::Cloaked) => window_geometry::show_cloaked(window, cx),
+        Some(Visibility::Cloaked) => {
+            window_geometry::show_cloaked(window, cx);
+            Ok(())
+        }
         Some(Visibility::Shown) => show_natively(window),
-        None => {}
+        None => Ok(()),
     }
 }
 
 /// Shows the hidden window again. Posted, as hiding is, so GPUI isn't re-entered mid-update.
-fn show_natively(window: &Window) {
-    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    let shown = match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
-        Ok(RawWindowHandle::Win32(handle)) => desktop::show_window(handle.hwnd.get()),
-        _ => Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "not a Windows window")),
-    };
-    if let Err(error) = shown {
-        tracing::error!(target: LOG, %error, "the hidden window couldn't be shown again");
-    }
+fn show_natively(window: &Window) -> std::io::Result<()> {
+    desktop::show_window(native_handle(window)?)
 }
 
-fn hide_natively(window: &Window) {
+/// Hides the window; posted, so the focus change it brings comes through the message loop.
+fn hide_natively(window: &Window) -> std::io::Result<()> {
+    desktop::hide_window(native_handle(window)?)
+}
+
+/// The Win32 handle of `window`.
+fn native_handle(window: &Window) -> std::io::Result<isize> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-    let hidden = match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
-        Ok(RawWindowHandle::Win32(handle)) => desktop::hide_window(handle.hwnd.get()),
+    match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
+        Ok(RawWindowHandle::Win32(handle)) => Ok(handle.hwnd.get()),
         _ => Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "not a Windows window")),
-    };
-    if let Err(error) = hidden {
-        tracing::error!(target: LOG, %error, "the window couldn't be hidden");
     }
 }
 

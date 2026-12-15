@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.727229
-+ Revised: 	2026/12/14 19:55:46.431084
++ Revised: 	2026/12/15 09:38:16.120652
 */
 
 //! How the meter behaves: how often it asks, and whether its window stays on top.
@@ -33,8 +33,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn defaults_refresh_every_five_minutes_in_a_normal_window() {
+    fn defaults_refresh_every_five_minutes_with_the_window_on_top() {
         let parsed: MeterPreferences = serde_json::from_str("{}").unwrap();
         assert_eq!(parsed, MeterPreferences { refresh_minutes: 5, always_on_top: true, show_breakdown: true });
+    }
+
+    /// Earlier versions saved the old default, off; a file that says so keeps it off.
+    #[test]
+    fn a_saved_choice_not_to_stay_on_top_is_kept() {
+        let parsed: MeterPreferences = serde_json::from_str(r#"{"always_on_top":false}"#).unwrap();
+        assert!(!parsed.always_on_top);
     }
 }

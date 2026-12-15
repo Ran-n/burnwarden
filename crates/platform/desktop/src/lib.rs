@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/15 08:36:13.096741
++ Revised: 	2026/12/15 12:24:56.286753
 */
 
 //! What the app needs from Windows: the logon entry, the installed-app record, replacing the
-//! running program, window stacking and cloaking, the console, and the installer's running mark.
-//! Knows nothing of releases or signatures.
+//! running program, window stacking, cloaking, hiding, showing and moving, the console, and the
+//! installer's running mark. Knows nothing of releases or signatures.
 
 mod autostart;
 mod console;
@@ -34,6 +34,8 @@ pub use leftovers::remove_leftovers;
 pub use probe::probe_beside;
 pub use record::{Hive, RecordFields, UninstallEntry};
 pub use replace::{replace_program, schedule_removal};
-pub use running_mark::{RUNNING_MUTEX, RunningMark};
+pub use running_mark::{RUNNING_MUTEX, RunningMark, folder_mutex_name};
 pub use swap::{ASIDE, STAGED, StdOps, SwapOps, sibling, swap_in};
-pub use window::{Stacking, hide_window, set_stacking, show_hidden, show_window};
+pub use window::{
+    Stacking, hide_window, move_to_main_screen, move_window, request_close, set_stacking, show_hidden, show_window,
+};

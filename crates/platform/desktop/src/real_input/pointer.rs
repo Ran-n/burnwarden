@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.328429
-+ Revised: 	2026/12/10 09:39:34.725844
++ Revised: 	2026/12/15 10:54:11.338375
 */
 
 //! Pressing and moving: the mouse, one key, and the pointer put back afterwards.
@@ -86,6 +86,9 @@ pub fn move_to(x: i32, y: i32) -> io::Result<()> {
 /// A left click at screen point (x, y), if `is_target` accepts the window there.
 pub fn click(x: i32, y: i32, is_target: &dyn Fn(u32, &str) -> bool) -> io::Result<()> {
     move_to(x, y)?;
+    // GPUI hit-tests a press (a title-bar button's included) at the last move it handled, not at
+    // the press itself: pressed at once, a click can land where the pointer was before.
+    sleep(SETTLE);
     check_target(x, y, is_target)?;
     mouse(MOUSEEVENTF_LEFTDOWN)?;
     sleep(STEP);
@@ -96,10 +99,12 @@ pub fn click(x: i32, y: i32, is_target: &dyn Fn(u32, &str) -> bool) -> io::Resul
 /// A right click at screen point (x, y), if `is_target` accepts the window there.
 pub fn right_click(x: i32, y: i32, is_target: &dyn Fn(u32, &str) -> bool) -> io::Result<()> {
     move_to(x, y)?;
+    sleep(SETTLE);
     check_target(x, y, is_target)?;
     mouse(MOUSEEVENTF_RIGHTDOWN)?;
     sleep(STEP);
-    mouse(MOUSEEVENTF_RIGHTUP)
+    // Let go even if this fails once, so the button is never left down.
+    mouse(MOUSEEVENTF_RIGHTUP).or_else(|_| mouse(MOUSEEVENTF_RIGHTUP))
 }
 
 /// Presses the left button at `from` (if `is_target` accepts the window there), moves to `to` in
@@ -116,8 +121,11 @@ pub fn drag(from: (i32, i32), to: (i32, i32), is_target: &dyn Fn(u32, &str) -> b
     });
     sleep(SETTLE);
     // Let go even when a step failed, so the button is never left down.
-    let released = mouse(MOUSEEVENTF_LEFTUP);
-    moved.and(released)
+    let released = mouse(MOUSEEVENTF_LEFTUP).or_else(|_| mouse(MOUSEEVENTF_LEFTUP));
+    match (moved, released) {
+        (Err(step), Err(release)) => Err(io::Error::other(format!("{step}; and letting go failed: {release}"))),
+        (moved, released) => moved.and(released),
+    }
 }
 
 pub fn press_key(key: VIRTUAL_KEY) -> io::Result<()> {

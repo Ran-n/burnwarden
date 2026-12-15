@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:39.272800
-+ Revised: 	2026/12/14 20:31:24.055850
++ Revised: 	2026/12/15 09:38:16.019016
 */
 
 //! Where and how big the window opens, and the test driver's cloaked window. The window's life
@@ -56,26 +56,7 @@ pub struct Screen {
 pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility, screens: &[Screen]) -> WindowOptions {
     let main = screens.first().copied();
     let (bounds, display) = match placement {
-        Some(saved) => {
-            // A size chosen for an older layout (the tall column) doesn't fit this one: the
-            // window reopens where it was, at the default size.
-            let (width, height) = if saved.layout < WINDOW_LAYOUT || saved.width < MIN_SIZE.0 {
-                DEFAULT_SIZE
-            } else {
-                (saved.width, saved.height.max(MIN_SIZE.1))
-            };
-            let kept = Bounds::new(point(px(saved.x), px(saved.y)), size(px(width), px(height)));
-            let (origin, display) = match screen_for(kept, screens) {
-                Some(screen) => (kept.origin, Some(screen)),
-                // With no screens known, the saved place is trusted.
-                None if screens.is_empty() => (kept.origin, None),
-                None => (default_origin(main), main),
-            };
-            let rectangle = Bounds::new(origin, kept.size);
-            let bounds =
-                if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) };
-            (bounds, display)
-        }
+        Some(saved) => saved_bounds(&saved, screens),
         None => {
             let rectangle = Bounds::new(default_origin(main), size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)));
             (WindowBounds::Windowed(rectangle), main)
@@ -98,25 +79,85 @@ pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility
     }
 }
 
-/// The connected screens, the main one first.
+/// Where a saved window goes back to, and on which screen: its own place when still in reach,
+/// otherwise the default place on the main screen; with no screens known, its own place.
+fn saved_bounds(saved: &WindowPlacement, screens: &[Screen]) -> (WindowBounds, Option<Screen>) {
+    let kept = Bounds::new(point(px(saved.x), px(saved.y)), saved_size(saved));
+    let main = screens.first().copied();
+    let (origin, display) = match screen_for(kept, screens) {
+        Some(screen) => (kept.origin, Some(screen)),
+        None if screens.is_empty() => (kept.origin, None),
+        None => (default_origin(main), main),
+    };
+    let rectangle = Bounds::new(origin, kept.size);
+    let bounds = if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) };
+    (bounds, display)
+}
+
+/// The saved size, raised to the minimum height. A size chosen for an older layout (the tall
+/// column, or the bigger window) doesn't fit this one: the window reopens at the default size.
+fn saved_size(saved: &WindowPlacement) -> gpui_kit::Size<Pixels> {
+    let (width, height) = if saved.layout < WINDOW_LAYOUT || saved.width < MIN_SIZE.0 {
+        DEFAULT_SIZE
+    } else {
+        (saved.width, saved.height.max(MIN_SIZE.1))
+    };
+    size(px(width), px(height))
+}
+
+/// The connected screens, the main one first, each once.
 pub fn screens(cx: &App) -> Vec<Screen> {
     let screen =
         |display: &std::rc::Rc<dyn gpui_kit::PlatformDisplay>| Screen { id: display.id(), bounds: display.bounds() };
     let main = cx.primary_display().map(|display| screen(&display));
-    main.into_iter().chain(cx.displays().iter().map(screen)).collect()
+    let others = cx
+        .displays()
+        .iter()
+        .map(screen)
+        .filter(|other| main.is_none_or(|main| main.id != other.id))
+        .collect::<Vec<_>>();
+    main.into_iter().chain(others).collect()
 }
 
-/// The screen a saved window goes back to: the one under its centre (the one GPUI checks the place
+/// The screen a window goes back to: the one under its centre (the one GPUI checks the place
 /// against), as long as enough of its title bar lies on a screen to grab it. `None` when it would be
-/// out of reach: the screen it was on is gone.
+/// out of reach (the screen it was on is gone), or when its centre lies on no screen even though
+/// its title bar does: the default place is used then too.
 fn screen_for(window: Bounds<Pixels>, screens: &[Screen]) -> Option<Screen> {
+    let centre = window.center();
+    grip_in_reach(window, screens)
+        .then(|| screens.iter().find(|screen| screen.bounds.contains(&centre)).copied())
+        .flatten()
+}
+
+/// Whether enough of the window's title bar lies on a screen to grab it.
+fn grip_in_reach(window: Bounds<Pixels>, screens: &[Screen]) -> bool {
     let title_bar = Bounds::new(window.origin, size(window.size.width, px(VISIBLE_GRIP.1)));
-    let reachable = screens.iter().any(|screen| {
+    screens.iter().any(|screen| {
         let shared = screen.bounds.intersect(&title_bar);
         f32::from(shared.size.width) >= VISIBLE_GRIP.0 && f32::from(shared.size.height) >= VISIBLE_GRIP.1
-    });
-    let centre = window.center();
-    reachable.then(|| screens.iter().find(|screen| screen.bounds.contains(&centre)).copied()).flatten()
+    })
+}
+
+/// Whether a hidden window at `bounds` came back out of reach: no screen holds enough of its title
+/// bar to grab it (its screen was unplugged while it was hidden). A window the person left hanging
+/// off an edge, its bar still on a screen, stays where they left it. Unknown screens count as in
+/// reach, since there is nowhere known to move it to.
+pub fn out_of_reach(bounds: Bounds<Pixels>, screens: &[Screen]) -> bool {
+    !screens.is_empty() && !grip_in_reach(bounds, screens)
+}
+
+/// Moves the window `hwnd` to the main screen's default place, in that screen's own pixels (its
+/// scale, not the gone screen's). Not from inside a GPUI update: the move reaches GPUI's window
+/// procedure at once.
+pub fn move_to_main_screen(hwnd: isize) {
+    let offset = (DEFAULT_ORIGIN.0 as i32, DEFAULT_ORIGIN.1 as i32);
+    match desktop::move_to_main_screen(hwnd, offset) {
+        Ok(()) => tracing::info!(target: "claudemeter::window", "the window's screen is gone: moved to the main one"),
+        Err(error) => tracing::error!(
+            target: "claudemeter::window", %error, "the window's screen is gone, and it couldn't be moved"
+        ),
+    }
 }
 
 fn default_origin(main: Option<Screen>) -> Point<Pixels> {
@@ -200,6 +241,28 @@ mod tests {
         let saved = WindowPlacement { x: -100., y: 100., width: 460., height: 330., ..SAVED };
         let options = window_options(Some(saved), Visibility::Shown, &[main, left]);
         assert_eq!(options.display_id, Some(main.id));
+    }
+
+    #[test]
+    fn a_window_whose_centre_is_on_no_screen_goes_to_the_main_screen() {
+        // Its title bar is on the main screen, but most of it hangs below every screen.
+        let main = screen(1, 0., 0.);
+        let saved = WindowPlacement { x: 100., y: 1400., width: 460., height: 330., ..SAVED };
+        let options = window_options(Some(saved), Visibility::Shown, &[main]);
+        let Some(WindowBounds::Windowed(bounds)) = options.window_bounds else { panic!("windowed") };
+        assert_eq!(bounds.origin, point(px(80.), px(60.)));
+        assert_eq!(options.display_id, Some(main.id));
+    }
+
+    #[test]
+    fn a_window_coming_back_moves_only_when_its_screen_is_gone() {
+        let (main, left) = (screen(1, 0., 0.), screen(2, -2560., 0.));
+        let on_left = Bounds::new(point(px(-2000.), px(100.)), size(px(460.), px(330.)));
+        assert!(!out_of_reach(on_left, &[main, left]), "in reach: left where it is");
+        assert!(out_of_reach(on_left, &[main]), "its screen is gone");
+        assert!(!out_of_reach(on_left, &[]), "no screen known: nowhere to go");
+        let hanging_low = Bounds::new(point(px(100.), px(1400.)), size(px(460.), px(330.)));
+        assert!(!out_of_reach(hanging_low, &[main]), "its bar is on the screen: left where it was put");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/10 14:16:18.571233
+;+ Revised: 	2026/12/15 11:27:45.655978
 ; ------------------------------------------------------------------------------
 
 ; claudemeter installer: per user, no elevation, into %LOCALAPPDATA%\Programs\claudemeter, so the
@@ -18,7 +18,17 @@
 #ifndef NumericVersion
   #define NumericVersion AppVersion
 #endif
-; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs.
+; The identity: the real one by default. The installer test builds a copy of its own
+; (/DAppGuid, /DAppDisplayName) to install beside a real installation without touching it.
+; AppGuid must equal APP_ID in crates/model/update/src/registration.rs.
+#ifndef AppGuid
+  #define AppGuid "EFEE1958-81B0-4EFF-A902-A4AD91C02B5E"
+#endif
+#ifndef AppDisplayName
+  #define AppDisplayName "claudemeter"
+#endif
+; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs; the mutex checked is
+; this name, a colon and the install folder (folder_mutex_name there).
 #define RunningMutex "claudemeter-running"
 ; Must equal RUN_KEY in crates/platform/desktop/src/autostart/windows.rs.
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -29,11 +39,11 @@
 [Setup]
 ; Never change: a newer installer upgrades in place, and the app updates this record
 ; (crates/model/update/src/registration.rs checks the two agree).
-AppId={{EFEE1958-81B0-4EFF-A902-A4AD91C02B5E}
-AppName=claudemeter
+AppId={{{#AppGuid}}
+AppName={#AppDisplayName}
 AppVersion={#AppVersion}
 ; The plain name: "claudemeter version X" would go stale after an in-app update.
-AppVerName=claudemeter
+AppVerName={#AppDisplayName}
 AppPublisher=Breren
 AppPublisherURL=https://github.com/Ran-n/claudemeter
 AppSupportURL=https://github.com/Ran-n/claudemeter/issues
@@ -49,12 +59,13 @@ OutputDir={#OutputDir}
 OutputBaseFilename=claudemeter-{#AppVersion}-windows-x86_64-setup
 SetupIconFile=..\..\assets\icon\claudemeter.ico
 UninstallDisplayIcon={app}\claudemeter.exe
-UninstallDisplayName=claudemeter
+UninstallDisplayName={#AppDisplayName}
 LicenseFile=..\..\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-; Setup closes a running copy itself (Restart Manager, forced: the tray app has no window to ask).
+; Setup closes a running copy itself (Restart Manager, forced: the copy's window is often hidden in
+; the tray, and a hidden window isn't asked).
 CloseApplications=force
 RestartApplications=no
 VersionInfoVersion={#NumericVersion}
@@ -71,8 +82,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "claudemeter.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\claudemeter"; Filename: "{app}\claudemeter.exe"
-Name: "{autodesktop}\claudemeter"; Filename: "{app}\claudemeter.exe"; Tasks: desktopicon
+Name: "{autoprograms}\{#AppDisplayName}"; Filename: "{app}\claudemeter.exe"
+Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\claudemeter.exe"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\claudemeter.exe"; Description: "{cm:LaunchProgram,claudemeter}"; Flags: nowait postinstall skipifsilent
@@ -92,12 +103,25 @@ english.StillRunning=claudemeter is running. Quit it from its tray icon (Quit), 
 spanish.StillRunning=claudemeter está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
 
 [Code]
+// The running mark of a copy in this install folder, as the app names it (folder_mutex_name in
+// crates/platform/desktop/src/running_mark.rs): a copy running anywhere else doesn't count.
+function FolderMutexName(): String;
+begin
+  Result := Lowercase(ExpandConstant('{app}'));
+  StringChangeEx(Result, '\', '/', True);
+  // CheckForMutexes takes a comma-separated list.
+  StringChangeEx(Result, ',', ';', True);
+  while (Length(Result) > 0) and (Result[Length(Result)] = '/') do
+    Delete(Result, Length(Result), 1);
+  Result := '{#RunningMutex}:' + Result;
+end;
+
 // Uninstall can't remove a running program, and Restart Manager only helps Setup: ask the user
 // to quit first. A silent uninstall stops (exit code 1) rather than leave half the files behind.
 function InitializeUninstall(): Boolean;
 begin
   Result := True;
-  while CheckForMutexes('{#RunningMutex}') do
+  while CheckForMutexes(FolderMutexName()) do
   begin
     if SuppressibleMsgBox(CustomMessage('StillRunning'), mbError, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
     begin

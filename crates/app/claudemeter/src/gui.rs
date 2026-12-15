@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/14 19:24:04.138889
++ Revised: 	2026/12/15 09:38:15.828542
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -26,11 +26,14 @@ use crate::start_error::{tell_user, tell_user_in};
 use crate::updating::AutomaticChecks;
 use crate::{composition, driver, paths::AppPaths, updating};
 
-pub fn run(paths: &AppPaths, start: StartMode, log_file: &LogFile) -> ExitCode {
+pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCode {
     let events = TrayEvents::new();
     let listener = match take_instance(paths, &events, start) {
         Ok(listener) => listener,
-        Err(code) => return code,
+        Err(code) => {
+            tracing::info!(target: "claudemeter", "stopped");
+            return code;
+        }
     };
     // Kept until the process ends, so the installer asks the user to quit first.
     let _running = desktop::RunningMark::hold()
@@ -43,23 +46,46 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: &LogFile) -> ExitCode {
         Err(error) => {
             tracing::error!(target: "claudemeter", %error, "could not start");
             tell_user(Text::StartFailed);
+            tracing::info!(target: "claudemeter", "stopped");
             return ExitCode::FAILURE;
         }
     };
-    if matches!(log_file, LogFile::TerminalOnly) && wiring.notice.is_none() {
+    if matches!(*log_file, LogFile::TerminalOnly) && wiring.notice.is_none() {
         wiring.notice = Some(Notice::LogsUnavailable);
     }
     let checks = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
     let update_services = updating::services(paths, checks);
     updating::start_up_chores(&update_services);
-    let relaunch_failed = Arc::new(OnceLock::new());
-    let launch = Launch { wiring, update_services, listener, events, start, relaunch_failed: relaunch_failed.clone() };
+    let told = Told::default();
+    let launch = Launch { wiring, update_services, listener, events, start, told: told.clone(), log_file };
     gpui_kit::application().with_assets(ui::AppAssets).run(move |cx| launch.open(cx));
-    // Told only now: a dialog inside GPUI's quit would run a message loop while the app is busy.
-    if let Some(language) = relaunch_failed.get() {
-        tell_user_in(*language, Text::RelaunchFailed);
+    told.tell()
+}
+
+/// What the user is told once GPUI has ended, each noted with the app's language.
+#[derive(Clone, Default)]
+struct Told {
+    /// The updated program couldn't be started on quit.
+    relaunch_failed: Arc<OnceLock<Language>>,
+    /// The window couldn't be opened, and with no tray the app had to quit.
+    window_failed: Arc<OnceLock<Language>>,
+}
+
+impl Told {
+    /// Told only now: a dialog inside GPUI's quit would run a message loop while the app is busy.
+    /// A window that never opened ends the run as a failure.
+    fn tell(&self) -> ExitCode {
+        if let Some(language) = self.relaunch_failed.get() {
+            tell_user_in(*language, Text::RelaunchFailed);
+        }
+        match self.window_failed.get() {
+            Some(language) => {
+                tell_user_in(*language, Text::StartFailed);
+                ExitCode::FAILURE
+            }
+            None => ExitCode::SUCCESS,
+        }
     }
-    ExitCode::SUCCESS
 }
 
 /// What the UI thread starts from.
@@ -69,8 +95,8 @@ struct Launch {
     listener: Option<Listener>,
     events: TrayEvents,
     start: StartMode,
-    /// Set, with the app's language, when the updated program couldn't be started on quit.
-    relaunch_failed: Arc<OnceLock<Language>>,
+    told: Told,
+    log_file: Arc<LogFile>,
 }
 
 impl Launch {
@@ -81,13 +107,15 @@ impl Launch {
         let composition::Wiring { services, settings, notice } = self.wiring;
         let session = cx.new(|cx| Session::new(services, settings, notice, cx));
         let updater = cx.new(|cx| Updater::new(self.update_services, session.clone(), cx));
-        let window = cx.new(|cx| AppWindow::new(session.clone(), updater.clone(), cx));
+        let window_failed = self.told.window_failed.clone();
+        let window = cx.new(|cx| AppWindow::new(session.clone(), updater.clone(), window_failed, cx));
         let mut quitting = Quitting {
             session: session.clone(),
             updater: updater.clone(),
             window: window.clone(),
             listener: self.listener,
-            relaunch_failed: self.relaunch_failed,
+            relaunch_failed: self.told.relaunch_failed,
+            log_file: self.log_file,
         };
         // Done before returning: GPUI gives quit futures only a moment.
         cx.on_app_quit(move |cx| {
@@ -111,7 +139,7 @@ impl Launch {
 
 fn follow_window_closed(window: &Entity<AppWindow>, cx: &mut App) {
     let closed = window.downgrade();
-    // Deferred: GPUI calls this while `AppWindow::hide` is still closing the window.
+    // Deferred: GPUI calls this while it is still taking the window down.
     cx.on_window_closed(move |cx, _| {
         cx.defer({
             let closed = closed.clone();
@@ -134,6 +162,7 @@ struct Quitting {
     window: Entity<AppWindow>,
     listener: Option<Listener>,
     relaunch_failed: Arc<OnceLock<Language>>,
+    log_file: Arc<LogFile>,
 }
 
 impl Quitting {
@@ -156,6 +185,10 @@ impl Quitting {
         tracing::info!(target: "claudemeter", "quitting: single-instance lock released");
         let start = if is_hidden { StartMode::Tray } else { StartMode::Window };
         self.relaunch(plan.relaunch, start, cx);
+        tracing::info!(target: "claudemeter", "stopped");
+        // Last: on a Windows shutdown or an installer's close, GPUI ends the process right after
+        // this, and only a closed log keeps its last lines.
+        self.log_file.close();
     }
 
     /// Starts the installed update; one that couldn't start is noted for `run` to tell once GPUI

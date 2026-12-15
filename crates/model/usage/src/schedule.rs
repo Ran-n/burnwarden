@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.662669
-+ Revised: 	2026/12/09 17:10:26.662669
++ Revised: 	2026/12/15 09:38:16.603735
 */
 
 //! When to ask the usage service again.
@@ -16,6 +16,9 @@ pub const REFRESH_MINUTES_RANGE: RangeInclusive<u32> = 1..=60;
 /// The longest wait after the service asked to slow down.
 pub const MAX_BACKOFF: Duration = Duration::from_secs(60 * 60);
 
+/// Doublings past this many add nothing: 2^16 minutes is far past [`MAX_BACKOFF`].
+const MAX_DOUBLINGS: u32 = 16;
+
 /// The wait before the next refresh: the chosen interval, doubled for each refusal in a row
 /// after the service asked to slow down (capped at [`MAX_BACKOFF`]).
 pub fn next_refresh_in(minutes: u32, last: Option<&UsageError>, refusals_in_a_row: u32) -> Duration {
@@ -23,7 +26,7 @@ pub fn next_refresh_in(minutes: u32, last: Option<&UsageError>, refusals_in_a_ro
     let interval = Duration::from_secs(u64::from(minutes) * 60);
     match last {
         Some(UsageError::RateLimited) => {
-            let doubling = 2u32.saturating_pow(refusals_in_a_row.min(16));
+            let doubling = 2u32.saturating_pow(refusals_in_a_row.min(MAX_DOUBLINGS));
             interval.saturating_mul(doubling).min(MAX_BACKOFF).max(interval)
         }
         _ => interval,

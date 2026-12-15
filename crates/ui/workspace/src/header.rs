@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/14 20:00:36.499797
++ Revised: 	2026/12/15 12:24:55.818183
 */
 
 //! The header, which is also the window's title bar: the usage tabs on the left; keep-on-top,
@@ -10,7 +10,9 @@
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizable};
-use gpui_kit::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, WindowControlArea, div};
+use gpui_kit::{
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, WindowControlArea, div,
+};
 use settings::Page;
 use ui::{Text, tr};
 
@@ -38,7 +40,9 @@ pub fn render(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>)
 }
 
 /// The close button: the system's own close, so it goes the way the window's close goes (to the
-/// tray when that setting is on).
+/// tray when that setting is on). GPUI makes it the title bar's close button only when its hit test
+/// gets there first; otherwise the press comes as an ordinary click, so the button also asks for
+/// the system's close itself. Both end in the same close, which the app runs once.
 fn close(workspace: &Workspace, cx: &mut Context<Workspace>) -> AnyElement {
     let language = workspace.session.read(cx).language();
     div()
@@ -53,9 +57,21 @@ fn close(workspace: &Workspace, cx: &mut Context<Workspace>) -> AnyElement {
                 // it through the window control area, the keyboard closes with Alt+F4.
                 .tab_stop(false)
                 .tooltip(tr(language, Text::CloseWindow))
-                .accessibility_label(tr(language, Text::CloseWindow)),
+                .accessibility_label(tr(language, Text::CloseWindow))
+                .on_click(|_, window, _| request_close(window)),
         )
         .into_any_element()
+}
+
+fn request_close(window: &Window) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    let asked = match HasWindowHandle::window_handle(window).map(|handle| handle.as_raw()) {
+        Ok(RawWindowHandle::Win32(handle)) => desktop::request_close(handle.hwnd.get()),
+        _ => Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "not a Windows window")),
+    };
+    if let Err(error) = asked {
+        tracing::error!(target: "claudemeter::workspace", %error, "the close button couldn't close the window");
+    }
 }
 
 fn tabs(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> Vec<Button> {

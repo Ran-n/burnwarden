@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.220425
-+ Revised: 	2026/12/10 16:32:38.299479
++ Revised: 	2026/12/15 12:40:37.023438
 */
 
 //! The window under the real mouse: the system's move loop from the header (the app's own title
@@ -16,7 +16,7 @@ use desktop::real_input::screen::{Area, Decoy, client_to_screen, foreground_pid,
 use ui_tests::layout::{Colors, header_controls, header_parts};
 use ui_tests::{Home, TestApp};
 
-use crate::{Case, launch};
+use crate::{Case, launch, settled_header};
 
 const SOON: Duration = Duration::from_secs(5);
 /// Longer than the window's placement save waits after the last move.
@@ -62,8 +62,7 @@ fn reopened(app: TestApp, home: &Home) -> Result<Area, String> {
 
 /// The empty stretch of the header, on screen: the part that drags the window.
 fn drag_point(app: &mut TestApp) -> Result<(i32, i32), String> {
-    let colors = Colors::from_state(&app.state()?)?;
-    let parts = header_parts(&app.capture()?, &colors)?;
+    let parts = settled_header(app)?;
     client_to_screen(app.window()?, parts.drag_point()).map_err(|error| error.to_string())
 }
 
@@ -96,15 +95,18 @@ fn dragged_by_the_header() -> Result<(), String> {
 /// The header's X is the system's close: with close-to-tray off (the default), the app ends.
 fn closed_by_the_x() -> Result<(), String> {
     let home = Home::new("real-close")?;
-    let mut app = launch(&home, &[])?;
-    let colors = Colors::from_state(&app.state()?)?;
-    let close = header_parts(&app.capture()?, &colors)?.close;
+    // At info, so a close that doesn't end the app says how far the quit got.
+    let mut app = launch(&home, &[("LOG_LEVEL", "info".to_owned())])?;
+    let close = settled_header(&mut app)?.close;
     let at = client_to_screen(app.window()?, close.center()).map_err(|error| error.to_string())?;
     {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         click(at.0, at.1, &of_process(app.pid())).map_err(|error| error.to_string())?;
     }
-    let status = app.wait_for_exit()?;
+    let status = app.wait_for_exit().map_err(|error| match app.window() {
+        Ok(_) => format!("the window is still shown, so the click didn't close it; {error}"),
+        Err(_) => format!("the window was hidden, so the close began but the app didn't quit; {error}"),
+    })?;
     if status.success() { Ok(()) } else { Err(format!("the app ended with {status}")) }
 }
 

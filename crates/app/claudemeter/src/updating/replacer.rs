@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.483029
-+ Revised: 	2026/12/10 09:39:39.164524
++ Revised: 	2026/12/15 09:38:15.986562
 */
 
 //! The two ways the update puts a verified file in place: the real swap of the running program,
@@ -31,6 +31,10 @@ pub struct SelfReplace {
 
 impl Replacer for SelfReplace {
     fn replace(&self, file: &dyn Staged) -> Result<(), InstallError> {
+        // Unknown when the start couldn't read it: an empty path would probe the current folder.
+        if self.program.as_os_str().is_empty() {
+            return Err(InstallError::Replace("the program's own path is unknown".to_owned()));
+        }
         let ports =
             Replacement { probe: desktop::probe_beside(&self.program), run: &self.run, schedule: &self.schedule };
         replace_program_file(&self.program, file, ports)
@@ -117,6 +121,15 @@ mod tests {
         assert!(self_replace(&program).replace(&staged).is_err());
         assert_eq!(std::fs::read(&program).unwrap(), b"old version");
         assert!(!folder.path().join("claudemeter.exe.old").exists());
+    }
+
+    #[test]
+    fn an_unknown_program_path_refuses_the_update() {
+        let hash = update::signature::hashes::digest(b"new version").blake3_hex();
+        let (_folder, _program, staged) = scratch(b"new version", &hash);
+        let refused = self_replace(Path::new("")).replace(&staged).unwrap_err();
+        assert!(refused.to_string().contains("own path is unknown"), "{refused}");
+        assert!(!Path::new(".probe").exists(), "nothing was probed in the current folder");
     }
 
     #[test]

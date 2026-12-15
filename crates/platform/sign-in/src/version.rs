@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:46:38.241417
-+ Revised: 	2026/12/10 08:01:55.320312
++ Revised: 	2026/12/15 09:38:16.848451
 */
 
 //! Which Claude Code version runs here, from the `*Version` fields of Claude Code's own
@@ -50,7 +50,14 @@ fn version_in(path: &Path) -> Option<String> {
             return None;
         }
     };
-    let version = newest_version(&bytes);
+    let root: Value = match serde_json::from_slice(&bytes) {
+        Ok(root) => root,
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file isn't JSON; its version is unknown");
+            return None;
+        }
+    };
+    let version = newest_in(&root);
     if version.is_none() {
         tracing::debug!(target: "claudemeter::sign_in", "Claude Code's state file has no version field");
     }
@@ -65,9 +72,15 @@ fn state_file() -> Option<PathBuf> {
     }
 }
 
-/// The highest `major.minor.patch` among the top-level fields whose name ends in `Version`.
-pub fn newest_version(bytes: &[u8]) -> Option<String> {
-    let root: Value = serde_json::from_slice(bytes).ok()?;
+/// The highest `major.minor.patch` among the top-level fields whose name ends in `Version`, from
+/// the file's bytes: the tests' way in (the app reads the file through `installed_claude_code_version`,
+/// which logs what it can't read).
+#[cfg(test)]
+fn newest_version(bytes: &[u8]) -> Option<String> {
+    newest_in(&serde_json::from_slice(bytes).ok()?)
+}
+
+fn newest_in(root: &Value) -> Option<String> {
     root.as_object()?
         .iter()
         .filter(|(name, _)| name.ends_with("Version"))

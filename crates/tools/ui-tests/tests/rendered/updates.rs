@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.200658
-+ Revised: 	2026/12/10 13:48:34.071819
++ Revised: 	2026/12/15 09:38:17.333138
 */
 
 //! The updater as a person meets it: the banner, its buttons, refusals, cancel and quit.
@@ -69,7 +69,7 @@ fn wait_for_exit(app: &mut TestApp, timeout: Duration) -> Result<Vec<String>, St
         printed.extend(app.remaining_output());
         if app.has_exited() {
             printed.extend(app.remaining_output());
-            return Ok(printed);
+            return app.no_errors_logged().map(|()| printed);
         }
         std::thread::sleep(Duration::from_millis(100));
     }

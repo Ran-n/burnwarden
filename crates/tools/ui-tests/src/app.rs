@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/15 08:29:58.038313
++ Revised: 	2026/12/15 11:00:25.054344
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -128,7 +128,7 @@ impl TestApp {
         self.child.id()
     }
 
-    /// The app's window as it is now: hiding closes it and showing opens another.
+    /// The app's window while it shows; hidden in the tray it has none to give.
     pub fn window(&self) -> Result<isize, String> {
         desktop::test_window::find_window(self.child.id()).ok_or_else(|| "the app has no window".to_owned())
     }
@@ -178,7 +178,27 @@ impl TestApp {
             }
             std::thread::sleep(Duration::from_millis(100));
         }
-        Err("the app didn't end in time".to_owned())
+        Err(format!("the app didn't end in time; its last log lines:\n{}", self.log_tail()))
+    }
+
+    /// The last lines of the app's log file (in its home, beside the error output), to say why it
+    /// didn't end.
+    fn log_tail(&self) -> String {
+        const SHOWN: usize = 12;
+        let logs = self.stderr.with_file_name("data").join("logs");
+        let newest = std::fs::read_dir(&logs)
+            .map_err(|error| error.to_string())
+            .map(|entries| entries.filter_map(Result::ok).map(|entry| entry.path()).max());
+        match newest.map(|path| path.map(std::fs::read_to_string)) {
+            Ok(Some(Ok(text))) if text.trim().is_empty() => "(the log is empty: nothing at its level)".to_owned(),
+            Ok(Some(Ok(text))) => {
+                let lines: Vec<String> = text.lines().map(without_colours).collect();
+                lines[lines.len().saturating_sub(SHOWN)..].join("\n")
+            }
+            Ok(Some(Err(error))) => format!("(its log couldn't be read: {error})"),
+            Ok(None) => format!("(no log in {})", logs.display()),
+            Err(error) => format!("(no log folder {}: {error})", logs.display()),
+        }
     }
 
     /// Marks an error this case causes on purpose (a part of its log line): it is then allowed when
@@ -189,7 +209,7 @@ impl TestApp {
 
     /// Every way the app ends must be clean: an error it (or GPUI) logged fails the case, with the
     /// lines, unless the case expected it. The tests run it at `warn`, so errors reach the file.
-    fn no_errors_logged(&self) -> Result<(), String> {
+    pub fn no_errors_logged(&self) -> Result<(), String> {
         let text = std::fs::read_to_string(&self.stderr).map_err(|error| format!("the app's stderr: {error}"))?;
         let errors: Vec<String> =
             text.lines().map(without_colours).filter(|line| line.split_whitespace().nth(2) == Some("ERROR")).collect();
@@ -227,9 +247,17 @@ impl TestApp {
 
     /// Lines the app printed after the last answer (for example what it would restart).
     pub fn quit(mut self) -> Result<Vec<String>, String> {
-        let _ = writeln!(self.stdin, "{}", json!({ "cmd": "quit" }));
+        // A refused write means the app already ended; waiting says how, and the write's error joins it.
+        let sent = writeln!(self.stdin, "{}", json!({ "cmd": "quit" }));
         // Dropping an app that is still running kills it.
-        self.wait_for_exit()?;
+        let unsent = |error: String| match &sent {
+            Err(write) => format!("{error} (the quit couldn't be sent: {write})"),
+            Ok(()) => error,
+        };
+        let status = self.wait_for_exit().map_err(unsent)?;
+        if !status.success() {
+            return Err(unsent(format!("the app ended with {status} after a clean quit")));
+        }
         Ok(self.lines.try_iter().collect())
     }
 

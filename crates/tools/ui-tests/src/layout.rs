@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.641808
-+ Revised: 	2026/12/14 19:32:31.611416
++ Revised: 	2026/12/15 12:40:36.945789
 */
 
 //! Where things are on a captured screen, found from pixels and the theme's colour tokens.
@@ -18,6 +18,8 @@ pub struct Colors {
     pub accent: [u8; 3],
     pub primary: [u8; 3],
     pub danger: [u8; 3],
+    pub warning: [u8; 3],
+    pub success: [u8; 3],
 }
 
 impl Colors {
@@ -30,6 +32,8 @@ impl Colors {
             accent: token("accent")?,
             primary: token("primary")?,
             danger: token("danger")?,
+            warning: token("warning")?,
+            success: token("success")?,
         })
     }
 }
@@ -69,6 +73,7 @@ pub fn header_controls(image: &Image, colors: &Colors) -> Result<Vec<Rect>, Stri
 }
 
 /// The header's controls by what they are.
+#[derive(Debug, Clone, PartialEq)]
 pub struct HeaderParts {
     pub tabs: Vec<Rect>,
     pub pin: Rect,

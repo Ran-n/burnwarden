@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/10 09:39:32.976334
++ Revised: 	2026/12/15 09:38:16.153909
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -62,11 +62,6 @@ pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
 /// Puts a verified download in place of the running program.
 pub trait Replacer: Send + Sync {
     fn replace(&self, file: &dyn Staged) -> Result<(), InstallError>;
-}
-
-/// Starts a program detached from this one.
-pub trait Launcher: Send + Sync {
-    fn launch(&self, program: &Path, arguments: &[String]) -> Result<(), String>;
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
