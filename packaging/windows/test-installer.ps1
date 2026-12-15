@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/15 11:27:45.720671
++ Revised: 	2026/12/15 13:15:28.303793
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -75,7 +75,12 @@ function Remove-Scratch {
     if (-not $full.StartsWith($root, [StringComparison]::OrdinalIgnoreCase)) {
         throw "refusing to delete ${full}: it is outside ${root}"
     }
-    if (Test-Path $full) { Remove-Item -Recurse -Force -Confirm:$false $full }
+    # A copy just stopped can hold its program for a moment after it ends.
+    foreach ($try in 1..10) {
+        if (-not (Test-Path $full)) { return }
+        try { Remove-Item -Recurse -Force -Confirm:$false $full -ErrorAction Stop; return }
+        catch { if ($try -eq 10) { throw } else { Start-Sleep -Milliseconds 500 } }
+    }
 }
 
 function Invoke-Setup([string[]]$arguments, [string]$setup = $Installer) {
@@ -93,12 +98,14 @@ function Get-ShortcutTarget([string]$path) {
 
 # Whether the running mark of a copy in the scratch install folder exists: the mutex its
 # uninstaller checks (folder_mutex_name in crates/platform/desktop/src/running_mark.rs). A copy
-# running anywhere else, yours included, has another.
-function Test-RunningMark {
+# running anywhere else, yours included, has another. -Plain looks for the plain mark instead,
+# the only one 0.2.x holds (the upgrade case runs only where no other copy is installed).
+function Test-RunningMark([switch]$Plain) {
     # A-Z only, as Inno Setup's Lowercase and the app's to_ascii_lowercase do.
     $folder = [regex]::Replace($installDir, '[A-Z]', { param($m) $m.Value.ToLowerInvariant() }).Replace('\', '/').Replace(',', ';').TrimEnd('/')
+    $name = if ($Plain) { 'claudemeter-running' } else { "claudemeter-running:$folder" }
     # SYNCHRONIZE access is enough to see that it exists.
-    $handle = [Win32.Mutex]::OpenMutexW(0x00100000, $false, "claudemeter-running:$folder")
+    $handle = [Win32.Mutex]::OpenMutexW(0x00100000, $false, $name)
     if ($handle -eq [IntPtr]::Zero) { return $false }
     [Win32.Mutex]::CloseHandle($handle) | Out-Null
     $true
@@ -106,8 +113,8 @@ function Test-RunningMark {
 
 # Starts the installed program on a scratch home (its own settings; a set home leaves the logon
 # entry alone), in the tray or with its window open ('window'), and waits until it marks itself
-# running.
-function Start-Installed([string]$shown = 'tray') {
+# running (-Plain: an older release, which holds only the plain mark).
+function Start-Installed([string]$shown = 'tray', [switch]$Plain) {
     $previous = $env:CLAUDEMETER_HOME
     $env:CLAUDEMETER_HOME = Join-Path $scratch 'home'
     # Windows PowerShell refuses an empty -ArgumentList, so it is passed only when there is one.
@@ -116,8 +123,8 @@ function Start-Installed([string]$shown = 'tray') {
     try { $process = Start-Process @start }
     finally { $env:CLAUDEMETER_HOME = $previous }
     $deadline = (Get-Date).AddSeconds(20)
-    while (-not (Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
-    Assert-That (Test-RunningMark) 'the installed program never marked itself running'
+    while (-not (Test-RunningMark -Plain:$Plain) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (Test-RunningMark -Plain:$Plain) 'the installed program never marked itself running'
     $process
 }
 
@@ -244,7 +251,7 @@ try {
         # The older release, running with its window open, upgraded in place by this one.
         Invoke-Setup ($common + "/LOG=`"$scratch\previous.log`"") (Resolve-Path $Previous).Path
         Assert-That (Test-Path $exePath) "the older release didn't install into $installDir"
-        $running = Start-Installed 'window'
+        $running = Start-Installed 'window' -Plain
         Invoke-Setup ($common + "/LOG=`"$scratch\upgrade.log`"")
         Assert-That ($running.WaitForExit(10000)) 'the upgrade left the older copy running'
         Test-Installed
@@ -265,6 +272,7 @@ finally {
     elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'claudemeter') {
         Remove-ItemProperty -Path $runKey -Name 'claudemeter'
     }
-    Remove-Scratch
+    # Said, not thrown: an error here would replace the failure that brought the test here.
+    try { Remove-Scratch } catch { Write-Warning "the scratch folder couldn't be removed: $_" }
 }
 Write-Output "installer test passed: $Installer"
