@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/15 20:03:08.355517
++ Revised: 	2026/12/16 00:01:57.505865
 -->
 
 # Changelog
@@ -11,6 +11,8 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.4.0] - 2026-12-16
 
 ### Changed
 
