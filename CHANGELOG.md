@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/15 12:40:36.876785
++ Revised: 	2026/12/15 12:44:38.652832
 -->
 
 # Changelog
@@ -11,6 +11,8 @@ All notable changes to claudemeter are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-15
 
 ### Added
 
