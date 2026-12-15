@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.061937
-+ Revised: 	2026/12/11 07:48:00.200805
++ Revised: 	2026/12/15 20:03:09.652353
 */
 
 use std::cell::RefCell;
@@ -58,8 +58,8 @@ fn any_other_failure_is_reported_as_it_is() {
 
 #[test]
 fn the_helper_is_given_the_download_and_nothing_else() {
-    let args = helper_arguments(Path::new(r"C:\dl\claudemeter-update-1"));
-    assert_eq!(args, [REPLACE_FLAG, r"C:\dl\claudemeter-update-1"]);
+    let args = helper_arguments(Path::new(r"C:\dl\burnwarden-update-1"));
+    assert_eq!(args, [REPLACE_FLAG, r"C:\dl\burnwarden-update-1"]);
 }
 
 #[test]
@@ -114,18 +114,18 @@ fn a_run_that_never_started_is_a_replace_failure() {
 #[test]
 fn the_signature_is_beside_the_download_during_the_run_and_gone_after() {
     let folder = tempfile::tempdir().unwrap();
-    let download = folder.path().join("claudemeter-update-2");
+    let download = folder.path().join("burnwarden-update-2");
     std::fs::write(&download, b"x").unwrap();
     let staged = Staged { path: download.clone(), signature: "the signature text".to_owned() };
     let seen = RefCell::new(None);
     let run = |program: &Path, args: &[String]| -> io::Result<u32> {
-        assert_eq!(program, Path::new(r"C:\app\claudemeter.exe"));
+        assert_eq!(program, Path::new(r"C:\app\burnwarden.exe"));
         assert_eq!(args, helper_arguments(&download));
         *seen.borrow_mut() = std::fs::read_to_string(sibling(&download, ".minisig")).ok();
         std::fs::write(sibling(&download, ".reason"), "checksum\tthe copy didn't match").unwrap();
         Ok(1)
     };
-    let result = run_elevated_replace(Path::new(r"C:\app\claudemeter.exe"), &staged, &run);
+    let result = run_elevated_replace(Path::new(r"C:\app\burnwarden.exe"), &staged, &run);
     assert_eq!(seen.borrow().as_deref(), Some("the signature text"));
     assert!(!sibling(&download, ".minisig").exists(), "the signature copy is removed");
     assert!(!sibling(&download, ".reason").exists(), "the note is read and removed");
@@ -137,7 +137,7 @@ fn a_file_planted_at_the_signature_name_is_never_written_through() {
     let folder = tempfile::tempdir().unwrap();
     let outside = folder.path().join("elsewhere.txt");
     std::fs::write(&outside, b"keep").unwrap();
-    let signature = folder.path().join("claudemeter-update-x.minisig");
+    let signature = folder.path().join("burnwarden-update-x.minisig");
     std::fs::hard_link(&outside, &signature).unwrap();
     write_fresh(&signature, b"signature").unwrap();
     assert_eq!(std::fs::read(&outside).unwrap(), b"keep");

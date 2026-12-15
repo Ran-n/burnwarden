@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/15 11:00:25.054344
++ Revised: 	2026/12/15 20:03:11.380076
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -36,7 +36,7 @@ pub struct TestApp {
 /// The debug app binary next to this test's own build.
 pub fn app_binary() -> PathBuf {
     let crate_root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let name = if cfg!(windows) { "claudemeter.exe" } else { "claudemeter" };
+    let name = if cfg!(windows) { "burnwarden.exe" } else { "burnwarden" };
     crate_root.join("../../../target/debug").join(name)
 }
 
@@ -296,7 +296,7 @@ fn without_colours(line: &str) -> String {
 
 fn command(home: &Path) -> Command {
     let mut command = Command::new(app_binary());
-    command.env("CLAUDEMETER_HOME", home).env("CLAUDEMETER_UI_TEST", "1").env("LOG_LEVEL", "warn");
+    command.env("BURNWARDEN_HOME", home).env("BURNWARDEN_UI_TEST", "1").env("LOG_LEVEL", "warn");
     command
 }
 

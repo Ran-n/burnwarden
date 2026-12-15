@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.654015
-+ Revised: 	2026/12/10 12:43:18.034410
++ Revised: 	2026/12/15 20:03:10.981965
 */
 
 //! The first copy's ear: one message at a time, a silent caller dropped after a while.
@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use crate::{Instance, SHOW, TIMEOUT};
 
-const LOG: &str = "claudemeter::single_instance";
+const LOG: &str = "burnwarden::single_instance";
 /// The pause after a failed accept, so a persistent error can't spin the listener.
 const ACCEPT_BACKOFF: Duration = Duration::from_millis(500);
 

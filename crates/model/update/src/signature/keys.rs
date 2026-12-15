@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.910585
-+ Revised: 	2026/12/10 08:01:54.280801
++ Revised: 	2026/12/15 20:03:09.999717
 */
 
 //! Release keys: the public keys built into the app and the secret key only the signing tool holds.
@@ -130,18 +130,18 @@ pub fn built_in_keys() -> Vec<PublicKey> {
         .filter_map(|hex| {
             PublicKey::from_hex(hex)
                 .inspect_err(|error| {
-                    tracing::error!(target: "claudemeter::update", %error, "a built-in release key is malformed and isn't trusted");
+                    tracing::error!(target: "burnwarden::update", %error, "a built-in release key is malformed and isn't trusted");
                 })
                 .ok()
         })
         .collect()
 }
 
-/// The keys this program trusts: the built-in ones, or in a debug build the `CLAUDEMETER_UPDATE_KEY` test key.
+/// The keys this program trusts: the built-in ones, or in a debug build the `BURNWARDEN_UPDATE_KEY` test key.
 pub fn trusted_keys() -> Vec<PublicKey> {
     match debug::value(debug::KEY_VAR) {
         Some(text) => PublicKey::parse(&text).map(|key| vec![key]).unwrap_or_else(|error| {
-            tracing::warn!(target: "claudemeter::update", %error, "the test key override isn't a key; trusting none");
+            tracing::warn!(target: "burnwarden::update", %error, "the test key override isn't a key; trusting none");
             Vec::new()
         }),
         None => built_in_keys(),

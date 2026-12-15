@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:49:28.386205
-+ Revised: 	2026/12/15 09:38:16.054853
++ Revised: 	2026/12/15 20:03:09.339649
 */
 
 //! Lenient settings fields: a value this version doesn't understand costs only its own field.
@@ -19,7 +19,7 @@ where
 {
     let value = serde_json::Value::deserialize(deserializer)?;
     Ok(T::deserialize(value).unwrap_or_else(|error| {
-        tracing::warn!(target: "claudemeter::settings", %error, "an unknown setting value was replaced by its default");
+        tracing::warn!(target: "burnwarden::settings", %error, "an unknown setting value was replaced by its default");
         T::default()
     }))
 }
@@ -37,7 +37,7 @@ where
         return Ok(group);
     }
     let serde_json::Value::Object(fields) = given else {
-        tracing::warn!(target: "claudemeter::settings", "a settings group that isn't an object was replaced by its defaults");
+        tracing::warn!(target: "burnwarden::settings", "a settings group that isn't an object was replaced by its defaults");
         return Ok(T::default());
     };
     let mut kept = serde_json::to_value(T::default()).unwrap_or(serde_json::Value::Null);
@@ -45,13 +45,13 @@ where
         let Some(object) = kept.as_object_mut() else { break };
         let previous = object.insert(name.clone(), value);
         if serde_json::from_value::<T>(kept.clone()).is_err() {
-            tracing::warn!(target: "claudemeter::settings", field = name, "a setting this version can't read was replaced by its default");
+            tracing::warn!(target: "burnwarden::settings", field = name, "a setting this version can't read was replaced by its default");
             restore(&mut kept, &name, previous);
         }
     }
     // Every field that couldn't be read was put back, so this reads; if it ever doesn't, say so.
     Ok(serde_json::from_value(kept).unwrap_or_else(|error| {
-        tracing::warn!(target: "claudemeter::settings", %error, "a settings group was replaced by its defaults");
+        tracing::warn!(target: "burnwarden::settings", %error, "a settings group was replaced by its defaults");
         T::default()
     }))
 }

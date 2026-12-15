@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.941926
-+ Revised: 	2026/12/10 08:01:55.626246
++ Revised: 	2026/12/15 20:03:11.064851
 */
 
 //! Linux: a status notifier over D-Bus. Desktops without one refuse it.
@@ -54,7 +54,7 @@ impl Drop for Tray {
 
 impl ksni::Tray for Notifier {
     fn id(&self) -> String {
-        "claudemeter".to_owned()
+        "burnwarden".to_owned()
     }
 
     fn title(&self) -> String {

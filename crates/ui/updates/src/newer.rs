@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.039885
-+ Revised: 	2026/12/10 09:39:37.078386
++ Revised: 	2026/12/15 20:03:12.351813
 */
 
 //! The watch for newer data. A loader raises `settings::NEWER_DATA` when it meets data from a newer
@@ -52,7 +52,7 @@ impl Updater {
         let flag = if NEWER_DATA.is_raised() { NewerFlag::Raised } else { NewerFlag::Clear };
         if newer_check_due(flag, self.services.build, slot, &self.phase) {
             NEWER_DATA.clear();
-            tracing::info!(target: "claudemeter::update", "checking now: newer data was met");
+            tracing::info!(target: "burnwarden::update", "checking now: newer data was met");
             self.check_now(CheckOrigin::NewerData, cx);
         }
     }

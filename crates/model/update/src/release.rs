@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.799670
-+ Revised: 	2026/12/10 08:01:54.078657
++ Revised: 	2026/12/15 20:03:09.971848
 */
 
 //! A release as the forges describe it, and their JSON answers turned into one.
@@ -82,7 +82,7 @@ fn github_asset(asset: &Value) -> Result<Asset, ReleaseError> {
 /// One malformed asset is logged and skipped, so the release's other files still count.
 fn keep_asset(read: Result<Asset, ReleaseError>) -> Option<Asset> {
     read.inspect_err(
-        |error| tracing::warn!(target: "claudemeter::update", %error, "a release asset was malformed and skipped"),
+        |error| tracing::warn!(target: "burnwarden::update", %error, "a release asset was malformed and skipped"),
     )
     .ok()
 }

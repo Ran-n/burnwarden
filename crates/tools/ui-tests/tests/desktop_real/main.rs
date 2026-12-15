@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.156659
-+ Revised: 	2026/12/15 12:40:36.990881
++ Revised: 	2026/12/15 20:03:11.558232
 */
 
 //! Real-input UI tests (Windows, opt-in): the real mouse and keyboard, with the window shown, for
@@ -9,7 +9,7 @@
 //! minute); the pointer is put back afterwards.
 //!
 //! ```sh
-//! cargo build -p claudemeter && cargo test -p claudemeter-ui-tests --test desktop_real [-- <name filter>]
+//! cargo build -p Burnwarden && cargo test -p burnwarden-ui-tests --test desktop_real [-- <name filter>]
 //! ```
 //!
 //! Everything a posted message can prove stays in the `rendered` group. Here: the system's own
@@ -33,7 +33,7 @@ const SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Starts a shown app on `home`, with `extra` environment.
 pub fn launch(home: &Home, extra: &[(&str, String)]) -> Result<TestApp, String> {
-    let mut environment = vec![("CLAUDEMETER_SHOW_TEST_WINDOW", "1".to_owned())];
+    let mut environment = vec![("BURNWARDEN_SHOW_TEST_WINDOW", "1".to_owned())];
     environment.extend(extra.iter().cloned());
     let app = home.launch(&environment)?;
     // A new window is still being placed and activated for a moment; real input meeting it then

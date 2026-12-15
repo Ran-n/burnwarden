@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.262011
-+ Revised: 	2026/12/09 17:10:28.262011
++ Revised: 	2026/12/15 20:03:11.271005
 */
 
-//! `claudemeter-sign`: see [`sign_tool::USAGE`].
+//! `burnwarden-sign`: see [`sign_tool::USAGE`].
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -42,7 +42,7 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Err(message) => {
-            eprintln!("claudemeter-sign: {message}");
+            eprintln!("burnwarden-sign: {message}");
             ExitCode::FAILURE
         }
     }

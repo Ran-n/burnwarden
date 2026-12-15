@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:27.577217
-#+ Revised: 	2026/12/09 17:10:27.577217
+#+ Revised: 	2026/12/15 20:03:10.927329
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-single-instance"
+name = "burnwarden-single-instance"
 description = "One running copy per user: a second launch asks the first to show its window"
 version.workspace = true
 edition.workspace = true

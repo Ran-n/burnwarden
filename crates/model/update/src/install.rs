@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/15 09:38:16.153909
++ Revised: 	2026/12/15 20:03:09.594271
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -55,7 +55,10 @@ impl Staged for VerifiedFile {
 }
 
 /// Every temporary download file starts with this.
-pub const DOWNLOAD_PREFIX: &str = "claudemeter-update-";
+pub const DOWNLOAD_PREFIX: &str = "burnwarden-update-";
+/// The prefix up to 0.3.1 (the app was claudemeter): its leftovers move here with the cache
+/// folder and go the same way.
+const LEGACY_DOWNLOAD_PREFIX: &str = "claudemeter-update-";
 /// Older leftovers are deleted at start: the 30-minute download limit plus 10.
 pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
 
@@ -85,14 +88,14 @@ pub fn install(file: VerifiedFile, replacer: &dyn Replacer, cancel: &AtomicBool)
     }
     let result = replacer.replace(&file);
     match &result {
-        Ok(()) => tracing::info!(target: "claudemeter::update", "update installed"),
-        Err(error) => tracing::error!(target: "claudemeter::update", %error, "could not replace the program"),
+        Ok(()) => tracing::info!(target: "burnwarden::update", "update installed"),
+        Err(error) => tracing::error!(target: "burnwarden::update", %error, "could not replace the program"),
     }
     drop(file);
     result
 }
 
-/// `<cache>/updates`, or in a debug build the `CLAUDEMETER_UPDATE_DIR` override.
+/// `<cache>/updates`, or in a debug build the `BURNWARDEN_UPDATE_DIR` override.
 pub fn download_folder(cache: &Path) -> PathBuf {
     debug::value(debug::DIR_VAR).map(PathBuf::from).unwrap_or_else(|| cache.join("updates"))
 }
@@ -105,7 +108,7 @@ pub fn clean_leftovers(folder: &Path, now: SystemTime) -> usize {
         // A missing folder is the normal first run; any other failure is logged.
         Err(error) if error.kind() == io::ErrorKind::NotFound => return 0,
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", %error, "could not read the download folder; old downloads stay");
+            tracing::warn!(target: "burnwarden::update", %error, "could not read the download folder; old downloads stay");
             return 0;
         }
     };
@@ -118,7 +121,7 @@ fn clean_entry(entry: io::Result<DirEntry>, now: SystemTime) -> bool {
     let entry = match entry {
         Ok(entry) => entry,
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", %error, "could not read an entry of the download folder");
+            tracing::warn!(target: "burnwarden::update", %error, "could not read an entry of the download folder");
             return false;
         }
     };
@@ -128,12 +131,12 @@ fn clean_entry(entry: io::Result<DirEntry>, now: SystemTime) -> bool {
         Ok(true) => match std::fs::remove_file(entry.path()) {
             Ok(()) => true,
             Err(error) => {
-                tracing::warn!(target: "claudemeter::update", file = %name, %error, "could not delete an old download");
+                tracing::warn!(target: "burnwarden::update", file = %name, %error, "could not delete an old download");
                 false
             }
         },
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", file = %name, %error, "could not read an old download's age; it stays");
+            tracing::warn!(target: "burnwarden::update", file = %name, %error, "could not read an old download's age; it stays");
             false
         }
     }
@@ -142,7 +145,8 @@ fn clean_entry(entry: io::Result<DirEntry>, now: SystemTime) -> bool {
 /// Whether the entry is a plain file named as a download and older than [`LEFTOVER_AGE`].
 /// A file whose age can't be read is an error, not "not old": it is logged, not silently kept.
 fn is_old_download(entry: &DirEntry, now: SystemTime) -> io::Result<bool> {
-    if !entry.file_name().to_string_lossy().starts_with(DOWNLOAD_PREFIX) {
+    let name = entry.file_name().to_string_lossy().into_owned();
+    if ![DOWNLOAD_PREFIX, LEGACY_DOWNLOAD_PREFIX].iter().any(|prefix| name.starts_with(prefix)) {
         return Ok(false);
     }
     let meta = entry.metadata()?;
@@ -169,13 +173,14 @@ mod tests {
     #[test]
     fn deletes_only_old_downloads() {
         let folder = tempfile::tempdir().unwrap();
-        let old = touch(folder.path(), "claudemeter-update-old", Duration::from_secs(41 * 60));
-        let young = touch(folder.path(), "claudemeter-update-young", Duration::from_secs(5 * 60));
+        let old = touch(folder.path(), "burnwarden-update-old", Duration::from_secs(41 * 60));
+        let legacy = touch(folder.path(), "claudemeter-update-old", Duration::from_secs(41 * 60));
+        let young = touch(folder.path(), "burnwarden-update-young", Duration::from_secs(5 * 60));
         let other = touch(folder.path(), "notes.txt", Duration::from_secs(99 * 60));
-        std::fs::create_dir(folder.path().join("claudemeter-update-folder")).unwrap();
-        assert_eq!(clean_leftovers(folder.path(), SystemTime::now()), 1);
-        assert!(!old.exists());
-        assert!(young.exists() && other.exists() && folder.path().join("claudemeter-update-folder").exists());
+        std::fs::create_dir(folder.path().join("burnwarden-update-folder")).unwrap();
+        assert_eq!(clean_leftovers(folder.path(), SystemTime::now()), 2);
+        assert!(!old.exists() && !legacy.exists());
+        assert!(young.exists() && other.exists() && folder.path().join("burnwarden-update-folder").exists());
     }
 
     #[test]

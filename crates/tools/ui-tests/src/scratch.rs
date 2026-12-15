@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.830514
-+ Revised: 	2026/12/09 17:10:28.830514
++ Revised: 	2026/12/15 20:03:11.502088
 */
 
-//! Scratch folders under the shared profile (`%PUBLIC%\claudemeter-tests`), never under the user's
+//! Scratch folders under the shared profile (`%PUBLIC%\burnwarden-tests`), never under the user's
 //! own: any path the app shows would otherwise name the user, and captures become committed images.
 
 use std::path::{Path, PathBuf};
@@ -14,10 +14,10 @@ pub struct Scratch {
 }
 
 impl Scratch {
-    /// A fresh folder `<shared>/claudemeter-tests/<name>-<pid>`; fails if its path names the user.
+    /// A fresh folder `<shared>/burnwarden-tests/<name>-<pid>`; fails if its path names the user.
     pub fn new(name: &str) -> Result<Scratch, String> {
         let shared = std::env::var("PUBLIC").map(PathBuf::from).unwrap_or_else(|_| std::env::temp_dir());
-        let path = shared.join("claudemeter-tests").join(format!("{name}-{}", std::process::id()));
+        let path = shared.join("burnwarden-tests").join(format!("{name}-{}", std::process::id()));
         if let Some(word) = names_the_user(&path) {
             return Err(format!("the scratch folder's path names the user ({} characters)", word.len()));
         }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/15 09:38:16.265888
++ Revised: 	2026/12/15 20:03:09.849712
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -100,7 +100,7 @@ pub fn take_note(download: &Path) -> std::io::Result<Option<Note>> {
     };
     // Removed whether or not it could be read, so a bad note never outlives its update.
     if let Err(error) = std::fs::remove_file(&path) {
-        tracing::warn!(target: "claudemeter::update", %error, "the administrator's note couldn't be removed");
+        tracing::warn!(target: "burnwarden::update", %error, "the administrator's note couldn't be removed");
     }
     read?;
     // Lossy: the cap can cut a character in two, which must not cost the reason code before it.
@@ -146,7 +146,7 @@ mod tests {
     #[test]
     fn a_note_is_written_and_taken_once() {
         let folder = tempfile::tempdir().unwrap();
-        let download = folder.path().join("claudemeter-update-x");
+        let download = folder.path().join("burnwarden-update-x");
         std::fs::write(&download, b"x").unwrap();
         // A note an interrupted run left behind is replaced, not a reason for the new one to fail.
         write_note(&download, HelperReason::Record, "left from before").unwrap();
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn a_long_note_cut_inside_a_character_still_gives_its_reason() {
         let folder = tempfile::tempdir().unwrap();
-        let download = folder.path().join("claudemeter-update-x");
+        let download = folder.path().join("burnwarden-update-x");
         // "checksum" + tab is 9 bytes; 251 two-byte characters put a cut at byte 512 mid-character.
         write_note(&download, HelperReason::Checksum, &"é".repeat(300)).unwrap();
         let note = take_note(&download).unwrap().unwrap();
@@ -175,7 +175,7 @@ mod tests {
         use std::os::windows::fs::OpenOptionsExt;
         const FILE_SHARE_READ: u32 = 1;
         let folder = tempfile::tempdir().unwrap();
-        let download = folder.path().join("claudemeter-update-x");
+        let download = folder.path().join("burnwarden-update-x");
         write_note(&download, HelperReason::Checksum, "the copy didn't match").unwrap();
         // Held open without sharing deletion, so the note can be read but not removed.
         let held = std::fs::OpenOptions::new()
@@ -192,7 +192,7 @@ mod tests {
     #[test]
     fn a_file_planted_at_the_note_name_is_never_written_through() {
         let folder = tempfile::tempdir().unwrap();
-        let download = folder.path().join("claudemeter-update-x");
+        let download = folder.path().join("burnwarden-update-x");
         let outside = folder.path().join("elsewhere.txt");
         std::fs::write(&outside, b"keep").unwrap();
         std::fs::hard_link(&outside, sibling(&download, NOTE_SUFFIX)).unwrap();

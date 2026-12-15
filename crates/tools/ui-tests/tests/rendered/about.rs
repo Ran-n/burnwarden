@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/09 22:47:54.575098
++ Revised: 	2026/12/15 20:03:11.612479
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
@@ -18,9 +18,9 @@ use crate::{Case, Shared};
 /// Logical sizes in About, and where each picture's marker colour sits in its SVG (0..1).
 const LOGO_SIZE: f64 = 48.;
 const ICON_SIZE: f64 = 40.;
-/// The logo's huts cluster around its centre; the icon's gold hub is at (128, 150) of 256.
-const ICON_MARKER: (f64, f64) = (128. / 256., 150. / 256.);
-const ICON_GOLD: [u8; 3] = [0xf2, 0xb2, 0x33];
+/// The logo's huts cluster around its centre; the icon's eye white is centred at (128, 160) of 256.
+const ICON_MARKER: (f64, f64) = (128. / 256., 160. / 256.);
+const ICON_EYE: [u8; 3] = [0xff, 0xf1, 0xc2];
 
 pub fn cases() -> Vec<Case> {
     [("light", [0x6b, 0x44, 0x23]), ("dark", [0xc9, 0x94, 0x4f])]
@@ -42,7 +42,7 @@ fn about_pictures(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), 
         let logo =
             square_around(marker_center(&image, hut, 2, "the Breren logo's huts")?, (0.5, 0.5), LOGO_SIZE * scale);
         let icon =
-            square_around(marker_center(&image, ICON_GOLD, 6, "the app icon's hub")?, ICON_MARKER, ICON_SIZE * scale);
+            square_around(marker_center(&image, ICON_EYE, 6, "the app icon's eye")?, ICON_MARKER, ICON_SIZE * scale);
         snapshot::check(&format!("about-logo-{theme}"), &image.crop(logo))?;
         snapshot::check(&format!("about-icon-{theme}"), &image.crop(icon))
     })();

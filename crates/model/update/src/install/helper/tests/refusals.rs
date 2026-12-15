@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.959917
-+ Revised: 	2026/12/10 09:24:06.959917
++ Revised: 	2026/12/15 20:03:09.728014
 */
 
 //! Every way the helper refuses: nothing is replaced, and a note says why when the file is one the
@@ -20,7 +20,7 @@ use crate::target::{Form, asset_name};
 fn a_download_outside_the_update_folder_is_refused_and_gets_no_note() {
     let world = world(b"new version");
     let elsewhere = tempfile::tempdir().unwrap();
-    let outside = elsewhere.path().join("claudemeter-update-9");
+    let outside = elsewhere.path().join("burnwarden-update-9");
     std::fs::write(&outside, b"new version").unwrap();
     world.sign_newer(b"new version");
     std::fs::copy(sibling(&world.download, ".minisig"), sibling(&outside, ".minisig")).unwrap();
@@ -104,6 +104,6 @@ fn a_download_that_is_not_the_signed_bytes_is_refused_and_nothing_is_replaced() 
     assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Failed);
     assert_eq!(world.note_code().as_deref(), Some("checksum"));
     assert_eq!(world.program_bytes(), b"old version");
-    assert!(!world.program.with_file_name("claudemeter.exe.new").exists());
-    assert!(!world.program.with_file_name("claudemeter.exe.old").exists());
+    assert!(!world.program.with_file_name("burnwarden.exe.new").exists());
+    assert!(!world.program.with_file_name("burnwarden.exe.old").exists());
 }

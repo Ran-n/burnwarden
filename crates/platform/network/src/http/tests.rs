@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.350365
-+ Revised: 	2026/12/10 08:01:55.253191
++ Revised: 	2026/12/15 20:03:10.775198
 */
 
 use std::io::{Read, Write};
@@ -28,7 +28,7 @@ fn serve_once(answer: &'static str) -> (String, mpsc::Receiver<String>) {
 
 fn options() -> HttpOptions {
     HttpOptions {
-        user_agent: "claudemeter/test".to_owned(),
+        user_agent: "burnwarden/test".to_owned(),
         connect_timeout: Duration::from_secs(5),
         total_timeout: Some(Duration::from_secs(10)),
         https_only: false,
@@ -49,7 +49,7 @@ fn fetch_sends_only_accept_and_user_agent() {
     assert_eq!(plain_client().fetch(&url, "application/json", 100).unwrap(), b"ok");
     let request = request.recv().unwrap().to_ascii_lowercase();
     assert!(request.contains("accept: application/json"));
-    assert!(request.contains("user-agent: claudemeter/test"));
+    assert!(request.contains("user-agent: burnwarden/test"));
     assert!(!request.contains("cookie"));
 }
 

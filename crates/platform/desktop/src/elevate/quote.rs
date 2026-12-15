@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.587497
-+ Revised: 	2026/12/10 08:24:32.670753
++ Revised: 	2026/12/15 20:03:10.417029
 */
 
 //! The command line for an elevated run: each argument quoted so that Windows' parser reads it back
@@ -124,7 +124,7 @@ mod tests {
 
     #[test]
     fn a_path_with_spaces_comes_back_whole() {
-        let path = r"C:\Program Files\claudemeter\claudemeter.exe";
+        let path = r"C:\Program Files\burnwarden\burnwarden.exe";
         assert_eq!(quote_argument(path), format!("\"{path}\""));
         assert_eq!(round_trip(&[path, "download"]), [path, "download"]);
     }

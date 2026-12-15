@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.988645
-+ Revised: 	2026/12/09 22:47:55.596051
++ Revised: 	2026/12/15 20:03:11.720973
 */
 
 //! An app that believes it is a Windows release build, a local forge with a signed release, a
@@ -82,11 +82,11 @@ impl Rig {
     /// Starts the app on the settings page (its content doesn't depend on the clock).
     pub fn launch(&self) -> Result<TestApp, String> {
         let environment = [
-            ("CLAUDEMETER_RELEASE_TARGET", "windows-x86_64".to_owned()),
-            ("CLAUDEMETER_UPDATE_SOURCES", format!("{}|{}", self.forge.url("/github"), self.forge.url("/gitlab"))),
-            ("CLAUDEMETER_UPDATE_KEY", self.key.public().to_minisign()),
-            ("CLAUDEMETER_UPDATE_DIR", self.downloads.display().to_string()),
-            ("CLAUDEMETER_UPDATE_REPLACE", self.program.display().to_string()),
+            ("BURNWARDEN_RELEASE_TARGET", "windows-x86_64".to_owned()),
+            ("BURNWARDEN_UPDATE_SOURCES", format!("{}|{}", self.forge.url("/github"), self.forge.url("/gitlab"))),
+            ("BURNWARDEN_UPDATE_KEY", self.key.public().to_minisign()),
+            ("BURNWARDEN_UPDATE_DIR", self.downloads.display().to_string()),
+            ("BURNWARDEN_UPDATE_REPLACE", self.program.display().to_string()),
         ];
         let mut app = self.home.launch(&environment)?;
         app.show(

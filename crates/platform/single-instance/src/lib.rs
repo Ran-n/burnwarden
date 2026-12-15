@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.615201
-+ Revised: 	2026/12/10 12:52:41.388251
++ Revised: 	2026/12/15 20:03:10.955688
 */
 
 //! One running copy per user. The first holds a lock file and listens on a loopback port; a later
@@ -46,10 +46,10 @@ impl Instance {
                 let port_file = port_file(lock_file);
                 // Holding the lock, any port file is a crashed copy's: a later launch mustn't call its port.
                 match std::fs::remove_file(&port_file) {
-                    Ok(()) => tracing::info!(target: "claudemeter::single_instance", "an old copy's port file removed"),
+                    Ok(()) => tracing::info!(target: "burnwarden::single_instance", "an old copy's port file removed"),
                     Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                     Err(error) => {
-                        tracing::warn!(target: "claudemeter::single_instance", %error, "an old copy's port file wasn't removed")
+                        tracing::warn!(target: "burnwarden::single_instance", %error, "an old copy's port file wasn't removed")
                     }
                 }
                 Ok(Start::First(Self { _lock: file, port_file }))

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.744056
-+ Revised: 	2026/12/10 09:31:19.823554
++ Revised: 	2026/12/15 20:03:09.795323
 */
 
 //! The fixtures the helper tests share: a program folder, an update folder, a download, the test
@@ -70,9 +70,9 @@ pub fn world(bytes: &[u8]) -> World {
     let folder = root.path().join("updates");
     std::fs::create_dir_all(&app).unwrap();
     std::fs::create_dir_all(&folder).unwrap();
-    let program = app.join("claudemeter.exe");
+    let program = app.join("burnwarden.exe");
     std::fs::write(&program, b"old version").unwrap();
-    let download = folder.join("claudemeter-update-1");
+    let download = folder.join("burnwarden-update-1");
     std::fs::write(&download, bytes).unwrap();
     World { _root: root, program, folder, download, key: SecretKey::generate().unwrap() }
 }

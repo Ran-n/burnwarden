@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:25.094386
-#+ Revised: 	2026/12/10 08:43:30.636078
+#+ Revised: 	2026/12/15 20:03:09.367161
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-update"
+name = "burnwarden-update"
 description = "The in-app updater's rules: which build updates, the release check on two forges, minisign-format release signatures, verified downloads, self-replacement and the installed-app record"
 version.workspace = true
 edition.workspace = true

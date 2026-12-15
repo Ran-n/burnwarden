@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/10 12:19:37.868881
++ Revised: 	2026/12/15 20:03:12.548363
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -99,7 +99,7 @@ impl Workspace {
         self.placement_save = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(PLACEMENT_SAVE_DELAY).await;
             if this.update(cx, |workspace, cx| workspace.save_placement(placement, cx)).is_err() {
-                tracing::debug!(target: "claudemeter::workspace", "window closed before its placement was saved");
+                tracing::debug!(target: "burnwarden::workspace", "window closed before its placement was saved");
             }
         }));
     }

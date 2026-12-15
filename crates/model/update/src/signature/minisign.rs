@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.997191
-+ Revised: 	2026/12/10 09:39:33.720747
++ Revised: 	2026/12/15 20:03:10.025970
 */
 
 //! minisign's signature format, prehashed mode only, so anyone can check a download with
 //! `minisign -Vm <file> -P <key>`.
 //!
 //! ```text
-//! untrusted comment: signature from claudemeter-sign
+//! untrusted comment: signature from burnwarden-sign
 //! base64("ED" + key ID + Ed25519 signature over the file's BLAKE2b-512 hash)
 //! trusted comment: claudemeter-release-v2 version:<v> file:<name> blake3:<hex>
 //! base64(Ed25519 signature over (first signature + trusted comment text))
@@ -22,7 +22,7 @@ use semver::Version;
 use super::SignatureError;
 use super::keys::{KeyId, PublicKey, SecretKey};
 
-pub const UNTRUSTED_COMMENT: &str = "untrusted comment: signature from claudemeter-sign";
+pub const UNTRUSTED_COMMENT: &str = "untrusted comment: signature from burnwarden-sign";
 const TRUSTED_PREFIX: &str = "trusted comment: ";
 const UNTRUSTED_PREFIX: &str = "untrusted comment: ";
 

@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:29.589054
-#+ Revised: 	2026/12/10 10:04:31.723243
+#+ Revised: 	2026/12/15 20:03:11.832337
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-ui-session"
+name = "burnwarden-ui-session"
 description = "The running app's state: the latest usage, the refresh timer, settings and hidden mode, updated off the UI thread"
 version.workspace = true
 edition.workspace = true

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.434651
-+ Revised: 	2026/12/15 09:52:00.781266
++ Revised: 	2026/12/15 20:03:10.471184
 */
 
 //! Removing what earlier updates left beside the program, at start-up. A file the system refuses
@@ -24,15 +24,15 @@ pub fn remove_leftovers_with(program: &Path, remove: &dyn Fn(&Path) -> io::Resul
         let path = sibling(program, suffix);
         match remove(&path) {
             Ok(()) => {
-                tracing::info!(target: "claudemeter::update", file = %file_name(&path), "removed an update leftover")
+                tracing::info!(target: "burnwarden::update", file = %file_name(&path), "removed an update leftover")
             }
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
-                tracing::info!(target: "claudemeter::update", file = %file_name(&path), %error,
+                tracing::info!(target: "burnwarden::update", file = %file_name(&path), %error,
                     "an update leftover is kept for now: the old copy may still be closing (tried again at the next start), or its folder needs administrator rights (the administrator step's old copy goes at the next Windows restart; anything else waits for a start with the rights)");
             }
             Err(error) => {
-                tracing::warn!(target: "claudemeter::update", file = %file_name(&path), %error,
+                tracing::warn!(target: "burnwarden::update", file = %file_name(&path), %error,
                     "an update leftover couldn't be removed; it is kept");
             }
         }
@@ -46,8 +46,8 @@ mod tests {
     #[test]
     fn removes_the_leftover_copies_and_keeps_the_program() {
         let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("claudemeter.exe");
-        for name in ["claudemeter.exe", "claudemeter.exe.old", "claudemeter.exe.new", "notes.txt"] {
+        let program = folder.path().join("burnwarden.exe");
+        for name in ["burnwarden.exe", "burnwarden.exe.old", "burnwarden.exe.new", "notes.txt"] {
             std::fs::write(folder.path().join(name), b"x").unwrap();
         }
         remove_leftovers(&program);
@@ -56,18 +56,18 @@ mod tests {
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
             .collect();
         left.sort();
-        assert_eq!(left, ["claudemeter.exe", "notes.txt"]);
+        assert_eq!(left, ["burnwarden.exe", "notes.txt"]);
     }
 
     #[test]
     fn a_folder_without_leftovers_is_fine() {
         let folder = tempfile::tempdir().unwrap();
-        remove_leftovers(&folder.path().join("claudemeter.exe"));
+        remove_leftovers(&folder.path().join("burnwarden.exe"));
     }
 
     #[test]
     fn a_refused_removal_keeps_the_file_and_the_cleanup_goes_on() {
-        let program = Path::new("app/claudemeter.exe");
+        let program = Path::new("app/burnwarden.exe");
         let asked = std::cell::RefCell::new(Vec::new());
         let refuse = |path: &Path| {
             asked.borrow_mut().push(path.to_path_buf());
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn an_unexpected_removal_error_is_logged_and_the_rest_are_tried() {
-        let program = Path::new("app/claudemeter.exe");
+        let program = Path::new("app/burnwarden.exe");
         let asked = std::cell::Cell::new(0);
         let fail = |_: &Path| {
             asked.set(asked.get() + 1);

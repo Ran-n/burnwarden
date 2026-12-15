@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 09:01:22.750845
-+ Revised: 	2026/12/15 09:38:17.794384
++ Revised: 	2026/12/15 20:03:11.667414
 */
 
 //! A limit whose pace runs out before it resets, on an app of its own whose clock is set early in
@@ -32,7 +32,7 @@ pub fn cases() -> Vec<Case> {
 
 fn runs_out(theme: &str, language: &str, name: &str) -> Result<(), String> {
     let home = Home::new("pace")?;
-    let mut app = home.launch(&[("CLAUDEMETER_UI_TEST_NOW", EARLY_IN_THE_SESSION.to_owned())])?;
+    let mut app = home.launch(&[("BURNWARDEN_UI_TEST_NOW", EARLY_IN_THE_SESSION.to_owned())])?;
     app.show(json!({"page":"meter","theme":theme,"language":language}), NORMAL)?;
     let colors = Colors::from_state(&app.state()?)?;
     let image = app.capture()?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/10 10:04:24.784177
++ Revised: 	2026/12/15 20:03:09.312850
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -35,7 +35,7 @@ impl JsonSettingsFile {
     fn note_version(&self, settings: &Settings) {
         if settings.version.is_newer() {
             self.newer.raise();
-            tracing::info!(target: "claudemeter::settings", version = settings.version.0, current = CURRENT_VERSION,
+            tracing::info!(target: "burnwarden::settings", version = settings.version.0, current = CURRENT_VERSION,
                 "settings file was written by a newer version");
         }
     }
@@ -62,7 +62,7 @@ fn discard_partial(partial: &Path) {
         Ok(()) => {}
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
         Err(error) => {
-            tracing::warn!(target: "claudemeter::settings", %error, "could not delete a partial settings file")
+            tracing::warn!(target: "burnwarden::settings", %error, "could not delete a partial settings file")
         }
     }
 }
@@ -72,13 +72,13 @@ impl SettingsStore for JsonSettingsFile {
         let text = match std::fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                tracing::info!(target: "claudemeter::settings", file = %self.file_name(), "no settings yet, using defaults");
+                tracing::info!(target: "burnwarden::settings", file = %self.file_name(), "no settings yet, using defaults");
                 return Ok(Settings::default());
             }
             Err(error) => return Err(SettingsError::Io(error.to_string())),
         };
         let settings: Settings = serde_json::from_str(&text).map_err(|error| {
-            tracing::warn!(target: "claudemeter::settings", %error, "settings file is damaged");
+            tracing::warn!(target: "burnwarden::settings", %error, "settings file is damaged");
             SettingsError::Damaged(error.to_string())
         })?;
         self.note_version(&settings);
@@ -100,7 +100,7 @@ impl SettingsStore for JsonSettingsFile {
             discard_partial(&partial);
             return Err(io(error));
         }
-        tracing::debug!(target: "claudemeter::settings", "settings saved");
+        tracing::debug!(target: "burnwarden::settings", "settings saved");
         Ok(())
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.090546
-+ Revised: 	2026/12/10 14:56:24.930903
++ Revised: 	2026/12/15 20:03:12.411569
 */
 
 //! Work on the updater's own named threads, never the UI thread or the shared pool.
@@ -29,7 +29,7 @@ pub(crate) fn spawn<T: Send + 'static>(
 /// window or the updater is gone), which ends the work's purpose, so that is logged, not raised.
 pub(crate) fn tell<T>(sender: &mpsc::Sender<T>, message: T) {
     if sender.send(message).is_err() {
-        tracing::info!(target: "claudemeter::update", "a worker's message had nobody left to read it");
+        tracing::info!(target: "burnwarden::update", "a worker's message had nobody left to read it");
     }
 }
 

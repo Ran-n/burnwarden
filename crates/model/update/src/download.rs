@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/15 09:54:39.135379
++ Revised: 	2026/12/15 20:03:09.505247
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -25,7 +25,7 @@ mod stream;
 
 use stream::stream;
 
-const LOG: &str = "claudemeter::update";
+const LOG: &str = "burnwarden::update";
 
 /// When a download is given up.
 #[derive(Debug, Clone, Copy)]

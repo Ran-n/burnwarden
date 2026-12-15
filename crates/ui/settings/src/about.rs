@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/10 08:01:56.749309
++ Revised: 	2026/12/15 20:03:12.030776
 */
 
 //! Who made the app, its version, license and links.
@@ -23,7 +23,7 @@ const APP_ICON_SIZE: f32 = 40.;
 
 /// The app's own icon, the same one the window, the exe and the installers carry.
 static APP_ICON: VectorPicture =
-    VectorPicture::new("app icon", include_bytes!("../../../../assets/icon/claudemeter.svg"));
+    VectorPicture::new("app icon", include_bytes!("../../../../assets/icon/burnwarden.svg"));
 
 /// Breren's original logo, with the colours fixed per theme because GPUI ignores the SVG's media query.
 static LOGO_LIGHT: VectorPicture =

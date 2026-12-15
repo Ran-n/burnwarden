@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.353409
-#+ Revised: 	2026/12/09 17:10:28.353409
+#+ Revised: 	2026/12/15 20:03:11.325624
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-test-forge"
+name = "burnwarden-test-forge"
 description = "A local HTTP server with canned routes that stands in for GitHub and GitLab in updater tests"
 version.workspace = true
 edition.workspace = true

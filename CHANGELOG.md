@@ -1,16 +1,23 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/15 18:45:06.026523
++ Revised: 	2026/12/15 20:03:08.355517
 -->
 
 # Changelog
 
-All notable changes to claudemeter are recorded here. The format follows
+All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Changed the app's name from claudemeter to Burnwarden, with a new logo; the repositories moved to `Ran-n/burnwarden` on GitHub, GitLab and Codeberg, and their old addresses still lead there
+- Changed where settings and logs live to the `Breren\burnwarden` folders: they move from `Breren\claudemeter` at the first start
+- Changed each release to also carry its programs under claudemeter's names, signed for them, until 2027-06-15, so copies of claudemeter still find their update
+- Changed the installer to take over an install of claudemeter in place: it closes and removes the old program, its shortcuts and its start-at-logon entry, which moves to the new name
 
 ## [0.3.1] - 2026-12-15
 

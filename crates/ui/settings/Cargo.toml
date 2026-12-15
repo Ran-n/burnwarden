@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:30.029503
-#+ Revised: 	2026/12/09 17:10:30.029503
+#+ Revised: 	2026/12/15 20:03:11.997339
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-ui-settings"
+name = "burnwarden-ui-settings"
 description = "The settings page: refresh interval, always on top, theme, language, tray and logon, updates and About"
 version.workspace = true
 edition.workspace = true

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/14 17:35:10.629224
++ Revised: 	2026/12/15 20:03:09.625266
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -15,7 +15,7 @@ use desktop::sibling;
 use crate::install::reason::{Note, take_note};
 use crate::install::{InstallError, Staged};
 
-/// The helper's argument: `claudemeter --replace-installed <download>`. The download's signature
+/// The helper's argument: `burnwarden --replace-installed <download>`. The download's signature
 /// and the program are found by the helper itself, so nothing else is passed.
 pub const REPLACE_FLAG: &str = "--replace-installed";
 /// The helper exits 0 when it is done.
@@ -78,10 +78,10 @@ pub fn run_elevated_replace(
     })?;
     let result = run(program, &helper_arguments(file.path()));
     if let Err(error) = std::fs::remove_file(&signature) {
-        tracing::warn!(target: "claudemeter::update", %error, "the signature copy couldn't be removed");
+        tracing::warn!(target: "burnwarden::update", %error, "the signature copy couldn't be removed");
     }
     let note = take_note(file.path()).unwrap_or_else(|error| {
-        tracing::warn!(target: "claudemeter::update", %error, "the administrator's note couldn't be read");
+        tracing::warn!(target: "burnwarden::update", %error, "the administrator's note couldn't be read");
         None
     });
     elevated_outcome(result, note)
@@ -93,11 +93,11 @@ pub fn elevated_outcome(result: io::Result<u32>, note: Option<Note>) -> Result<(
     let (reason, detail) = note.map_or((None, String::new()), |note| (note.reason, note.detail));
     match result {
         Ok(EXIT_DONE) => {
-            tracing::info!(target: "claudemeter::update", "the administrator step replaced the program");
+            tracing::info!(target: "burnwarden::update", "the administrator step replaced the program");
             Ok(())
         }
         Ok(EXIT_SWAPPED) => {
-            tracing::warn!(target: "claudemeter::update", %detail, "the program was replaced, but the all-users record wasn't updated");
+            tracing::warn!(target: "burnwarden::update", %detail, "the program was replaced, but the all-users record wasn't updated");
             Ok(())
         }
         Ok(EXIT_FAILED) => {

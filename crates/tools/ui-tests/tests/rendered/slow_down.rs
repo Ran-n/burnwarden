@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 18:30:16.149272
-+ Revised: 	2026/12/15 18:30:16.149272
++ Revised: 	2026/12/15 20:03:11.693813
 */
 
 //! A lone refusal from a service asking to slow down, on an app of its own whose stand-in answers
@@ -33,7 +33,7 @@ pub fn cases() -> Vec<Case> {
 
 fn refused_once(theme: &str, language: &str, name: &str) -> Result<(), String> {
     let home = Home::new("slow-down")?;
-    let mut app = home.launch(&[("CLAUDEMETER_UI_TEST_REFUSE_AFTER", "1".to_owned())])?;
+    let mut app = home.launch(&[("BURNWARDEN_UI_TEST_REFUSE_AFTER", "1".to_owned())])?;
     app.show(json!({"page":"meter","theme":theme,"language":language}), NORMAL)?;
     app.wait_for(SOON, |state| state["meter"]["refreshes"] == 1)?;
     app.send(json!({"cmd":"refresh"}))?;

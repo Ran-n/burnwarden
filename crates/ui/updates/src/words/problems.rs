@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/10 11:29:38.356631
++ Revised: 	2026/12/15 20:03:12.383230
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -81,12 +81,12 @@ mod tests {
     fn refusals_name_the_version_and_never_a_url() {
         let problem = Problem::Download {
             version: Version::new(1, 2, 0),
-            page: "https://github.com/Ran-n/claudemeter/releases/tag/v1.2.0".to_owned(),
+            page: "https://github.com/Ran-n/burnwarden/releases/tag/v1.2.0".to_owned(),
             error: DownloadError::ChecksumMismatch,
         };
         assert_eq!(
             problem_line(Language::English, &problem, "x"),
-            "The download of claudemeter 1.2.0 didn't match its checksum, so it wasn't installed."
+            "The download of Burnwarden 1.2.0 didn't match its checksum, so it wasn't installed."
         );
     }
 
@@ -124,7 +124,7 @@ mod tests {
             page: "https://example.invalid/v1.2.0".to_owned(),
             error: InstallError::Replace("The process cannot access the file".to_owned()),
         };
-        let english = problem_line(Language::English, &problem, "C:/app/claudemeter.exe");
+        let english = problem_line(Language::English, &problem, "C:/app/burnwarden.exe");
         assert!(!english.contains("cannot access"), "{english}");
         assert!(english.contains("the old program couldn't be replaced"), "{english}");
         assert!(problem_line(Language::Spanish, &problem, "x").contains("no se ha podido sustituir"));
@@ -140,7 +140,7 @@ mod tests {
                 detail: "the copy didn't match (os error 5)".to_owned(),
             },
         };
-        let english = problem_line(Language::English, &problem, "C:/app/claudemeter.exe");
+        let english = problem_line(Language::English, &problem, "C:/app/burnwarden.exe");
         assert!(english.contains("the copy beside the program doesn't match the download"), "{english}");
         assert!(!english.contains("os error"), "{english}");
         assert!(problem_line(Language::Spanish, &problem, "x").contains("no coincide con la descarga"));

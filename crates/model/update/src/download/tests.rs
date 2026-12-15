@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.507234
-+ Revised: 	2026/12/09 17:10:25.507234
++ Revised: 	2026/12/15 20:03:09.568735
 */
 
 use std::sync::Arc;
@@ -18,7 +18,7 @@ use crate::signature::SecretKey;
 use crate::signature::hashes::{checksum_line, digest};
 use crate::signature::minisign::sign;
 
-pub(super) const NAME: &str = "claudemeter-1.1.0-windows-x86_64-portable.exe";
+pub(super) const NAME: &str = "burnwarden-1.1.0-windows-x86_64-portable.exe";
 pub(super) const BIN: &str = "/dl/bin";
 
 /// A forge serving one signed program, its folder and the tools to tweak it.
@@ -55,7 +55,7 @@ pub(super) fn fixture() -> Fixture {
         signature: asset(&format!("{NAME}.minisig"), "/dl/sig"),
     };
     let options = HttpOptions {
-        user_agent: "claudemeter/test".to_owned(),
+        user_agent: "burnwarden/test".to_owned(),
         connect_timeout: Duration::from_secs(5),
         total_timeout: Some(Duration::from_secs(30)),
         https_only: false,

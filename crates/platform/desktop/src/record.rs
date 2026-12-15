@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.041526
-+ Revised: 	2026/12/15 09:38:16.709691
++ Revised: 	2026/12/15 20:03:10.554243
 */
 
 //! The installer's entry under `…\Uninstall`, in `HKEY_CURRENT_USER` for a per-user install or
@@ -125,7 +125,7 @@ mod tests {
 
     #[test]
     fn a_missing_entry_reads_as_not_installed() {
-        let entry = UninstallEntry::new(r"Software\claudemeter-tests\no-such-entry");
+        let entry = UninstallEntry::new(r"Software\burnwarden-tests\no-such-entry");
         assert_eq!(entry.install_location().unwrap(), None);
         assert_eq!(entry.display_version().unwrap(), None);
     }

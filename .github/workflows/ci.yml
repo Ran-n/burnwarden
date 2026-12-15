@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/10 08:01:58.453050
+#+ Revised: 	2026/12/15 20:03:08.301503
 # ------------------------------------------------------------------------------
 
 # On every push and pull request (and before every release, called by release.yml): formatting,
@@ -38,6 +38,6 @@ jobs:
       - name: Clippy
         run: |
           cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p claudemeter-ui-tests --test rendered --test desktop_real -- -D warnings
+          cargo clippy --locked -p burnwarden-ui-tests --test rendered --test desktop_real -- -D warnings
       - name: Tests
         run: cargo test --locked --workspace

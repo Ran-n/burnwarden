@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.515683
-+ Revised: 	2026/12/10 08:43:31.427359
++ Revised: 	2026/12/15 20:03:11.405826
 */
 
 //! Whether the app under test was built from the sources as they are now.
@@ -37,10 +37,10 @@ pub(crate) fn ensure_fresh_binary() -> Result<(), String> {
     let binary = app_binary();
     let built = std::fs::metadata(&binary)
         .and_then(|meta| meta.modified())
-        .map_err(|_| format!("{} is missing; run cargo build -p claudemeter first", binary.display()))?;
+        .map_err(|_| format!("{} is missing; run cargo build -p burnwarden first", binary.display()))?;
     let sources = newest_source(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
     if built < sources {
-        return Err("the app binary is older than its source; run cargo build -p claudemeter first".to_owned());
+        return Err("the app binary is older than its source; run cargo build -p burnwarden first".to_owned());
     }
     Ok(())
 }

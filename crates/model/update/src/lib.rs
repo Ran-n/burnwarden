@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/15 09:38:16.332963
++ Revised: 	2026/12/15 20:03:09.909439
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -38,8 +38,8 @@ pub use source::{
     forge_sources,
 };
 pub use target::{
-    APP, APP_DISPLAY, Build, Form, Target, asset_name, build, build_from, checksum_name, current_version,
-    signature_name,
+    APP, APP_DISPLAY, BRIDGE_UNTIL, Build, Form, LEGACY_APP, Target, asset_name, bridge_asset_name, build, build_from,
+    checksum_name, current_version, signature_name,
 };
 
 /// The debug-only overrides tests use; release builds ignore them all.

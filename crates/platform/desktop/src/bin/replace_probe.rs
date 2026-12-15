@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.849824
-+ Revised: 	2026/12/10 09:39:34.058669
++ Revised: 	2026/12/15 20:03:10.385648
 */
 
 //! Test helper: replaces its own program file with the file named on the command line. It is a
@@ -9,7 +9,7 @@
 
 fn main() {
     let Some(new_program) = std::env::args_os().nth(1) else {
-        eprintln!("usage: claudemeter-replace-probe <new-program>");
+        eprintln!("usage: burnwarden-replace-probe <new-program>");
         std::process::exit(2);
     };
     let program = match std::env::current_exe() {

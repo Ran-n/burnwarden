@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.127127
-+ Revised: 	2026/12/09 17:10:28.127127
++ Revised: 	2026/12/15 20:03:11.148764
 */
 
 use std::process::Command;
 
-const TOOL: &str = env!("CARGO_BIN_EXE_claudemeter-asset-name");
+const TOOL: &str = env!("CARGO_BIN_EXE_burnwarden-asset-name");
 
 fn run(arguments: &[&str], target: Option<&str>) -> (bool, String) {
     let mut command = Command::new(TOOL);
-    command.args(arguments).env_remove("CLAUDEMETER_RELEASE_TARGET");
+    command.args(arguments).env_remove("BURNWARDEN_RELEASE_TARGET");
     if let Some(target) = target {
-        command.env("CLAUDEMETER_RELEASE_TARGET", target);
+        command.env("BURNWARDEN_RELEASE_TARGET", target);
     }
     let output = command.output().unwrap();
     let text = if output.status.success() { output.stdout } else { output.stderr };
@@ -23,7 +23,7 @@ fn run(arguments: &[&str], target: Option<&str>) -> (bool, String) {
 #[test]
 fn a_release_build_prints_its_own_name() {
     let version = env!("CARGO_PKG_VERSION");
-    assert_eq!(run(&[], Some("windows-x86_64")), (true, format!("claudemeter-{version}-windows-x86_64-portable.exe")));
+    assert_eq!(run(&[], Some("windows-x86_64")), (true, format!("burnwarden-{version}-windows-x86_64-portable.exe")));
 }
 
 #[test]
@@ -31,9 +31,23 @@ fn names_any_target_and_form() {
     let version = env!("CARGO_PKG_VERSION");
     assert_eq!(
         run(&["windows-x86_64", "setup"], None),
+        (true, format!("burnwarden-{version}-windows-x86_64-setup.exe"))
+    );
+    assert_eq!(run(&["windows-x86_64"], None), (true, format!("burnwarden-{version}-windows-x86_64-portable.exe")));
+}
+
+/// The old name each program also goes by, for claudemeter's copies, in any order of arguments.
+#[test]
+fn names_the_bridge_copies() {
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(
+        run(&["windows-x86_64", "setup", "--bridge"], None),
         (true, format!("claudemeter-{version}-windows-x86_64-setup.exe"))
     );
-    assert_eq!(run(&["windows-x86_64"], None), (true, format!("claudemeter-{version}-windows-x86_64-portable.exe")));
+    assert_eq!(
+        run(&["--bridge", "windows-x86_64"], None),
+        (true, format!("claudemeter-{version}-windows-x86_64-portable.exe"))
+    );
 }
 
 #[test]

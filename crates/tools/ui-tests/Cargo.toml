@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.430609
-#+ Revised: 	2026/12/10 08:01:55.696789
+#+ Revised: 	2026/12/15 20:03:11.353637
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-ui-tests"
+name = "burnwarden-ui-tests"
 description = "Rendered UI tests: drive the real app window (hidden), capture its pixels, click it with posted messages and compare screens with reviewed baselines"
 version.workspace = true
 edition.workspace = true
@@ -14,8 +14,8 @@ publish = false
 [lib]
 name = "ui_tests"
 
-# Out of the default `cargo test` run: it needs a fresh `cargo build -p claudemeter` and drives a real
-# window. Run it with `cargo test -p claudemeter-ui-tests --test rendered`.
+# Out of the default `cargo test` run: it needs a fresh `cargo build -p burnwarden` and drives a real
+# window. Run it with `cargo test -p burnwarden-ui-tests --test rendered`.
 [[test]]
 name = "rendered"
 path = "tests/rendered/main.rs"
@@ -23,7 +23,7 @@ harness = false
 test = false
 
 # Opt-in: moves the real mouse and presses keys, with the window shown. Run it only when nobody is
-# using the computer: `cargo test -p claudemeter-ui-tests --test desktop_real`.
+# using the computer: `cargo test -p burnwarden-ui-tests --test desktop_real`.
 [[test]]
 name = "desktop_real"
 path = "tests/desktop_real/main.rs"

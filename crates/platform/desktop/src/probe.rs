@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.357114
-+ Revised: 	2026/12/10 12:34:53.592925
++ Revised: 	2026/12/15 20:03:10.498387
 */
 
 //! Whether this user may write beside the program. Only "access denied" means the folder needs an
@@ -23,7 +23,7 @@ pub fn probe_beside(program: &Path) -> io::Result<()> {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", %error, "an old write test file couldn't be removed");
+            tracing::warn!(target: "burnwarden::update", %error, "an old write test file couldn't be removed");
             return Err(error);
         }
     }
@@ -38,7 +38,7 @@ mod tests {
     #[test]
     fn a_writable_folder_passes_and_leaves_nothing_behind() {
         let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("claudemeter.exe");
+        let program = folder.path().join("burnwarden.exe");
         probe_beside(&program).unwrap();
         assert_eq!(std::fs::read_dir(folder.path()).unwrap().count(), 0);
     }
@@ -46,7 +46,7 @@ mod tests {
     #[test]
     fn a_missing_folder_is_reported_as_it_is() {
         let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("no-such-folder").join("claudemeter.exe");
+        let program = folder.path().join("no-such-folder").join("burnwarden.exe");
         assert_eq!(probe_beside(&program).unwrap_err().kind(), io::ErrorKind::NotFound);
     }
 
@@ -55,7 +55,7 @@ mod tests {
     fn an_old_write_test_file_that_cant_be_removed_is_the_answer() {
         use std::os::windows::fs::OpenOptionsExt;
         let folder = tempfile::tempdir().unwrap();
-        let program = folder.path().join("claudemeter.exe");
+        let program = folder.path().join("burnwarden.exe");
         // Held open with no sharing, the old file can't be removed.
         let held =
             OpenOptions::new().write(true).create_new(true).share_mode(0).open(sibling(&program, PROBE)).unwrap();

@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:26.741087
-#+ Revised: 	2026/12/10 08:01:54.818367
+#+ Revised: 	2026/12/15 20:03:10.326699
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-desktop"
+name = "burnwarden-desktop"
 description = "What the app needs from the operating system: replacing the running program, starting a detached copy, the Windows installed-app record, start at logon and window stacking"
 version.workspace = true
 edition.workspace = true
@@ -48,7 +48,7 @@ allow_attributes_without_reason = "deny"
 
 # A tiny program that replaces itself, so a test can watch a real child process do it.
 [[bin]]
-name = "claudemeter-replace-probe"
+name = "burnwarden-replace-probe"
 path = "src/bin/replace_probe.rs"
 test = false
 doc = false

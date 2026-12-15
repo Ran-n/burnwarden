@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 11:48:38.034362
-+ Revised: 	2026/12/10 12:19:37.792938
++ Revised: 	2026/12/15 20:03:11.969647
 */
 
 //! Settings saves reach the disk in the order they were made, whatever order their threads run in.
@@ -38,7 +38,7 @@ impl NumberedSave {
         // A save that panicked leaves at worst an older number: the next save still goes through.
         let mut written = self.written.lock().unwrap_or_else(PoisonError::into_inner);
         if *written > self.number {
-            tracing::debug!(target: "claudemeter::session", "an older settings save was dropped: a newer one is saved");
+            tracing::debug!(target: "burnwarden::session", "an older settings save was dropped: a newer one is saved");
             return Ok(());
         }
         store.save(settings)?;

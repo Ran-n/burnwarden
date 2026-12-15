@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.201825
-+ Revised: 	2026/12/10 10:04:26.904078
++ Revised: 	2026/12/15 20:03:10.614217
 */
 
 //! Putting a new program file in place of an existing one. The new file is copied whole beside the
@@ -161,7 +161,7 @@ pub(crate) fn discard(path: &Path, ops: &dyn SwapOps) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", file = %file_name(path), %error,
+            tracing::warn!(target: "burnwarden::update", file = %file_name(path), %error,
                 "a temporary program file couldn't be deleted; it is removed at the next start");
         }
     }

@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:27.492259
-#+ Revised: 	2026/12/09 17:54:24.137687
+#+ Revised: 	2026/12/15 20:03:10.827328
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-sign-in"
+name = "burnwarden-sign-in"
 description = "Reads Claude Code's sign-in from its credentials file, read-only, never logging the token"
 version.workspace = true
 edition.workspace = true

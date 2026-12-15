@@ -1,12 +1,12 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:24.596646
-#+ Revised: 	2026/12/09 17:10:24.596646
+#+ Revised: 	2026/12/15 20:03:09.286161
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-settings"
-description = "Everything the user can choose in claudemeter and the port that persists it"
+name = "burnwarden-settings"
+description = "Everything the user can choose in burnwarden and the port that persists it"
 version.workspace = true
 edition.workspace = true
 

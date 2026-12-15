@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.198402
-+ Revised: 	2026/12/09 17:10:27.198402
++ Revised: 	2026/12/15 20:03:10.695009
 */
 
 use std::process::Command;
@@ -11,7 +11,7 @@ use std::process::Command;
 fn a_child_process_replaces_its_own_program() {
     let folder = tempfile::tempdir().unwrap();
     let probe = folder.path().join(if cfg!(windows) { "probe.exe" } else { "probe" });
-    std::fs::copy(env!("CARGO_BIN_EXE_claudemeter-replace-probe"), &probe).unwrap();
+    std::fs::copy(env!("CARGO_BIN_EXE_burnwarden-replace-probe"), &probe).unwrap();
     let new_program = folder.path().join("new-program");
     std::fs::write(&new_program, b"the new version").unwrap();
 

@@ -1,16 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/15 18:30:16.234659
++ Revised: 	2026/12/15 20:03:11.641207
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
 //!
 //! ```sh
-//! cargo build -p claudemeter && cargo test -p claudemeter-ui-tests --test rendered [-- <name filter>]
+//! cargo build -p Burnwarden && cargo test -p burnwarden-ui-tests --test rendered [-- <name filter>]
 //! ```
 //!
-//! `CLAUDEMETER_SHOW_TEST_WINDOW=1` shows the window while it runs. `CLAUDEMETER_UPDATE_BASELINES=1`
+//! `BURNWARDEN_SHOW_TEST_WINDOW=1` shows the window while it runs. `BURNWARDEN_UPDATE_BASELINES=1`
 //! rewrites the baselines; open every rewritten image and check it before committing it.
 
 mod about;

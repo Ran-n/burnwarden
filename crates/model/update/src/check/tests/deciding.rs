@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.189001
-+ Revised: 	2026/12/10 08:01:53.672919
++ Revised: 	2026/12/15 20:03:09.451912
 */
 
 use proptest::prelude::*;
@@ -15,9 +15,9 @@ fn decide_one(current: &str, answer: Result<Release, ReleaseError>) -> Status {
 #[test]
 fn newer_is_available_with_its_three_files() {
     let Status::Available(offer) = decide_one("1.0.0", Ok(release("1.1.0", "gh", &[]))) else { panic!() };
-    assert_eq!(offer.binary.name, "claudemeter-1.1.0-windows-x86_64-portable.exe");
-    assert_eq!(offer.checksum.name, "claudemeter-1.1.0-windows-x86_64-portable.exe.b3");
-    assert_eq!(offer.signature.name, "claudemeter-1.1.0-windows-x86_64-portable.exe.minisig");
+    assert_eq!(offer.binary.name, "burnwarden-1.1.0-windows-x86_64-portable.exe");
+    assert_eq!(offer.checksum.name, "burnwarden-1.1.0-windows-x86_64-portable.exe.b3");
+    assert_eq!(offer.signature.name, "burnwarden-1.1.0-windows-x86_64-portable.exe.minisig");
 }
 
 #[test]

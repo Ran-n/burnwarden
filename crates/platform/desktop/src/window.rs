@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.159082
-+ Revised: 	2026/12/15 12:24:56.103960
++ Revised: 	2026/12/15 20:03:10.668069
 */
 
 /// Shows a window that was created hidden, cloaked: it renders (so it can be captured and receive
@@ -12,7 +12,7 @@
 /// fails and says so.
 pub fn show_hidden(hwnd: isize) {
     if let Err(error) = try_show_hidden(hwnd) {
-        tracing::warn!(target: "claudemeter::desktop", %error, "the test window could not be cloaked");
+        tracing::warn!(target: "burnwarden::desktop", %error, "the test window could not be cloaked");
     }
 }
 

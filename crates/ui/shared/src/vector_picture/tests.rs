@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:58.016805
-+ Revised: 	2026/12/09 17:10:58.016805
++ Revised: 	2026/12/15 20:03:12.214047
 */
 
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use gpui_kit::{RenderImage, SvgRenderer, px};
 use super::{device_side, rasterize};
 
 const LOGO: &[u8] = include_bytes!("../../../../../assets/branding/breren-logo-light.svg");
-const APP_ICON: &[u8] = include_bytes!("../../../../../assets/icon/claudemeter.svg");
+const APP_ICON: &[u8] = include_bytes!("../../../../../assets/icon/burnwarden.svg");
 
 fn renderer() -> SvgRenderer {
     SvgRenderer::new(Arc::new(()))

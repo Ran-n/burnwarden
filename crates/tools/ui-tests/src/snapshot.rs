@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:53.877781
-+ Revised: 	2026/12/09 17:10:53.877781
++ Revised: 	2026/12/15 20:03:11.530668
 */
 
 //! Whole screens compared with reviewed baselines in `baselines/`. A failure writes
 //! `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve a
-//! change, rerun with `CLAUDEMETER_UPDATE_BASELINES=1`, then open every rewritten baseline and
+//! change, rerun with `BURNWARDEN_UPDATE_BASELINES=1`, then open every rewritten baseline and
 //! check it before committing it.
 
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ pub fn keep_failed(name: &str, image: &Image) -> Result<(), String> {
 }
 
 pub fn updating() -> bool {
-    std::env::var_os("CLAUDEMETER_UPDATE_BASELINES").is_some_and(|value| value == "1")
+    std::env::var_os("BURNWARDEN_UPDATE_BASELINES").is_some_and(|value| value == "1")
 }
 
 /// Compares `image` with `baselines/<name>.png`, or writes it when updating.

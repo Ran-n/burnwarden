@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/15 09:38:16.470522
++ Revised: 	2026/12/15 20:03:10.237696
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -23,7 +23,7 @@ mod credits;
 
 use credits::{credits, money};
 
-const LOG: &str = "claudemeter::usage";
+const LOG: &str = "burnwarden::usage";
 
 /// Usage JSON into a report. An error is JSON that isn't an object, or one with no field for the
 /// limits at all (a changed answer must not look like an account without limits). A limit field

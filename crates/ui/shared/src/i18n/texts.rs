@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/15 18:38:58.941281
++ Revised: 	2026/12/15 20:03:12.134284
 */
 
 //! Every text with its English and Spanish wording, one entry each.
 
 texts! {
-    AppName => "claudemeter", "claudemeter";
+    AppName => "Burnwarden", "Burnwarden";
     AppDescription => "Shows how much of your Claude plan you've used: the session, the week, each model, and your extra-usage credits.",
         "Muestra cuánto has usado de tu plan de Claude: la sesión, la semana, cada modelo y tus créditos de uso adicional.";
 
@@ -29,20 +29,20 @@ texts! {
     SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.";
     SettingsDamaged => "The settings file was damaged, so the defaults are in use.",
         "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
-    StartFailed => "claudemeter couldn't start. Its log has the details: %APPDATA%\\Breren\\claudemeter\\data\\logs",
-        "claudemeter no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
-    WindowFailed => "claudemeter couldn't open its window; it stays in the tray. Its log has the details: %APPDATA%\\Breren\\claudemeter\\data\\logs",
-        "claudemeter no ha podido abrir su ventana; sigue en la bandeja. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
-    NoHomeFolder => "claudemeter couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
-        "claudemeter no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
-    RelaunchFailed => "claudemeter was updated, but the new version couldn't be started. Start claudemeter again.",
-        "claudemeter se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir claudemeter.";
-    NotAnswering => "claudemeter is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
-        "claudemeter ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
-    LogsUnavailable => "claudemeter couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
-        "claudemeter no ha podido abrir su archivo de registro, así que esta vez no guarda registro. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.";
-    SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until claudemeter restarts.",
-        "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que claudemeter se reinicie.";
+    StartFailed => "Burnwarden couldn't start. Its log has the details: %APPDATA%\\Breren\\Burnwarden\\data\\logs",
+        "Burnwarden no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\Burnwarden\\data\\logs";
+    WindowFailed => "Burnwarden couldn't open its window; it stays in the tray. Its log has the details: %APPDATA%\\Breren\\Burnwarden\\data\\logs",
+        "Burnwarden no ha podido abrir su ventana; sigue en la bandeja. Su registro tiene los detalles: %APPDATA%\\Breren\\Burnwarden\\data\\logs";
+    NoHomeFolder => "Burnwarden couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
+        "Burnwarden no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
+    RelaunchFailed => "Burnwarden was updated, but the new version couldn't be started. Start Burnwarden again.",
+        "Burnwarden se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir Burnwarden.";
+    NotAnswering => "Burnwarden is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
+        "Burnwarden ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
+    LogsUnavailable => "Burnwarden couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
+        "Burnwarden no ha podido abrir su archivo de registro, así que esta vez no guarda registro. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.";
+    SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until Burnwarden restarts.",
+        "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que Burnwarden se reinicie.";
 
     // Tray
     TrayOpen => "Open {}", "Abrir {}";
@@ -92,16 +92,16 @@ texts! {
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
     ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
-    ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; claudemeter picks it up by itself.",
-        "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; claudemeter la recoge solo.";
-    ProblemSignInRefused => "Claude Code's sign-in isn't allowed to read usage. Sign in again in Claude Code with /login; claudemeter picks it up by itself.",
-        "La sesión de Claude Code no tiene permiso para leer el uso. Vuelve a iniciar sesión en Claude Code con /login; claudemeter la recoge solo.";
-    ProblemSignInUnreadable => "claudemeter couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
-        "claudemeter no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
-    ProblemRateLimited => "The usage service asked to slow down. claudemeter will try again later.",
-        "El servicio de uso pidió ir más despacio. claudemeter lo volverá a intentar más tarde.";
-    ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; claudemeter keeps trying.",
-        "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; claudemeter sigue intentándolo.";
+    ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; Burnwarden picks it up by itself.",
+        "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; Burnwarden la recoge solo.";
+    ProblemSignInRefused => "Claude Code's sign-in isn't allowed to read usage. Sign in again in Claude Code with /login; Burnwarden picks it up by itself.",
+        "La sesión de Claude Code no tiene permiso para leer el uso. Vuelve a iniciar sesión en Claude Code con /login; Burnwarden la recoge solo.";
+    ProblemSignInUnreadable => "Burnwarden couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
+        "Burnwarden no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
+    ProblemRateLimited => "The usage service asked to slow down. Burnwarden will try again later.",
+        "El servicio de uso pidió ir más despacio. Burnwarden lo volverá a intentar más tarde.";
+    ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; Burnwarden keeps trying.",
+        "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; Burnwarden sigue intentándolo.";
     ProblemUnreadable => "The usage service answered in a way this version doesn't understand. Check for an update in Settings.",
         "El servicio de uso respondió de una forma que esta versión no entiende. Busca una actualización en Ajustes.";
     ShowingOlder => "Showing the figures from {}.", "Se muestran los datos de las {}.";
@@ -111,8 +111,8 @@ texts! {
     RefreshEvery => "Refresh every (minutes)", "Actualizar cada (minutos)";
     AlwaysOnTop => "Keep the window above other windows", "Mantener la ventana por encima de las demás";
     ShowBreakdown => "Show where the week's usage went", "Mostrar en qué se usó la semana";
-    UnofficialNote => "claudemeter asks the same usage service as Claude Code's /usage, with Claude Code's own sign-in, read-only. Anthropic doesn't document that service, so it may change.",
-        "claudemeter consulta el mismo servicio de uso que /usage de Claude Code, con la propia sesión de Claude Code y solo para leer. Anthropic no documenta ese servicio, así que puede cambiar.";
+    UnofficialNote => "Burnwarden asks the same usage service as Claude Code's /usage, with Claude Code's own sign-in, read-only. Anthropic doesn't document that service, so it may change.",
+        "Burnwarden consulta el mismo servicio de uso que /usage de Claude Code, con la propia sesión de Claude Code y solo para leer. Anthropic no documenta ese servicio, así que puede cambiar.";
     SectionAppearance => "Appearance", "Apariencia";
     ThemeSystem => "System", "Sistema";
     ThemeLight => "Light", "Claro";
@@ -153,32 +153,32 @@ texts! {
     UpdateCheckNow => "Check now", "Buscar ahora";
     UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
     UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
-    UpdateUpToDate => "claudemeter is up to date (checked {}).", "claudemeter está al día (comprobado {}).";
-    UpdateAvailableLine => "claudemeter {} is available (checked {}).", "claudemeter {} está disponible (comprobado {}).";
-    UpdateSkippedLine => "claudemeter {} is available; you chose to skip it (checked {}).",
-        "claudemeter {} está disponible; elegiste saltártela (comprobado {}).";
+    UpdateUpToDate => "Burnwarden is up to date (checked {}).", "Burnwarden está al día (comprobado {}).";
+    UpdateAvailableLine => "Burnwarden {} is available (checked {}).", "Burnwarden {} está disponible (comprobado {}).";
+    UpdateSkippedLine => "Burnwarden {} is available; you chose to skip it (checked {}).",
+        "Burnwarden {} está disponible; elegiste saltártela (comprobado {}).";
     CheckedAt => "at {}", "a las {}";
     CheckedNever => "never", "nunca";
-    UpdateNoBuild => "claudemeter {} is out, but has no build for this system yet.",
-        "Ha salido claudemeter {}, pero aún no hay versión para este sistema.";
+    UpdateNoBuild => "Burnwarden {} is out, but has no build for this system yet.",
+        "Ha salido Burnwarden {}, pero aún no hay versión para este sistema.";
     UpdateCheckFailed => "Couldn't check for updates: {}", "No se ha podido buscar actualizaciones: {}";
-    UpdateBanner => "claudemeter {} is available.", "claudemeter {} está disponible.";
+    UpdateBanner => "Burnwarden {} is available.", "Burnwarden {} está disponible.";
     UpdateAndRestart => "Update and restart", "Actualizar y reiniciar";
     UpdateSkip => "Skip this version", "Saltar esta versión";
     UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la versión {}";
     UpdateCancel => "Cancel", "Cancelar";
-    UpdateDownloadingPercent => "Downloading claudemeter {}… {}%", "Descargando claudemeter {}… {} %";
-    UpdateDownloadingSize => "Downloading claudemeter {}… {} MiB", "Descargando claudemeter {}… {} MiB";
-    UpdateInstalledRestarting => "claudemeter {} is installed. Restarting…", "claudemeter {} está instalada. Reiniciando…";
-    UpdateInstalling => "Installing claudemeter {}…", "Instalando claudemeter {}…";
-    UpdateChecksumRefused => "The download of claudemeter {} didn't match its checksum, so it wasn't installed.",
-        "La descarga de claudemeter {} no coincidía con su suma de comprobación, así que no se ha instalado.";
-    UpdateSignatureRefused => "The download of claudemeter {} isn't signed with claudemeter's release key, so it wasn't installed.",
-        "La descarga de claudemeter {} no está firmada con la clave de publicación de claudemeter, así que no se ha instalado.";
-    UpdateDownloadFailed => "claudemeter {} couldn't be downloaded: {}. Try again, or download it from {}",
-        "No se ha podido descargar claudemeter {}: {}. Vuelve a intentarlo o descárgala desde {}";
-    UpdateReplaceFailed => "claudemeter couldn't replace itself at {}: {}. Download it from the release page instead: {}",
-        "claudemeter no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
+    UpdateDownloadingPercent => "Downloading Burnwarden {}… {}%", "Descargando Burnwarden {}… {} %";
+    UpdateDownloadingSize => "Downloading Burnwarden {}… {} MiB", "Descargando Burnwarden {}… {} MiB";
+    UpdateInstalledRestarting => "Burnwarden {} is installed. Restarting…", "Burnwarden {} está instalada. Reiniciando…";
+    UpdateInstalling => "Installing Burnwarden {}…", "Instalando Burnwarden {}…";
+    UpdateChecksumRefused => "The download of Burnwarden {} didn't match its checksum, so it wasn't installed.",
+        "La descarga de Burnwarden {} no coincidía con su suma de comprobación, así que no se ha instalado.";
+    UpdateSignatureRefused => "The download of Burnwarden {} isn't signed with Burnwarden's release key, so it wasn't installed.",
+        "La descarga de Burnwarden {} no está firmada con la clave de publicación de Burnwarden, así que no se ha instalado.";
+    UpdateDownloadFailed => "Burnwarden {} couldn't be downloaded: {}. Try again, or download it from {}",
+        "No se ha podido descargar Burnwarden {}: {}. Vuelve a intentarlo o descárgala desde {}";
+    UpdateReplaceFailed => "Burnwarden couldn't replace itself at {}: {}. Download it from the release page instead: {}",
+        "Burnwarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
     ReasonTimeout => "the request timed out", "la petición tardó demasiado";
     ReasonHostNotFound => "the server couldn't be found", "no se ha encontrado el servidor";
     ReasonConnectionFailed => "the connection failed", "la conexión ha fallado";

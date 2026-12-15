@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.821863
-+ Revised: 	2026/12/15 09:38:16.187912
++ Revised: 	2026/12/15 20:03:09.683838
 */
 
-//! The administrator's half of an update: `claudemeter --replace-installed <download>`. It runs
+//! The administrator's half of an update: `burnwarden --replace-installed <download>`. It runs
 //! before any window, log file or single-instance lock, logs to the terminal only, and reports by
 //! exit code (the app that started it reads the note the helper leaves beside the download).
 //!
@@ -93,7 +93,7 @@ pub fn run_helper(download: &Path, scene: &Scene, trust: &Trust, ports: &HelperP
     let download = match vet::vet_download(download, scene.folder) {
         Ok(download) => download,
         Err(error) => {
-            tracing::warn!(target: "claudemeter::update", %error, "the download was refused before any check");
+            tracing::warn!(target: "burnwarden::update", %error, "the download was refused before any check");
             return HelperExit::Failed;
         }
     };
@@ -114,7 +114,7 @@ pub fn run_helper(download: &Path, scene: &Scene, trust: &Trust, ports: &HelperP
 /// left for the log.
 fn note(download: &Path, reason: HelperReason, detail: &str) {
     if let Err(error) = write_note(download, reason, detail) {
-        tracing::warn!(target: "claudemeter::update", %error, "the administrator's note couldn't be written");
+        tracing::warn!(target: "burnwarden::update", %error, "the administrator's note couldn't be written");
     }
 }
 
@@ -128,7 +128,7 @@ fn replace(download: &Path, scene: &Scene, trust: &Trust, ports: &HelperPorts) -
     let aside = swap_in(scene.program, download, ports.ops, &verify).map_err(swap_refusal)?;
     // The old program is in use (this helper runs from it); the system removes it at the next restart.
     if let Err(error) = ports.ops.delete_at_restart(&aside) {
-        tracing::warn!(target: "claudemeter::update", %error, "the old program stays until the next update");
+        tracing::warn!(target: "burnwarden::update", %error, "the old program stays until the next update");
     }
     let version = statement.version;
     let program_folder = scene.program.parent().unwrap_or_else(|| Path::new(""));

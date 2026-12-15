@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.279300
-+ Revised: 	2026/12/10 08:01:53.434004
++ Revised: 	2026/12/15 20:03:09.394564
 */
 
 //! Asking every source at once and deciding what, if anything, to offer.
@@ -69,19 +69,19 @@ fn gather(sources: &[Arc<dyn ReleaseSource>], deadline: Duration) -> Vec<Result<
     let mut answers: Vec<Option<Result<Release, ReleaseError>>> = sources.iter().map(|_| None).collect();
     for (index, source) in sources.iter().enumerate() {
         let (sender, source) = (sender.clone(), source.clone());
-        let spawned = std::thread::Builder::new().name("claudemeter-update-source".to_owned()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("burnwarden-update-source".to_owned()).spawn(move || {
             // A panic inside the source is caught here, so it answers `Crashed` instead of timing out.
             let answer = catch_unwind(AssertUnwindSafe(|| source.latest())).unwrap_or_else(|_| {
-                tracing::error!(target: "claudemeter::update", "a source's check panicked");
+                tracing::error!(target: "burnwarden::update", "a source's check panicked");
                 Err(ReleaseError::Crashed)
             });
             // The receiver is gone only after the deadline; the late answer is then unwanted.
             if sender.send((index, answer)).is_err() {
-                tracing::debug!(target: "claudemeter::update", "a source answered after the check stopped waiting");
+                tracing::debug!(target: "burnwarden::update", "a source answered after the check stopped waiting");
             }
         });
         if let Err(error) = spawned {
-            tracing::warn!(target: "claudemeter::update", %error, "could not start a source's thread");
+            tracing::warn!(target: "burnwarden::update", %error, "could not start a source's thread");
             answers[index] = Some(Err(ReleaseError::Crashed));
         }
     }

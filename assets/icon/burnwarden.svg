@@ -1,0 +1,26 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:23.503477
++ Revised: 	2026/12/15 20:03:08.467810
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Burnwarden: a flame keeping watch, inside a lookout's lens. The eye's pale white (#fff1c2),
+       centred at (128, 160) and used nowhere else, is the rendered tests' marker. -->
+  <defs>
+    <radialGradient id="lens" cx="0.5" cy="0.38" r="0.62">
+      <stop offset="0" stop-color="#3a2552"/>
+      <stop offset="1" stop-color="#150d20"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb31f"/>
+      <stop offset="1" stop-color="#ee3d17"/>
+    </linearGradient>
+  </defs>
+  <circle cx="128" cy="128" r="112" fill="url(#lens)" stroke="#ff7a1f" stroke-width="12"/>
+  <path d="M 128 36 C 144 78 186 98 186 150 C 186 184 160 210 128 210 C 96 210 70 184 70 150
+           C 70 122 86 104 99 86 C 101 106 108 118 118 124 C 112 96 114 66 128 36 Z" fill="url(#flame)"/>
+  <path d="M 92 160 C 104 140 116 132 128 132 C 140 132 152 140 164 160 C 152 180 140 188 128 188 C 116 188 104 180 92 160 Z" fill="#fff1c2"/>
+  <circle cx="128" cy="160" r="15" fill="#2a1638"/>
+  <circle cx="133" cy="155" r="4.5" fill="#ffffff"/>
+</svg>

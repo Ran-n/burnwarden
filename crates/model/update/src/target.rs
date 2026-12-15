@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.110701
-+ Revised: 	2026/12/09 17:10:26.110701
++ Revised: 	2026/12/15 20:03:10.145222
 */
 
 //! Which build this is, and the one definition of every release file's name.
@@ -11,9 +11,15 @@ use semver::Version;
 use crate::debug;
 
 /// The program's file name stem and the prefix of every release file.
-pub const APP: &str = "claudemeter";
+pub const APP: &str = "burnwarden";
 /// The name shown to people.
-pub const APP_DISPLAY: &str = "claudemeter";
+pub const APP_DISPLAY: &str = "Burnwarden";
+/// The name every release up to 0.3.1 went by (the app was claudemeter). Copies of those know
+/// only it: they ask `Ran-n/claudemeter` (the forges redirect it) for files named after it.
+pub const LEGACY_APP: &str = "claudemeter";
+/// The last day releases carry the bridge copies (`bridge_asset_name`): six months after the
+/// rename, so a copy left unopened that long still finds its way. Ask the user before dropping it.
+pub const BRIDGE_UNTIL: &str = "2027-06-15";
 
 /// A platform releases are built for: `<os>-<arch>`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -22,7 +28,7 @@ pub enum Target {
 }
 
 impl Target {
-    /// Every supported target; the release workflow builds each. claudemeter supports Windows
+    /// Every supported target; the release workflow builds each. Burnwarden supports Windows
     /// only: it reads Claude Code's sign-in where Windows keeps it (see `docs/design-decisions.md`).
     pub const ALL: [Target; 1] = [Target::WindowsX86_64];
 
@@ -68,9 +74,20 @@ impl Form {
     }
 }
 
-/// `claudemeter-<version>-<target>-portable[.exe]` or `claudemeter-<version>-<target>-setup.<ext>`.
+/// `burnwarden-<version>-<target>-portable[.exe]` or `burnwarden-<version>-<target>-setup.<ext>`.
 pub fn asset_name(version: &Version, target: Target, form: Form) -> String {
-    let stem = format!("{APP}-{version}-{}", target.key());
+    named(APP, version, target, form)
+}
+
+/// The same file under the old name, for the copies of claudemeter (0.3.1 and older), which ask
+/// only for it: until [`BRIDGE_UNTIL`] every release also carries a byte-identical copy of each
+/// program under this name, with its own `.b3` and `.minisig` (signed for this name).
+pub fn bridge_asset_name(version: &Version, target: Target, form: Form) -> String {
+    named(LEGACY_APP, version, target, form)
+}
+
+fn named(app: &str, version: &Version, target: Target, form: Form) -> String {
+    let stem = format!("{app}-{version}-{}", target.key());
     match form {
         Form::Portable => format!("{stem}-portable{}", target.portable_suffix()),
         Form::Setup => format!("{stem}-setup.{}", target.setup_extension()),
@@ -96,7 +113,7 @@ pub enum Build {
 /// the test override).
 pub fn build() -> Build {
     let overridden = debug::value(debug::TARGET_VAR);
-    build_from(overridden.as_deref().or(option_env!("CLAUDEMETER_RELEASE_TARGET")))
+    build_from(overridden.as_deref().or(option_env!("BURNWARDEN_RELEASE_TARGET")))
 }
 
 /// The build a target value describes; an unknown value is logged and means a build from source.
@@ -104,7 +121,7 @@ pub fn build_from(value: Option<&str>) -> Build {
     match value.map(str::trim).filter(|value| !value.is_empty()) {
         None => Build::Source,
         Some(key) => Target::from_key(key).map(Build::Release).unwrap_or_else(|| {
-            tracing::warn!(target: "claudemeter::update", key, "unknown release target; treating this as a build from source");
+            tracing::warn!(target: "burnwarden::update", key, "unknown release target; treating this as a build from source");
             Build::Source
         }),
     }
@@ -123,10 +140,18 @@ mod tests {
         let version = Version::parse("1.2.3-beta.1").unwrap();
         assert_eq!(
             asset_name(&version, Target::WindowsX86_64, Form::Portable),
-            "claudemeter-1.2.3-beta.1-windows-x86_64-portable.exe"
+            "burnwarden-1.2.3-beta.1-windows-x86_64-portable.exe"
         );
         assert_eq!(
             asset_name(&version, Target::WindowsX86_64, Form::Setup),
+            "burnwarden-1.2.3-beta.1-windows-x86_64-setup.exe"
+        );
+        assert_eq!(
+            bridge_asset_name(&version, Target::WindowsX86_64, Form::Portable),
+            "claudemeter-1.2.3-beta.1-windows-x86_64-portable.exe"
+        );
+        assert_eq!(
+            bridge_asset_name(&version, Target::WindowsX86_64, Form::Setup),
             "claudemeter-1.2.3-beta.1-windows-x86_64-setup.exe"
         );
         assert_eq!(checksum_name("a"), "a.b3");

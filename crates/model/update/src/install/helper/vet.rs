@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.552735
-+ Revised: 	2026/12/15 09:54:58.893062
++ Revised: 	2026/12/15 20:03:09.822461
 */
 
 //! Which files the administrator's copy will read: an ordinary file named with the download prefix,
@@ -95,23 +95,23 @@ mod tests {
 
     #[test]
     fn a_download_directly_inside_the_folder_is_accepted() {
-        let (folder, path) = folder_with("claudemeter-update-1");
+        let (folder, path) = folder_with("burnwarden-update-1");
         assert_eq!(vet_download(&path, folder.path()).unwrap(), std::fs::canonicalize(&path).unwrap());
     }
 
     #[test]
     fn a_file_outside_the_folder_is_refused() {
         // Kept alive: dropped, the file would be gone and refused for that instead.
-        let (_kept, outside) = folder_with("claudemeter-update-2");
+        let (_kept, outside) = folder_with("burnwarden-update-2");
         let folder = tempfile::tempdir().unwrap();
         assert_refused(vet_download(&outside, folder.path()), "isn't directly inside");
     }
 
     #[test]
     fn a_file_in_a_subfolder_is_refused() {
-        let (folder, _) = folder_with("claudemeter-update-3");
+        let (folder, _) = folder_with("burnwarden-update-3");
         std::fs::create_dir(folder.path().join("sub")).unwrap();
-        let nested = folder.path().join("sub").join("claudemeter-update-4");
+        let nested = folder.path().join("sub").join("burnwarden-update-4");
         std::fs::write(&nested, b"x").unwrap();
         assert_refused(vet_download(&nested, folder.path()), "isn't directly inside");
     }
@@ -125,17 +125,17 @@ mod tests {
     #[test]
     fn a_folder_is_not_a_download() {
         let folder = tempfile::tempdir().unwrap();
-        std::fs::create_dir(folder.path().join("claudemeter-update-dir")).unwrap();
-        let path = folder.path().join("claudemeter-update-dir");
+        std::fs::create_dir(folder.path().join("burnwarden-update-dir")).unwrap();
+        let path = folder.path().join("burnwarden-update-dir");
         assert_refused(vet_download(&path, folder.path()), "something other than a file");
     }
 
     #[test]
     fn the_signature_is_read_only_beside_a_vetted_download() {
-        let (folder, path) = folder_with("claudemeter-update-5");
-        std::fs::write(folder.path().join("claudemeter-update-5.minisig"), b"sig").unwrap();
+        let (folder, path) = folder_with("burnwarden-update-5");
+        std::fs::write(folder.path().join("burnwarden-update-5.minisig"), b"sig").unwrap();
         assert_eq!(read_signature(&path, folder.path()).unwrap(), "sig");
-        std::fs::write(folder.path().join("claudemeter-update-5.minisig"), vec![b'a'; 2048]).unwrap();
+        std::fs::write(folder.path().join("burnwarden-update-5.minisig"), vec![b'a'; 2048]).unwrap();
         assert_refused(read_signature(&path, folder.path()), "too large");
     }
 
@@ -145,11 +145,11 @@ mod tests {
     #[test]
     fn a_download_reached_through_a_linked_folder_is_refused() {
         let real = tempfile::tempdir().unwrap();
-        std::fs::write(real.path().join("claudemeter-update-7"), b"x").unwrap();
+        std::fs::write(real.path().join("burnwarden-update-7"), b"x").unwrap();
         let base = tempfile::tempdir().unwrap();
         let link = base.path().join("updates");
         std::os::unix::fs::symlink(real.path(), &link).unwrap();
-        assert_refused(vet_download(&link.join("claudemeter-update-7"), &link), "is a link");
+        assert_refused(vet_download(&link.join("burnwarden-update-7"), &link), "is a link");
     }
 
     /// The Windows form: a directory junction, which any user can make.
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn a_download_reached_through_a_junction_is_refused() {
         let real = tempfile::tempdir().unwrap();
-        std::fs::write(real.path().join("claudemeter-update-8"), b"x").unwrap();
+        std::fs::write(real.path().join("burnwarden-update-8"), b"x").unwrap();
         let base = tempfile::tempdir().unwrap();
         let link = base.path().join("updates");
         let made = std::process::Command::new("cmd")
@@ -167,12 +167,12 @@ mod tests {
             .output()
             .unwrap();
         assert!(made.status.success(), "the junction couldn't be made");
-        assert_refused(vet_download(&link.join("claudemeter-update-8"), &link), "is a link");
+        assert_refused(vet_download(&link.join("burnwarden-update-8"), &link), "is a link");
     }
 
     #[test]
     fn a_missing_signature_is_an_error() {
-        let (folder, path) = folder_with("claudemeter-update-6");
+        let (folder, path) = folder_with("burnwarden-update-6");
         assert_eq!(read_signature(&path, folder.path()).unwrap_err().kind(), io::ErrorKind::NotFound);
     }
 

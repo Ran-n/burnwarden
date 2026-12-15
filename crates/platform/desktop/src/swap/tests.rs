@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.279377
-+ Revised: 	2026/12/10 10:04:27.670331
++ Revised: 	2026/12/15 20:03:10.640330
 */
 
 use super::*;
@@ -54,7 +54,7 @@ fn accept(_: &Path) -> io::Result<()> {
 
 fn folder_with_program(old: &[u8]) -> (tempfile::TempDir, PathBuf, PathBuf) {
     let folder = tempfile::tempdir().unwrap();
-    let program = folder.path().join("claudemeter.exe");
+    let program = folder.path().join("burnwarden.exe");
     let new_file = folder.path().join("download");
     std::fs::write(&program, old).unwrap();
     std::fs::write(&new_file, b"the new version").unwrap();
@@ -67,7 +67,7 @@ fn a_swap_puts_the_new_file_in_place_and_keeps_the_old_one_aside() {
     let aside = swap_in(&program, &new_file, &StdOps, &accept).unwrap();
     assert_eq!(std::fs::read(&program).unwrap(), b"the new version");
     assert_eq!(std::fs::read(&aside).unwrap(), b"the old version");
-    assert_eq!(aside, folder.path().join("claudemeter.exe.old"));
+    assert_eq!(aside, folder.path().join("burnwarden.exe.old"));
     assert!(!sibling(&program, STAGED).exists());
 }
 
@@ -79,7 +79,7 @@ fn a_failed_final_move_puts_the_old_program_back() {
     assert!(error.to_string().contains("the old program is back"), "{error}");
     assert_eq!(std::fs::read(&program).unwrap(), b"the old version");
     assert!(!sibling(&program, STAGED).exists());
-    assert!(!folder.path().join("claudemeter.exe.old").exists());
+    assert!(!folder.path().join("burnwarden.exe.old").exists());
 }
 
 #[test]
@@ -89,9 +89,9 @@ fn a_failed_restore_says_where_the_old_program_is() {
     let error = swap_in(&program, &new_file, &ops, &accept).unwrap_err();
     let text = error.to_string();
     assert!(text.contains("couldn't be put back"), "{text}");
-    assert!(text.contains("rename claudemeter.exe.old back to its name"), "{text}");
+    assert!(text.contains("rename burnwarden.exe.old back to its name"), "{text}");
     assert!(!program.exists(), "the program's name is empty until it is renamed back");
-    assert_eq!(std::fs::read(folder.path().join("claudemeter.exe.old")).unwrap(), b"the old version");
+    assert_eq!(std::fs::read(folder.path().join("burnwarden.exe.old")).unwrap(), b"the old version");
     assert!(!sibling(&program, STAGED).exists());
 }
 
@@ -112,20 +112,20 @@ fn a_refused_check_replaces_nothing_and_removes_the_copy() {
     assert!(swap_in(&program, &new_file, &StdOps, &refuse).is_err());
     assert_eq!(std::fs::read(&program).unwrap(), b"the old version");
     assert!(!sibling(&program, STAGED).exists());
-    assert!(!folder.path().join("claudemeter.exe.old").exists());
+    assert!(!folder.path().join("burnwarden.exe.old").exists());
 }
 
 #[test]
 fn an_earlier_old_copy_is_replaced() {
     let (folder, program, new_file) = folder_with_program(b"the old version");
-    std::fs::write(folder.path().join("claudemeter.exe.old"), b"older").unwrap();
+    std::fs::write(folder.path().join("burnwarden.exe.old"), b"older").unwrap();
     swap_in(&program, &new_file, &StdOps, &accept).unwrap();
-    assert_eq!(std::fs::read(folder.path().join("claudemeter.exe.old")).unwrap(), b"the old version");
+    assert_eq!(std::fs::read(folder.path().join("burnwarden.exe.old")).unwrap(), b"the old version");
 }
 
 #[test]
 fn sibling_keeps_the_folder_and_adds_the_suffix() {
-    assert_eq!(sibling(Path::new("a/claudemeter.exe"), ".new"), Path::new("a/claudemeter.exe.new"));
+    assert_eq!(sibling(Path::new("a/burnwarden.exe"), ".new"), Path::new("a/burnwarden.exe.new"));
 }
 
 /// A file planted at the staged name and linked to another file: the swap writes a file of its own,

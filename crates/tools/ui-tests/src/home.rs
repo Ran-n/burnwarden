@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.559142
-+ Revised: 	2026/12/09 17:10:28.559142
++ Revised: 	2026/12/15 20:03:11.432936
 */
 
 //! A scratch home for one test app: its settings start light, English, on the usage page.
@@ -24,7 +24,7 @@ impl Home {
         Ok(home)
     }
 
-    /// The folder the app is told to use (`CLAUDEMETER_HOME`).
+    /// The folder the app is told to use (`BURNWARDEN_HOME`).
     pub fn path(&self) -> PathBuf {
         self.scratch.path().join("home")
     }

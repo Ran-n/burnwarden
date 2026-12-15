@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 14:32:47.617808
++ Revised: 	2026/12/15 20:03:12.296516
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -16,7 +16,7 @@ use update::{DownloadError, DownloadJob, InstallError, Limits, Offer, Progress, 
 use crate::stages::{DownloadSlot, cancel_applies, may_start_download};
 use crate::{Phase, Problem, Purpose, Stage, Updater, worker};
 
-const LOG: &str = "claudemeter::update";
+const LOG: &str = "burnwarden::update";
 
 /// What the download thread reports.
 enum Event {
@@ -51,7 +51,7 @@ impl Updater {
         self.installed = installed.clone();
         let services = self.services.clone();
         let job = (*offer).clone();
-        let spawned = worker::spawn("claudemeter-update-download", move |sender| {
+        let spawned = worker::spawn("burnwarden-update-download", move |sender| {
             let report = sender.clone();
             let mut progress = move |step| worker::tell(&report, Event::Progress(step));
             let keys = services.keys.clone();

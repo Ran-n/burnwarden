@@ -1,40 +1,40 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/15 11:04:25.752363
+#+ Revised: 	2026/12/15 20:03:08.411146
 # ------------------------------------------------------------------------------
 
 [workspace]
 resolver = "3"
 members = ["crates/*/*"]
 # A bare `cargo run`/`cargo build` means the app; `--workspace` still covers every crate.
-default-members = ["crates/app/claudemeter"]
+default-members = ["crates/app/burnwarden"]
 
 [workspace.package]
 version = "0.3.1"
 edition = "2024"
 license-file = "LICENSE"
 authors = ["Ran# <ran.hash@proton.me>"]
-repository = "https://github.com/Ran-n/claudemeter"
+repository = "https://github.com/Ran-n/burnwarden"
 
 [workspace.dependencies]
-settings = { package = "claudemeter-settings", path = "crates/model/settings" }
-usage = { package = "claudemeter-usage", path = "crates/model/usage" }
-update = { package = "claudemeter-update", path = "crates/model/update" }
-network = { package = "claudemeter-network", path = "crates/platform/network" }
-sign_in = { package = "claudemeter-sign-in", path = "crates/platform/sign-in" }
-desktop = { package = "claudemeter-desktop", path = "crates/platform/desktop" }
-tray = { package = "claudemeter-tray", path = "crates/platform/tray" }
-single_instance = { package = "claudemeter-single-instance", path = "crates/platform/single-instance" }
-session = { package = "claudemeter-ui-session", path = "crates/ui/session" }
-ui = { package = "claudemeter-ui-shared", path = "crates/ui/shared" }
-meter_ui = { package = "claudemeter-ui-meter", path = "crates/ui/meter" }
-settings_ui = { package = "claudemeter-ui-settings", path = "crates/ui/settings" }
-updates_ui = { package = "claudemeter-ui-updates", path = "crates/ui/updates" }
-workspace = { package = "claudemeter-ui-workspace", path = "crates/ui/workspace" }
-sign_tool = { package = "claudemeter-sign", path = "crates/tools/sign" }
-ui_tests = { package = "claudemeter-ui-tests", path = "crates/tools/ui-tests" }
-test_forge = { package = "claudemeter-test-forge", path = "crates/tools/test-forge" }
+settings = { package = "burnwarden-settings", path = "crates/model/settings" }
+usage = { package = "burnwarden-usage", path = "crates/model/usage" }
+update = { package = "burnwarden-update", path = "crates/model/update" }
+network = { package = "burnwarden-network", path = "crates/platform/network" }
+sign_in = { package = "burnwarden-sign-in", path = "crates/platform/sign-in" }
+desktop = { package = "burnwarden-desktop", path = "crates/platform/desktop" }
+tray = { package = "burnwarden-tray", path = "crates/platform/tray" }
+single_instance = { package = "burnwarden-single-instance", path = "crates/platform/single-instance" }
+session = { package = "burnwarden-ui-session", path = "crates/ui/session" }
+ui = { package = "burnwarden-ui-shared", path = "crates/ui/shared" }
+meter_ui = { package = "burnwarden-ui-meter", path = "crates/ui/meter" }
+settings_ui = { package = "burnwarden-ui-settings", path = "crates/ui/settings" }
+updates_ui = { package = "burnwarden-ui-updates", path = "crates/ui/updates" }
+workspace = { package = "burnwarden-ui-workspace", path = "crates/ui/workspace" }
+sign_tool = { package = "burnwarden-sign", path = "crates/tools/sign" }
+ui_tests = { package = "burnwarden-ui-tests", path = "crates/tools/ui-tests" }
+test_forge = { package = "burnwarden-test-forge", path = "crates/tools/test-forge" }
 
 gpui-kit = "0.10.0"
 tray-icon = { version = "0.19", default-features = false }

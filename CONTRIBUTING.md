@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.675329
-+ Revised: 	2026/12/09 17:10:23.675329
++ Revised: 	2026/12/15 20:03:08.382637
 -->
 
 Thank you for your interest in contributing.
@@ -32,7 +32,7 @@ Open an issue and include:
 - A clear, descriptive title
 - Step-by-step reproduction instructions
 - Expected behaviour vs. actual behaviour
-- Your environment (OS, app version from **Settings › About** or `claudemeter --version`)
+- Your environment (OS, app version from **Settings › About** or `burnwarden --version`)
 - The log file, if relevant: `logs/` inside the app's data folder (check it for anything private first)
 
 ---
@@ -52,7 +52,7 @@ Open an issue and include:
 1. Fork the repository
 2. Branch from `main`
 3. Make your change, with tests of every kind it touches: a bug fix starts with a test that fails without it
-4. Check that `cargo test --workspace` and `cargo clippy --workspace --all-targets` pass with no warnings; for a change to what the window shows, also run the rendered UI tests (`cargo build -p claudemeter && cargo test -p claudemeter-ui-tests --test rendered`, Windows) and review any baseline they rewrite ([docs/development.md](docs/development.md#rendered-ui-tests))
+4. Check that `cargo test --workspace` and `cargo clippy --workspace --all-targets` pass with no warnings; for a change to what the window shows, also run the rendered UI tests (`cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test rendered`, Windows) and review any baseline they rewrite ([docs/development.md](docs/development.md#rendered-ui-tests))
 5. Commit following the style below
 6. Open a pull request against `main` and describe *why* the change is needed
 

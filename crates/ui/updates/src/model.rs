@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 10:53:34.084471
++ Revised: 	2026/12/15 20:03:12.323073
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -209,12 +209,12 @@ impl QuitPlan {
             std::thread::sleep(Duration::from_millis(20));
         }
         if !handle.is_finished() {
-            tracing::warn!(target: "claudemeter::update", "the download didn't stop within {} s of quitting", self.wait.as_secs());
+            tracing::warn!(target: "burnwarden::update", "the download didn't stop within {} s of quitting", self.wait.as_secs());
         }
         if let Some((installed, program)) = self.relaunch_if_installed.take()
             && installed.load(Ordering::SeqCst)
         {
-            tracing::info!(target: "claudemeter::update", "the update finished installing while quitting; restarting into it");
+            tracing::info!(target: "burnwarden::update", "the update finished installing while quitting; restarting into it");
             self.relaunch = Some(program);
         }
     }
@@ -247,7 +247,7 @@ mod tests {
             download: Some(thread),
             relaunch: None,
             wait: QUIT_WAIT,
-            relaunch_if_installed: Some((flag, std::path::PathBuf::from("claudemeter.exe"))),
+            relaunch_if_installed: Some((flag, std::path::PathBuf::from("burnwarden.exe"))),
         }
     }
 
@@ -255,7 +255,7 @@ mod tests {
     fn an_install_that_finishes_while_quitting_still_restarts() {
         let mut plan = plan_for(Arc::new(AtomicBool::new(true)));
         plan.wait_for_download();
-        assert_eq!(plan.relaunch, Some(std::path::PathBuf::from("claudemeter.exe")));
+        assert_eq!(plan.relaunch, Some(std::path::PathBuf::from("burnwarden.exe")));
         let mut unfinished = plan_for(Arc::new(AtomicBool::new(false)));
         unfinished.wait_for_download();
         assert_eq!(unfinished.relaunch, None);

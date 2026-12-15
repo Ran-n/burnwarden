@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/15 14:27:29.145673
++ Revised: 	2026/12/15 20:03:11.778493
 */
 
 //! A limit as an arc gauge, drawn like the app icon's: a 240° track open at the
@@ -175,7 +175,7 @@ fn dot(window: &mut Window, at: Point<Pixels>, stroke: f32, color: Hsla) {
 fn paint_built(window: &mut Window, path: PathBuilder, color: Hsla) {
     match path.build() {
         Ok(path) => window.paint_path(path, color),
-        Err(error) => tracing::error!(target: "claudemeter::meter", ?error, "gauge path not drawn"),
+        Err(error) => tracing::error!(target: "burnwarden::meter", ?error, "gauge path not drawn"),
     }
 }
 

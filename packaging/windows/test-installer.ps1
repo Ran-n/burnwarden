@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/15 13:15:28.303793
++ Revised: 	2026/12/15 20:17:41.821606
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -13,9 +13,9 @@
 #
 # Installs into a scratch folder under target\ and fails if the uninstaller leaves files, shortcuts
 # or the installed-app record behind. Your own start-at-logon entry, if any, is put back afterwards.
-# The running copy uses a scratch home. With claudemeter really installed (and running or not), it
+# The running copy uses a scratch home. With Burnwarden really installed (and running or not), it
 # builds and tests the installer test's own copy of the installer instead, from the same program
-# (target\release\claudemeter.exe): another id, name and shortcuts, so your installation is never
+# (target\release\burnwarden.exe): another id, name and shortcuts, so your installation is never
 # touched; -Previous is skipped then, since an older release's installer has the real identity.
 param(
     [string]$Installer,
@@ -27,11 +27,12 @@ $ErrorActionPreference = 'Stop'
 $version = Get-AppVersion
 $buildRoot = Join-Path $RepoRoot 'target'
 $scratch = Join-Path $buildRoot 'installer-test'
-# A real installation (its record or a shortcut of its name) means testing under the test identity.
-$realShortcuts = (Get-Shortcuts).Values | Where-Object { Test-Path $_ }
+# A real installation (its record or a shortcut of its name, or of claudemeter's, the name before
+# 0.4.0) means testing under the test identity.
+$realShortcuts = ((Get-Shortcuts).Values + (Get-Shortcuts $LegacyName).Values) | Where-Object { Test-Path $_ }
 $besideReal = (Test-Path $UninstallKey) -or [bool]$realShortcuts
 if ($besideReal) {
-    Write-Output "claudemeter is installed here: testing the installer test's own build ('$TestAppDisplayName') beside it"
+    Write-Output "Burnwarden is installed here: testing the installer test's own build ('$TestAppDisplayName') beside it"
     $testBuild = Join-Path $buildRoot 'installer-test-build'
     $Installer = (& (Join-Path $PSScriptRoot 'build-installer.ps1') -OutputDir $testBuild -TestIdentity | Select-Object -Last 1)
     $displayName = $TestAppDisplayName
@@ -41,12 +42,13 @@ if ($besideReal) {
         $Previous = $null
     }
 } else {
-    if (-not $Installer) { $Installer = Join-Path $RepoRoot "dist\claudemeter-$version-windows-x86_64-setup.exe" }
+    if (-not $Installer) { $Installer = Join-Path $RepoRoot "dist\burnwarden-$version-windows-x86_64-setup.exe" }
     $displayName = $AppDisplayName
 }
 $Installer = (Resolve-Path $Installer).Path
-$installDir = Join-Path $scratch 'claudemeter'
-$exePath = Join-Path $installDir 'claudemeter.exe'
+$installDir = Join-Path $scratch 'burnwarden'
+$exePath = Join-Path $installDir 'burnwarden.exe'
+$legacyExePath = Join-Path $installDir "$LegacyName.exe"
 $uninstaller = Join-Path $installDir 'unins000.exe'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $shortcuts = Get-Shortcuts $displayName
@@ -114,14 +116,21 @@ function Test-RunningMark([switch]$Plain) {
 # Starts the installed program on a scratch home (its own settings; a set home leaves the logon
 # entry alone), in the tray or with its window open ('window'), and waits until it marks itself
 # running (-Plain: an older release, which holds only the plain mark).
-function Start-Installed([string]$shown = 'tray', [switch]$Plain) {
-    $previous = $env:CLAUDEMETER_HOME
-    $env:CLAUDEMETER_HOME = Join-Path $scratch 'home'
+# -Program starts another program in the folder (an older release's, under its old name).
+function Start-Installed([string]$shown = 'tray', [switch]$Plain, [string]$Program = $exePath) {
+    # An older release reads its home from CLAUDEMETER_HOME, its own name for it.
+    $previous = $env:BURNWARDEN_HOME
+    $previousLegacy = $env:CLAUDEMETER_HOME
+    $env:BURNWARDEN_HOME = Join-Path $scratch 'home'
+    $env:CLAUDEMETER_HOME = $env:BURNWARDEN_HOME
     # Windows PowerShell refuses an empty -ArgumentList, so it is passed only when there is one.
-    $start = @{ FilePath = $exePath; PassThru = $true }
+    $start = @{ FilePath = $Program; PassThru = $true }
     if ($shown -ne 'window') { $start.ArgumentList = @('--minimized') }
     try { $process = Start-Process @start }
-    finally { $env:CLAUDEMETER_HOME = $previous }
+    finally {
+        $env:BURNWARDEN_HOME = $previous
+        $env:CLAUDEMETER_HOME = $previousLegacy
+    }
     $deadline = (Get-Date).AddSeconds(20)
     while (-not (Test-RunningMark -Plain:$Plain) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
     Assert-That (Test-RunningMark -Plain:$Plain) 'the installed program never marked itself running'
@@ -153,6 +162,28 @@ function Stop-Installed($process) {
     }
 }
 
+# What an install of claudemeter has beside its program: its shortcuts and its logon entry.
+function New-LegacyLeftovers {
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($path in (Get-Shortcuts $LegacyName).Values) {
+        $link = $shell.CreateShortcut($path)
+        $link.TargetPath = $legacyExePath
+        $link.Save()
+    }
+    Set-ItemProperty -Path $runKey -Name $LegacyName -Value "`"$legacyExePath`" --minimized"
+}
+
+# After an upgrade over claudemeter: its program and shortcuts gone, its logon entry now this one's.
+function Test-LegacyTakenOver {
+    Assert-That (-not (Test-Path $legacyExePath)) "the older program was left: $legacyExePath"
+    foreach ($shortcut in (Get-Shortcuts $LegacyName).Values) { Assert-That (-not (Test-Path $shortcut)) "the older release's $shortcut was left" }
+    $entries = Get-ItemProperty $runKey
+    Assert-That ($entries.'burnwarden' -eq "`"$exePath`" --minimized") "the logon entry wasn't moved over: $($entries.'burnwarden')"
+    Assert-That (-not ($entries.PSObject.Properties.Name -contains $LegacyName)) 'the older release''s logon entry was left'
+    Remove-ItemProperty -Path $runKey -Name 'burnwarden'
+    Write-Output 'claudemeter''s program, shortcuts and logon entry taken over: ok'
+}
+
 function Test-Installed {
     Assert-That (Test-Path $exePath) "$exePath is missing"
     $record = Get-ItemProperty $UninstallKey
@@ -163,7 +194,7 @@ function Test-Installed {
         Assert-That ($target -ieq $exePath) "$shortcut points at $target"
     }
     $printed = (& $exePath --version | Out-String).Trim()
-    Assert-That ($printed -eq "claudemeter $($record.DisplayVersion)") "--version printed '$printed', the record says $($record.DisplayVersion)"
+    Assert-That ($printed -eq "burnwarden $($record.DisplayVersion)") "--version printed '$printed', the record says $($record.DisplayVersion)"
     Assert-That ($record.DisplayVersion -eq $version) "the record says $($record.DisplayVersion), the manifest $version"
     # The program's own details, as Explorer shows them.
     $details = (Get-Item $exePath).VersionInfo
@@ -182,7 +213,8 @@ Remove-Scratch
 New-Item -ItemType Directory -Force $scratch | Out-Null
 $common = $silent + @("/DIR=`"$installDir`"", '/TASKS=desktopicon')
 # Your own start-at-logon entry: the uninstall below removes the value, so it is put back after.
-$savedRun = (Get-ItemProperty $runKey).'claudemeter'
+$savedRun = (Get-ItemProperty $runKey).'burnwarden'
+$savedLegacyRun = (Get-ItemProperty $runKey).$LegacyName
 $running = $null
 try {
     Invoke-Setup ($common + "/LOG=`"$scratch\install.log`"")
@@ -220,7 +252,7 @@ try {
     # What an interrupted update can leave beside the program goes with the uninstall too.
     foreach ($suffix in '.old', '.new', '.probe') { Set-Content -Path "$exePath$suffix" -Value 'left by an update' }
     # The entry the app writes when start at logon is switched on, for this installed copy.
-    Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value "`"$installDir\claudemeter.exe`" --minimized"
+    Set-ItemProperty -Path $runKey -Name 'burnwarden' -Value "`"$installDir\burnwarden.exe`" --minimized"
     $code = Invoke-Uninstall
     Assert-That ($code -eq 0) "the uninstaller exited with $code"
     # The uninstaller finishes by deleting itself from a copy that runs on after it exits.
@@ -228,33 +260,57 @@ try {
     while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
     Assert-That (-not (Test-Path $installDir)) "files were left in $installDir"
     Assert-That (-not (Test-Path $UninstallKey)) 'the installed-app record was left'
-    $left = (Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'claudemeter'
+    $left = (Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'burnwarden'
     Assert-That (-not $left) 'the start-at-logon entry was left'
     foreach ($shortcut in $shortcuts.Values) { Assert-That (-not (Test-Path $shortcut)) "$shortcut was left" }
     Write-Output 'uninstall: ok'
 
     # A portable copy's entry has the same name: uninstalling the installed copy leaves it.
     Invoke-Setup ($common + "/LOG=`"$scratch\portable-entry.log`"")
-    Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value '"D:\elsewhere\claudemeter.exe" --minimized'
+    Set-ItemProperty -Path $runKey -Name 'burnwarden' -Value '"D:\elsewhere\burnwarden.exe" --minimized'
     $code = Invoke-Uninstall
     Assert-That ($code -eq 0) "the uninstaller exited with $code"
     # The work is done by a copy that runs on after it exits: wait for it before looking.
     $deadline = (Get-Date).AddSeconds(20)
     while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
     Assert-That (-not (Test-Path $installDir)) "files were left in $installDir"
-    $kept = (Get-ItemProperty $runKey).'claudemeter'
-    Assert-That ($kept -eq '"D:\elsewhere\claudemeter.exe" --minimized') "a portable copy's start-at-logon entry was changed: $kept"
-    Remove-ItemProperty -Path $runKey -Name 'claudemeter'
+    $kept = (Get-ItemProperty $runKey).'burnwarden'
+    Assert-That ($kept -eq '"D:\elsewhere\burnwarden.exe" --minimized') "a portable copy's start-at-logon entry was changed: $kept"
+    Remove-ItemProperty -Path $runKey -Name 'burnwarden'
     Write-Output 'uninstall leaves a portable copy''s logon entry: ok'
 
+    # claudemeter's program (a stand-in: this program under the old name) running in the folder:
+    # Setup closes it and removes it. Its shortcuts and logon entry too, unless Burnwarden or
+    # claudemeter is really installed here, whose own would share those names.
+    Invoke-Setup ($common + "/LOG=`"$scratch\legacy-install.log`"")
+    Copy-Item $exePath $legacyExePath
+    $running = Start-Installed 'tray' -Program $legacyExePath
+    if (-not $besideReal) { New-LegacyLeftovers }
+    Invoke-Setup ($common + "/LOG=`"$scratch\legacy-takeover.log`"")
+    Assert-That ($running.WaitForExit(10000)) 'setup left claudemeter''s running program running'
+    Assert-That ($running.ExitCode -eq 0) "claudemeter's program ended with $($running.ExitCode), not a clean quit"
+    Assert-That (-not (Test-Path $legacyExePath)) "claudemeter's program was left: $legacyExePath"
+    if (-not $besideReal) { Test-LegacyTakenOver }
+    Write-Output 'takes over claudemeter''s program: ok'
+    Assert-That ((Invoke-Uninstall) -eq 0) 'the uninstall after the takeover failed'
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (-not (Test-Path $installDir)) "files were left in $installDir after the takeover"
+
     if ($Previous) {
-        # The older release, running with its window open, upgraded in place by this one.
+        # The older release, running with its window open, upgraded in place by this one. When it is
+        # claudemeter (the name before 0.4.0), started at logon too, its program, shortcuts and
+        # logon entry must become this one's.
         Invoke-Setup ($common + "/LOG=`"$scratch\previous.log`"") (Resolve-Path $Previous).Path
-        Assert-That (Test-Path $exePath) "the older release didn't install into $installDir"
-        $running = Start-Installed 'window' -Plain
+        $isLegacy = Test-Path $legacyExePath
+        $previousProgram = if ($isLegacy) { $legacyExePath } else { $exePath }
+        Assert-That (Test-Path $previousProgram) "the older release didn't install into $installDir"
+        if ($isLegacy) { Set-ItemProperty -Path $runKey -Name $LegacyName -Value "`"$legacyExePath`" --minimized" }
+        $running = Start-Installed 'window' -Plain -Program $previousProgram
         Invoke-Setup ($common + "/LOG=`"$scratch\upgrade.log`"")
         Assert-That ($running.WaitForExit(10000)) 'the upgrade left the older copy running'
         Test-Installed
+        if ($isLegacy) { Test-LegacyTakenOver }
         $records = @(Get-ChildItem (Split-Path $UninstallKey) | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq $displayName })
         Assert-That ($records.Count -eq 1) "$($records.Count) installed-app records after the upgrade"
         Write-Output 'upgrade over the previous release: ok'
@@ -268,9 +324,13 @@ finally {
         Start-Sleep -Seconds 2
     }
     # Your entry as it was: put back, or, if you had none, the test's own taken away.
-    if ($null -ne $savedRun) { Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value $savedRun }
-    elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'claudemeter') {
-        Remove-ItemProperty -Path $runKey -Name 'claudemeter'
+    if ($null -ne $savedRun) { Set-ItemProperty -Path $runKey -Name 'burnwarden' -Value $savedRun }
+    elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'burnwarden') {
+        Remove-ItemProperty -Path $runKey -Name 'burnwarden'
+    }
+    if ($null -ne $savedLegacyRun) { Set-ItemProperty -Path $runKey -Name $LegacyName -Value $savedLegacyRun }
+    elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains $LegacyName) {
+        Remove-ItemProperty -Path $runKey -Name $LegacyName
     }
     # Said, not thrown: an error here would replace the failure that brought the test here.
     try { Remove-Scratch } catch { Write-Warning "the scratch folder couldn't be removed: $_" }

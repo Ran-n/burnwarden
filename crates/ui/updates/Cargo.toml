@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:30.665025
-#+ Revised: 	2026/12/09 17:10:30.665025
+#+ Revised: 	2026/12/15 20:03:12.240854
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-ui-updates"
+name = "burnwarden-ui-updates"
 description = "The in-app updater in the window: check timers, download and restart, the update banner and Settings › Updates"
 version.workspace = true
 edition.workspace = true

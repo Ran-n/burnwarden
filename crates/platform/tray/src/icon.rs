@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.782665
-+ Revised: 	2026/12/09 17:10:27.782665
++ Revised: 	2026/12/15 20:03:11.035702
 */
 
 //! The app's icon at tray size.
@@ -63,7 +63,7 @@ mod tests {
 
     #[test]
     fn the_apps_icon_shrinks_to_something_visible() {
-        let bytes = include_bytes!("../../../../assets/icon/claudemeter-256.png");
+        let bytes = include_bytes!("../../../../assets/icon/burnwarden-256.png");
         let picture = TrayPicture::from_png(bytes).unwrap();
         assert_eq!((picture.side, picture.rgba.len()), (32, 32 * 32 * 4));
         assert!(picture.rgba.chunks(4).any(|pixel| pixel[3] > 200), "nothing would show");

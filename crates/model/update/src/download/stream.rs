@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/15 09:54:39.316818
++ Revised: 	2026/12/15 20:03:09.531837
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -103,7 +103,7 @@ fn copy(
 /// an `Err` means that thread couldn't be started.
 fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> std::io::Result<Chunks> {
     let (sender, receiver) = mpsc::sync_channel(READ_AHEAD);
-    std::thread::Builder::new().name("claudemeter-update-read".to_owned()).spawn(move || {
+    std::thread::Builder::new().name("burnwarden-update-read".to_owned()).spawn(move || {
         let mut buffer = vec![0u8; chunk];
         loop {
             let piece = match reader.read(&mut buffer) {

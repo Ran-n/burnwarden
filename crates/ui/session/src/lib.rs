@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/10 11:48:37.865173
++ Revised: 	2026/12/15 20:03:11.890125
 */
 
 //! The running app's state, shared by every screen.
@@ -100,7 +100,7 @@ impl Session {
     }
 
     fn report(&mut self, notice: Notice, cx: &mut Context<Self>) {
-        tracing::warn!(target: "claudemeter::session", ?notice, "shown to the user");
+        tracing::warn!(target: "burnwarden::session", ?notice, "shown to the user");
         self.notice = Some(notice);
         cx.notify();
     }

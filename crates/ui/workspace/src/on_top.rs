@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.380272
-+ Revised: 	2026/12/15 09:38:17.581693
++ Revised: 	2026/12/15 20:03:12.502099
 */
 
 //! Keeps the window above others while the setting is on. GPUI has no switch for an ordinary
@@ -16,12 +16,12 @@ pub fn apply(window: &Window, stacking: Stacking) {
         Ok(RawWindowHandle::Win32(handle)) => {
             if let Err(error) = desktop::set_stacking(handle.hwnd.get(), stacking) {
                 tracing::error!(
-                    target: "claudemeter::workspace", %error, ?stacking, "the window's stacking wasn't changed"
+                    target: "burnwarden::workspace", %error, ?stacking, "the window's stacking wasn't changed"
                 );
             }
         }
         _ => {
-            tracing::warn!(target: "claudemeter::workspace", "keeping the window on top isn't supported on this system")
+            tracing::warn!(target: "burnwarden::workspace", "keeping the window on top isn't supported on this system")
         }
     }
 }

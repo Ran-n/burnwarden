@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.307791
-+ Revised: 	2026/12/15 09:38:16.947101
++ Revised: 	2026/12/15 20:03:11.299150
 */
 
 use std::io::Write;
@@ -10,10 +10,12 @@ use std::process::{Command, Stdio};
 
 use semver::Version;
 use sign_tool::{keygen, keys, read_secret, sign_assets, verify_assets};
+use update::signature::hashes::digest_file;
+use update::signature::minisign::{accept_file, accept_statement, parse};
 use update::signature::{PublicKey, SecretKey, built_in_keys};
-use update::{Form, Target, asset_name};
+use update::{Form, Target, asset_name, bridge_asset_name};
 
-const TOOL: &str = env!("CARGO_BIN_EXE_claudemeter-sign");
+const TOOL: &str = env!("CARGO_BIN_EXE_burnwarden-sign");
 
 fn version() -> Version {
     update::current_version()
@@ -44,6 +46,33 @@ fn a_generated_key_signs_what_the_updater_and_minisign_accept() {
     let independent = minisign_verify::PublicKey::from_base64(&public.to_minisign()).unwrap();
     let text = std::fs::read_to_string(format!("{}.minisig", file.display())).unwrap();
     independent.verify(b"release bytes", &minisign_verify::Signature::decode(&text).unwrap(), false).unwrap();
+}
+
+/// The release statement exactly as claudemeter 0.3.1 builds it (`statement` in
+/// `crates/model/update/src/signature/minisign.rs` at the v0.3.1 tag, copied word for word): the
+/// copies already in use check a bridge copy's signature against this and nothing else.
+fn claudemeter_0_3_1_statement(version: &Version, file_name: &str, blake3_hex: &str) -> String {
+    format!("claudemeter-release-v2 version:{version} file:{file_name} blake3:{}", blake3_hex.to_ascii_lowercase())
+}
+
+/// A bridge copy, signed now, passes claudemeter 0.3.1's own check: the statement it expects for
+/// the old name, and the file's signature (the built-in keys are the same in both versions).
+#[test]
+fn a_bridge_copy_passes_the_old_copies_check() {
+    let folder = tempfile::tempdir().unwrap();
+    let (secret_path, public) = key_file(folder.path());
+    let name = bridge_asset_name(&version(), Target::WindowsX86_64, Form::Setup);
+    let file = folder.path().join(&name);
+    std::fs::write(&file, b"setup bytes").unwrap();
+    sign_assets(&read_secret(secret_path.to_str().unwrap()).unwrap(), &[&file], &version()).unwrap();
+
+    let text = std::fs::read_to_string(format!("{}.minisig", file.display())).unwrap();
+    let signature = parse(&text).unwrap();
+    let digests = digest_file(&file).unwrap();
+    let expected = claudemeter_0_3_1_statement(&version(), &name, &digests.blake3_hex());
+    assert_eq!(accept_statement(&signature, &[public], &expected).unwrap(), public);
+    accept_file(&signature, &public, &digests.blake2b).unwrap();
+    assert!(name.starts_with("claudemeter-"), "{name}");
 }
 
 #[test]
@@ -117,7 +146,7 @@ fn wrong_inputs_give_a_reason() {
         sign_assets(&secret, &[&stranger], &version()).unwrap_err().contains("sign from the release tag's checkout")
     );
     // A name that only starts like a release file isn't one.
-    let lookalike = folder.path().join(format!("claudemeter-{}-beta.1-windows-x86_64-portable.exe", version()));
+    let lookalike = folder.path().join(format!("burnwarden-{}-beta.1-windows-x86_64-portable.exe", version()));
     std::fs::write(&lookalike, b"x").unwrap();
     assert!(
         sign_assets(&secret, &[&lookalike], &version()).unwrap_err().contains("sign from the release tag's checkout")

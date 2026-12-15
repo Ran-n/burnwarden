@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.073805
-+ Revised: 	2026/12/09 17:10:26.073805
++ Revised: 	2026/12/15 20:03:10.117379
 */
 
 //! Where releases come from: GitHub and GitLab, each a [`ReleaseSource`] (Strategy), so tests use fakes.
@@ -13,8 +13,8 @@ use network::HttpClient;
 use crate::debug;
 use crate::release::{Release, ReleaseError, parse_github, parse_gitlab};
 
-pub const GITHUB_LATEST: &str = "https://api.github.com/repos/Ran-n/claudemeter/releases/latest";
-pub const GITLAB_LATEST: &str = "https://gitlab.com/api/v4/projects/Ran-n%2Fclaudemeter/releases/permalink/latest";
+pub const GITHUB_LATEST: &str = "https://api.github.com/repos/Ran-n/burnwarden/releases/latest";
+pub const GITLAB_LATEST: &str = "https://gitlab.com/api/v4/projects/Ran-n%2Fburnwarden/releases/permalink/latest";
 /// Release JSON is refused beyond this size.
 pub const RELEASE_JSON_LIMIT: u64 = 1024 * 1024;
 /// `.b3` and `.minisig` files are refused beyond this size.
@@ -66,7 +66,7 @@ pub struct SourceUrls {
 }
 
 impl SourceUrls {
-    /// The real forges, or in a debug build the `CLAUDEMETER_UPDATE_SOURCES` override.
+    /// The real forges, or in a debug build the `BURNWARDEN_UPDATE_SOURCES` override.
     pub fn current() -> SourceUrls {
         debug::value(debug::SOURCES_VAR)
             .and_then(|value| {

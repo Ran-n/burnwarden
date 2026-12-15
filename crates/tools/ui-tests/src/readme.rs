@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.778807
-+ Revised: 	2026/12/15 09:38:17.160859
++ Revised: 	2026/12/15 20:03:11.459156
 */
 
 //! The README's screenshots: one SVG per screen that holds the light and the dark baseline and
 //! shows the one matching the reader's colour scheme (a `<picture>` element would be stripped by
 //! GitLab and Codeberg). Written from the reviewed baselines with
-//! `CLAUDEMETER_UPDATE_BASELINES=1 cargo test -p claudemeter-ui-tests --lib`; the test below fails
+//! `BURNWARDEN_UPDATE_BASELINES=1 cargo test -p burnwarden-ui-tests --lib`; the test below fails
 //! while an SVG and its baselines differ.
 
 use std::path::{Path, PathBuf};
@@ -82,7 +82,7 @@ pub fn check_all() -> Result<(), String> {
     if stale.is_empty() {
         Ok(())
     } else {
-        Err(format!("README screenshots out of date: {stale:?}; rerun with CLAUDEMETER_UPDATE_BASELINES=1"))
+        Err(format!("README screenshots out of date: {stale:?}; rerun with BURNWARDEN_UPDATE_BASELINES=1"))
     }
 }
 

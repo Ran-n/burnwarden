@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/10 14:32:47.588018
++ Revised: 	2026/12/15 20:03:12.268811
 */
 
 //! The schedule and the check itself.
@@ -15,7 +15,7 @@ use update::{Build, ReleaseError, Status, check, forge_sources, next_check_at};
 use crate::model::now;
 use crate::{Phase, Problem, Purpose, Updater, worker};
 
-const LOG: &str = "claudemeter::update";
+const LOG: &str = "burnwarden::update";
 
 /// The status when no source could be asked: every source is named with the same reason.
 fn all_sources_failed(reason: &ReleaseError) -> Status {
@@ -105,7 +105,7 @@ impl Updater {
         };
         let sources = forge_sources(http, &self.services.sources);
         let (build, current) = (self.services.build, self.services.current.clone());
-        let spawned = worker::spawn("claudemeter-update", move |sender| {
+        let spawned = worker::spawn("burnwarden-update", move |sender| {
             worker::tell(&sender, check(build, &current, skipped.as_ref(), &sources));
         });
         let receiver = match spawned {

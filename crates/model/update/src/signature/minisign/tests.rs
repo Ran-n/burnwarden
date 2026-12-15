@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.952920
-+ Revised: 	2026/12/09 17:10:25.952920
++ Revised: 	2026/12/15 20:03:10.085905
 */
 
 use proptest::prelude::*;
@@ -23,7 +23,7 @@ fn version() -> Version {
 fn signed(bytes: &[u8]) -> Signed {
     let key = SecretKey::generate().unwrap();
     let digests = digest(bytes);
-    let comment = statement(&version(), "claudemeter-1.2.3-linux-x86_64-portable", &digests.blake3_hex());
+    let comment = statement(&version(), "burnwarden-1.2.3-linux-x86_64-portable", &digests.blake3_hex());
     let text = sign(&key, &digests.blake2b, &comment).unwrap();
     Signed { key, bytes: bytes.to_vec(), comment, text }
 }
@@ -46,9 +46,9 @@ fn refuses_another_version_asset_or_hash() {
     let s = signed(b"program");
     let hash = digest(b"program").blake3_hex();
     for other in [
-        statement(&Version::new(1, 2, 4), "claudemeter-1.2.3-linux-x86_64-portable", &hash),
-        statement(&version(), "claudemeter-1.2.3-windows-x86_64-portable.exe", &hash),
-        statement(&version(), "claudemeter-1.2.3-linux-x86_64-portable", &digest(b"other").blake3_hex()),
+        statement(&Version::new(1, 2, 4), "burnwarden-1.2.3-linux-x86_64-portable", &hash),
+        statement(&version(), "burnwarden-1.2.3-windows-x86_64-portable.exe", &hash),
+        statement(&version(), "burnwarden-1.2.3-linux-x86_64-portable", &digest(b"other").blake3_hex()),
     ] {
         assert_eq!(accepts(&s.text, &[s.key.public()], &other, &s.bytes), Err(SignatureError::WrongStatement));
     }
@@ -80,7 +80,7 @@ fn either_trusted_key_is_enough_and_a_rotated_out_key_stops_counting() {
 #[test]
 fn the_untrusted_comment_and_crlf_change_nothing() {
     let s = signed(b"program");
-    let changed = s.text.replacen("signature from claudemeter-sign", "anything at all", 1).replace('\n', "\r\n");
+    let changed = s.text.replacen("signature from burnwarden-sign", "anything at all", 1).replace('\n', "\r\n");
     assert_eq!(accepts(&changed, &[s.key.public()], &s.comment, &s.bytes), Ok(()));
 }
 
@@ -88,7 +88,7 @@ fn the_untrusted_comment_and_crlf_change_nothing() {
 fn parts_of_two_genuine_files_cant_be_mixed() {
     let a = signed(b"first");
     let digests = digest(b"second");
-    let comment_b = statement(&version(), "claudemeter-1.2.3-linux-x86_64-portable", &digests.blake3_hex());
+    let comment_b = statement(&version(), "burnwarden-1.2.3-linux-x86_64-portable", &digests.blake3_hex());
     let b_text = sign(&a.key, &digests.blake2b, &comment_b).unwrap();
     let (a_lines, b_lines): (Vec<&str>, Vec<&str>) = (a.text.lines().collect(), b_text.lines().collect());
     // A's file signature with B's comment and global signature: the global signature no longer holds.

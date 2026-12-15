@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:48:25.432297
-+ Revised: 	2026/12/15 11:28:10.212543
++ Revised: 	2026/12/15 20:03:10.586929
 */
 
 //! Named mutexes that mark the app as running, for the installer: Uninstall checks for the one
-//! named after its install folder (`CheckForMutexes` in `packaging/windows/claudemeter.iss`) and
+//! named after its install folder (`CheckForMutexes` in `packaging/windows/burnwarden.iss`) and
 //! asks the user to quit first; Setup closes a running copy itself (`CloseApplications=force`).
 //! Named per folder, a copy elsewhere (a portable one, or the installer test's beside a real
 //! install) never holds up another folder's uninstall. The plain name is held too, for the
@@ -17,7 +17,7 @@ use std::path::Path;
 /// The plain mutex's name, which 0.2.x uninstallers check.
 pub const RUNNING_MUTEX: &str = "claudemeter-running";
 
-/// The mutex a copy in `folder` holds; `packaging/windows/claudemeter.iss` builds the same name
+/// The mutex a copy in `folder` holds; `packaging/windows/burnwarden.iss` builds the same name
 /// from `{app}`: the folder's path, ASCII-lowercased (Inno Setup's `Lowercase` changes only A-Z),
 /// with `/` for `\` (a mutex name can't hold a backslash) and `;` for `,` (the installer's
 /// mutex check takes a comma-separated list), after `claudemeter-running:`.
@@ -41,7 +41,7 @@ impl RunningMark {
         match std::env::current_exe() {
             Ok(program) => names.extend(program.parent().map(folder_mutex_name)),
             Err(error) => {
-                tracing::warn!(target: "claudemeter::desktop", %error, "the program's folder is unknown; only the plain running mark is held")
+                tracing::warn!(target: "burnwarden::desktop", %error, "the program's folder is unknown; only the plain running mark is held")
             }
         }
         #[cfg(windows)]
@@ -63,7 +63,9 @@ impl RunningMark {
 #[cfg(windows)]
 fn folder_mark(name: &str) -> Option<isize> {
     create_mutex(name)
-        .inspect_err(|error| tracing::warn!(target: "claudemeter::desktop", %error, "the folder's running mark couldn't be made"))
+        .inspect_err(
+            |error| tracing::warn!(target: "burnwarden::desktop", %error, "the folder's running mark couldn't be made"),
+        )
         .ok()
 }
 
@@ -86,8 +88,8 @@ mod tests {
     #[test]
     fn a_folder_names_its_mutex_as_the_installer_does() {
         assert_eq!(
-            folder_mutex_name(Path::new(r"C:\Users\Ada\AppData\Local\Programs\claudemeter")),
-            "claudemeter-running:c:/users/ada/appdata/local/programs/claudemeter"
+            folder_mutex_name(Path::new(r"C:\Users\Ada\AppData\Local\Programs\burnwarden")),
+            "claudemeter-running:c:/users/ada/appdata/local/programs/burnwarden"
         );
         assert_eq!(folder_mutex_name(Path::new(r"D:\Ünïcode\")), "claudemeter-running:d:/Ünïcode");
         assert_eq!(folder_mutex_name(Path::new(r"E:\Smith, Ada\cm")), "claudemeter-running:e:/smith; ada/cm");

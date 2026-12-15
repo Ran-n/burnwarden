@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/10 12:43:17.715516
++ Revised: 	2026/12/15 20:03:10.208805
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -49,7 +49,7 @@ impl AnthropicUsage {
     fn get(&self, path: &str) -> Result<Vec<u8>, UsageError> {
         match self.get_once(path, &self.current_sign_in()?) {
             Err(HttpError::Status(401 | 403)) => {
-                tracing::info!(target: "claudemeter::usage", "sign-in refused; reading it again");
+                tracing::info!(target: "burnwarden::usage", "sign-in refused; reading it again");
                 self.get_once(path, &self.current_sign_in()?).map_err(usage_error_from_http)
             }
             answer => answer.map_err(usage_error_from_http),
@@ -75,7 +75,7 @@ impl AnthropicUsage {
                 SignInError::Missing(_) => "the sign-in file isn't there".to_owned(),
                 other => other.to_string(),
             };
-            tracing::warn!(target: "claudemeter::usage", %reason, "no usable sign-in");
+            tracing::warn!(target: "burnwarden::usage", %reason, "no usable sign-in");
             match error {
                 SignInError::Missing(_) | SignInError::NoToken => UsageError::SignedOut,
                 SignInError::Unreadable(detail) => UsageError::SignInUnreadable(detail),
@@ -115,7 +115,7 @@ impl AnthropicUsage {
         let org = match self.get(ACCOUNT_PATH).and_then(|bytes| parse_linked_org(&bytes)) {
             Ok(org) => org,
             Err(error) => {
-                tracing::warn!(target: "claudemeter::usage", %error, "linked API organisation not read");
+                tracing::warn!(target: "burnwarden::usage", %error, "linked API organisation not read");
                 return (None, true);
             }
         };
@@ -130,7 +130,7 @@ impl AnthropicUsage {
         match self.get(&prepaid_path(uuid)).and_then(|bytes| parse_prepaid_balance(&bytes)) {
             Ok(balance) => (balance, false),
             Err(error) => {
-                tracing::warn!(target: "claudemeter::usage", %error, "API credit balance not read");
+                tracing::warn!(target: "burnwarden::usage", %error, "API credit balance not read");
                 (None, true)
             }
         }

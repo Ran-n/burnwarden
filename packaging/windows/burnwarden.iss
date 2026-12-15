@@ -1,0 +1,223 @@
+; ------------------------------------------------------------------------------
+;+ Authors: 	Ran# <ran.hash@proton.me>
+;+ Created: 	2026/12/09 17:10:31.784538
+;+ Revised: 	2026/12/15 20:03:12.948604
+; ------------------------------------------------------------------------------
+
+; Burnwarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
+; in-app updater can replace the program. Built by build-installer.ps1, which passes
+; /DAppVersion, /DSourceExe and /DOutputDir.
+
+#ifndef AppVersion
+  #error AppVersion must be passed: /DAppVersion=X.Y.Z
+#endif
+#ifndef SourceExe
+  #error SourceExe must be passed: /DSourceExe=path\to\burnwarden.exe
+#endif
+; Windows' file version takes only numbers: X.Y.Z without a pre-release suffix.
+#ifndef NumericVersion
+  #define NumericVersion AppVersion
+#endif
+; The identity: the real one by default. The installer test builds a copy of its own
+; (/DAppGuid, /DAppDisplayName) to install beside a real installation without touching it.
+; AppGuid must equal APP_ID in crates/model/update/src/registration.rs.
+#ifndef AppGuid
+  #define AppGuid "EFEE1958-81B0-4EFF-A902-A4AD91C02B5E"
+#endif
+#ifndef AppDisplayName
+  #define AppDisplayName "Burnwarden"
+#endif
+; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs; the mutex checked is
+; this name, a colon and the install folder (folder_mutex_name there).
+#define RunningMutex "claudemeter-running"
+; The app's name up to 0.3.1: an install of it is upgraded in place (same AppId), and what it
+; left under its own name goes (see [InstallDelete] and [Code]). Must equal LEGACY_APP in
+; crates/model/update/src/target.rs.
+#define LegacyName "claudemeter"
+; Must equal RUN_KEY in crates/platform/desktop/src/autostart/windows.rs.
+#define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
+#ifndef OutputDir
+  #define OutputDir "..\..\dist"
+#endif
+
+[Setup]
+; Never change: a newer installer upgrades in place, and the app updates this record
+; (crates/model/update/src/registration.rs checks the two agree).
+AppId={{{#AppGuid}}
+AppName={#AppDisplayName}
+AppVersion={#AppVersion}
+; The plain name: "Burnwarden version X" would go stale after an in-app update.
+AppVerName={#AppDisplayName}
+AppPublisher=Breren
+AppPublisherURL=https://github.com/Ran-n/burnwarden
+AppSupportURL=https://github.com/Ran-n/burnwarden/issues
+AppUpdatesURL=https://github.com/Ran-n/burnwarden/releases
+DefaultDirName={localappdata}\Programs\burnwarden
+DisableProgramGroupPage=yes
+DisableDirPage=auto
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+MinVersion=10.0.17763
+OutputDir={#OutputDir}
+OutputBaseFilename=burnwarden-{#AppVersion}-windows-x86_64-setup
+SetupIconFile=..\..\assets\icon\burnwarden.ico
+UninstallDisplayIcon={app}\burnwarden.exe
+UninstallDisplayName={#AppDisplayName}
+LicenseFile=..\..\LICENSE
+Compression=lzma2/max
+SolidCompression=yes
+WizardStyle=modern
+; Setup closes a running copy itself (Restart Manager, forced: the copy's window is often hidden in
+; the tray, and a hidden window isn't asked).
+CloseApplications=force
+RestartApplications=no
+VersionInfoVersion={#NumericVersion}
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[Files]
+; The same binary as the portable download, under the plain name.
+Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "burnwarden.exe"; Flags: ignoreversion
+
+[Icons]
+Name: "{autoprograms}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"
+Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,Burnwarden}"; Flags: nowait postinstall skipifsilent
+
+[InstallDelete]
+; Over an install of claudemeter (0.3.1 or older, or a copy that updated itself from one): its
+; program and what an update left beside it. Setup closes it first (RegisterExtraCloseApplicationsResources).
+Type: files; Name: "{app}\{#LegacyName}.exe"
+Type: files; Name: "{app}\{#LegacyName}.exe.old"
+Type: files; Name: "{app}\{#LegacyName}.exe.new"
+Type: files; Name: "{app}\{#LegacyName}.exe.probe"
+
+[UninstallDelete]
+; What an update leaves beside the program (crates/platform/desktop/src/swap.rs): the old program
+; set aside until the next restart, and a staged copy or write test from an interrupted update.
+Type: files; Name: "{app}\burnwarden.exe.old"
+Type: files; Name: "{app}\burnwarden.exe.new"
+Type: files; Name: "{app}\burnwarden.exe.probe"
+
+; Uninstalling removes only what was installed, and this copy's start-at-logon entry (see [Code]):
+; settings and logs stay in the user's data folder.
+
+[CustomMessages]
+english.StillRunning=Burnwarden is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
+spanish.StillRunning=Burnwarden está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
+
+[Code]
+// The running mark of a copy in this install folder, as the app names it (folder_mutex_name in
+// crates/platform/desktop/src/running_mark.rs): a copy running anywhere else doesn't count.
+function FolderMutexName(): String;
+begin
+  Result := Lowercase(ExpandConstant('{app}'));
+  StringChangeEx(Result, '\', '/', True);
+  // CheckForMutexes takes a comma-separated list.
+  StringChangeEx(Result, ',', ';', True);
+  while (Length(Result) > 0) and (Result[Length(Result)] = '/') do
+    Delete(Result, Length(Result), 1);
+  Result := '{#RunningMutex}:' + Result;
+end;
+
+// claudemeter's program in this folder, running or not, is closed like this one's: Restart Manager
+// only looks at the files Setup replaces, and the old program is deleted, not replaced.
+procedure RegisterExtraCloseApplicationsResources;
+begin
+  RegisterExtraCloseApplicationsResource(False, ExpandConstant('{app}\{#LegacyName}.exe'));
+end;
+
+// Whether a shortcut starts claudemeter's program in this folder (another copy's stays).
+function StartsLegacyProgram(const Shortcut: String): Boolean;
+var
+  Shell, Link: Variant;
+begin
+  Result := False;
+  if not FileExists(Shortcut) then
+    Exit;
+  try
+    Shell := CreateOleObject('WScript.Shell');
+    Link := Shell.CreateShortcut(Shortcut);
+    Result := CompareText(Link.TargetPath, ExpandConstant('{app}\{#LegacyName}.exe')) = 0;
+  except
+    Log('A shortcut could not be read: ' + Shortcut);
+  end;
+end;
+
+procedure RemoveLegacyShortcut(const Shortcut: String);
+begin
+  if StartsLegacyProgram(Shortcut) and not DeleteFile(Shortcut) then
+    Log('claudemeter''s shortcut could not be removed: ' + Shortcut);
+end;
+
+// claudemeter's start-at-logon entry for this folder becomes this program's, so the app still
+// starts at logon before it first runs; another copy's entry of that name stays.
+procedure MoveLegacyLogonEntry;
+var
+  Command: String;
+begin
+  if not RegQueryStringValue(HKEY_CURRENT_USER, '{#RunKey}', '{#LegacyName}', Command) then
+    Exit;
+  if Pos(Lowercase(ExpandConstant('{app}\{#LegacyName}.exe')), Lowercase(Command)) = 0 then
+    Exit;
+  if not RegWriteStringValue(HKEY_CURRENT_USER, '{#RunKey}', 'burnwarden',
+    '"' + ExpandConstant('{app}\burnwarden.exe') + '" --minimized') then
+    Log('The start-at-logon entry could not be written.')
+  else if not RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', '{#LegacyName}') then
+    Log('claudemeter''s start-at-logon entry could not be removed.');
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  RemoveLegacyShortcut(ExpandConstant('{autoprograms}\{#LegacyName}.lnk'));
+  RemoveLegacyShortcut(ExpandConstant('{autodesktop}\{#LegacyName}.lnk'));
+  MoveLegacyLogonEntry;
+end;
+
+// Uninstall can't remove a running program, and Restart Manager only helps Setup: ask the user
+// to quit first. A silent uninstall stops (exit code 1) rather than leave half the files behind.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while CheckForMutexes(FolderMutexName()) do
+  begin
+    if SuppressibleMsgBox(CustomMessage('StillRunning'), mbError, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
+// The app's start-at-logon entry shares its name with a portable copy's: it is removed only when
+// it starts this installed program.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Command: String;
+begin
+  if CurUninstallStep <> usUninstall then
+    Exit;
+  if RegQueryStringValue(HKEY_CURRENT_USER, '{#RunKey}', 'burnwarden', Command)
+    and (Pos(Lowercase(ExpandConstant('{app}\burnwarden.exe')), Lowercase(Command)) > 0) then
+  begin
+    if not RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', 'burnwarden') then
+      Log('The start-at-logon entry could not be removed.');
+  end;
+  // A copy that updated itself from claudemeter keeps that name for its entry.
+  if RegQueryStringValue(HKEY_CURRENT_USER, '{#RunKey}', '{#LegacyName}', Command)
+    and (Pos(Lowercase(ExpandConstant('{app}\{#LegacyName}.exe')), Lowercase(Command)) > 0) then
+  begin
+    if not RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', '{#LegacyName}') then
+      Log('claudemeter''s start-at-logon entry could not be removed.');
+  end;
+end;

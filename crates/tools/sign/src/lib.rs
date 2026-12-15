@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.221543
-+ Revised: 	2026/12/15 09:38:16.914016
++ Revised: 	2026/12/15 20:03:11.243780
 */
 
-//! `claudemeter-sign`: release keys and signatures. Shares the updater's own signature and naming
+//! `burnwarden-sign`: release keys and signatures. Shares the updater's own signature and naming
 //! code, so what it writes is exactly what the app checks.
 //!
 //! The secret key is one line of hex. It is never printed, and `-` reads it from a hidden
@@ -19,7 +19,7 @@ use semver::Version;
 use update::signature::hashes::digest_file;
 use update::signature::minisign::{accept_file, accept_statement, parse, sign, statement};
 use update::signature::{PublicKey, SecretKey, built_in_keys};
-use update::{APP, Form, Target, asset_name, signature_name};
+use update::{APP, Form, Target, asset_name, bridge_asset_name, signature_name};
 
 /// `keygen <secret-file>`: a new key, never over an existing file. Returns the public key.
 pub fn keygen(secret_file: &Path) -> Result<String, String> {
@@ -76,12 +76,15 @@ fn file_name(asset: &Path) -> Result<String, String> {
         .ok_or_else(|| format!("{} isn't a file", asset.display()))
 }
 
-/// Refuses files that aren't this version's release files, so signing happens from the tag's checkout.
+/// Refuses files that aren't this version's release files (the bridge copies for claudemeter's
+/// copies included), so signing happens from the tag's checkout.
 fn checked_name(asset: &Path, version: &Version) -> Result<String, String> {
     let name = file_name(asset)?;
-    let release_files = Target::ALL
-        .iter()
-        .flat_map(|target| [Form::Portable, Form::Setup].map(|form| asset_name(version, *target, form)));
+    let release_files = Target::ALL.iter().flat_map(|target| {
+        [Form::Portable, Form::Setup]
+            .into_iter()
+            .flat_map(|form| [asset_name(version, *target, form), bridge_asset_name(version, *target, form)])
+    });
     if release_files.into_iter().any(|release| release == name) {
         Ok(name)
     } else {
@@ -165,12 +168,12 @@ pub fn keys() -> String {
 }
 
 pub const USAGE: &str = "\
-claudemeter-sign — release keys and signatures for claudemeter
+burnwarden-sign — release keys and signatures for burnwarden
 
-  claudemeter-sign keygen <secret-file>          make a new key (never overwrites); prints its public key
-  claudemeter-sign public <secret-file>          print the public key (hex, then minisign's form)
-  claudemeter-sign sign <secret-file> <file>...  write <file>.minisig next to each release file
-  claudemeter-sign verify <file>...              check each file against the keys built into the app
-  claudemeter-sign keys                          print the built-in keys, signing key first
+  burnwarden-sign keygen <secret-file>          make a new key (never overwrites); prints its public key
+  burnwarden-sign public <secret-file>          print the public key (hex, then minisign's form)
+  burnwarden-sign sign <secret-file> <file>...  write <file>.minisig next to each release file
+  burnwarden-sign verify <file>...              check each file against the keys built into the app
+  burnwarden-sign keys                          print the built-in keys, signing key first
 
 <secret-file> may be `-`: a hidden prompt in a terminal, otherwise standard input.";

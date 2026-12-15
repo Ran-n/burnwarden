@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/15 11:20:01.276434
++ Revised: 	2026/12/15 20:03:09.944474
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -72,7 +72,7 @@ pub fn sync_registration(
         return Ok(Registration::AlreadyRight);
     }
     record.write(&RecordValues::for_version(&version))?;
-    tracing::info!(target: "claudemeter::update", %version, "installed-app record updated");
+    tracing::info!(target: "burnwarden::update", %version, "installed-app record updated");
     Ok(Registration::Updated)
 }
 
@@ -111,13 +111,13 @@ mod tests {
 
     fn installed(version: &str) -> Fake {
         Fake {
-            folder: Some(PathBuf::from(r"C:\Users\x\AppData\Local\Programs\claudemeter\")),
+            folder: Some(PathBuf::from(r"C:\Users\x\AppData\Local\Programs\burnwarden\")),
             version: RefCell::new(Some(version.to_owned())),
             ..Fake::default()
         }
     }
 
-    const RUNNING: &str = r"c:\users\x\appdata\local\programs\CLAUDEMETER";
+    const RUNNING: &str = r"c:\users\x\appdata\local\programs\BURNWARDEN";
 
     #[test]
     fn updates_a_stale_record() {
@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(
             record.writes.borrow()[0],
             RecordValues {
-                display_name: "claudemeter".to_owned(),
+                display_name: "Burnwarden".to_owned(),
                 display_version: "0.2.0".to_owned(),
                 major: 0,
                 minor: 2
@@ -166,10 +166,19 @@ mod tests {
     /// The installer script must use the same id, or updates would write to a key nobody reads.
     #[test]
     fn the_key_matches_the_installers_app_id() {
-        let script = include_str!("../../../../packaging/windows/claudemeter.iss");
+        let script = include_str!("../../../../packaging/windows/burnwarden.iss");
         let id = APP_ID.trim_start_matches('{').trim_end_matches('}');
         assert!(script.contains(&format!("#define AppGuid \"{id}\"")), "the .iss AppGuid must be {APP_ID}");
         assert!(script.contains("AppId={{{#AppGuid}}"), "the .iss AppId must come from AppGuid");
         assert!(UNINSTALL_KEY.ends_with(&format!("{APP_ID}_is1")));
+    }
+
+    /// The installer takes over claudemeter's install (the name before 0.4.0) under the same name
+    /// the release files' bridge copies use.
+    #[test]
+    fn the_installers_old_name_is_the_bridge_name() {
+        let script = include_str!("../../../../packaging/windows/burnwarden.iss");
+        let define = format!("#define LegacyName \"{}\"", crate::target::LEGACY_APP);
+        assert!(script.contains(&define), "the .iss must have {define}");
     }
 }

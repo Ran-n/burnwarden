@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.735452
-+ Revised: 	2026/12/10 08:01:56.515028
++ Revised: 	2026/12/15 20:03:11.861042
 */
 
 //! Hidden mode, as the screens see it: whether there is a tray to hide to, the wish to hide, and
@@ -101,7 +101,7 @@ impl Session {
             let result = cx.background_spawn(async move { sync(request.choice) }).await;
             let applied = this.update(cx, |session, cx| session.finish_logon(request, result, cx));
             if applied.is_err() {
-                tracing::debug!(target: "claudemeter::session", "session closed before the logon entry was changed");
+                tracing::debug!(target: "burnwarden::session", "session closed before the logon entry was changed");
             }
         });
         self.keep(task);
@@ -115,7 +115,7 @@ impl Session {
                 self.update_settings(|settings| settings.system.start_at_logon = on, cx);
             }
             Err(error) => {
-                tracing::error!(target: "claudemeter::session", %error, "the logon entry was not changed");
+                tracing::error!(target: "burnwarden::session", %error, "the logon entry was not changed");
                 self.hiding.has_logon_failed = request.is_asked;
             }
         }

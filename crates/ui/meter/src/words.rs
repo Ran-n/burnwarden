@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/15 09:38:17.461429
++ Revised: 	2026/12/15 20:03:11.805804
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -80,7 +80,7 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
         // language, so it says only "off" and leaves the code to the log.
         Some(other) => {
             tracing::info!(
-                target: "claudemeter::meter", reason = other, "credits are off for a reason with no words yet"
+                target: "burnwarden::meter", reason = other, "credits are off for a reason with no words yet"
             );
             tr(language, Text::CreditsOff).to_owned()
         }
@@ -88,7 +88,7 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
     }
 }
 
-/// The tray tooltip: `claudemeter — Session 25 % · Week 45 %`, or the name alone before figures arrive.
+/// The tray tooltip: `Burnwarden — Session 25 % · Week 45 %`, or the name alone before figures arrive.
 pub fn tray_summary(language: Language, report: Option<&UsageReport>) -> String {
     let name = tr(language, Text::AppName);
     let Some(report) = report else { return name.to_owned() };
@@ -190,8 +190,8 @@ mod tests {
             limits: vec![limit(LimitKind::Session, 24.7), limit(LimitKind::Weekly, 44.1)],
             ..UsageReport::default()
         };
-        assert_eq!(tray_summary(EN, Some(&report)), "claudemeter — Session 24.7% · Week 44.1%");
-        assert_eq!(tray_summary(EN, Some(&UsageReport::default())), "claudemeter — Session – · Week –");
-        assert_eq!(tray_summary(EN, None), "claudemeter");
+        assert_eq!(tray_summary(EN, Some(&report)), "Burnwarden — Session 24.7% · Week 44.1%");
+        assert_eq!(tray_summary(EN, Some(&UsageReport::default())), "Burnwarden — Session – · Week –");
+        assert_eq!(tray_summary(EN, None), "Burnwarden");
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/15 14:30:05.287709
++ Revised: 	2026/12/15 20:03:11.916552
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -15,7 +15,7 @@ use usage::{Account, UsageError, UsageReport};
 
 use crate::Session;
 
-const LOG: &str = "claudemeter::meter";
+const LOG: &str = "burnwarden::meter";
 
 /// How long after a limit's reset time the next refresh waits, so the service has already
 /// moved the figures on.

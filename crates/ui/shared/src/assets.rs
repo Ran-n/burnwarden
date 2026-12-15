@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/14 19:24:04.062686
-+ Revised: 	2026/12/14 20:00:36.541869
++ Revised: 	2026/12/15 20:03:12.104601
 */
 
-//! The window's asset source: the icon library's default set, plus the few icons claudemeter uses
+//! The window's asset source: the icon library's default set, plus the few icons Burnwarden uses
 //! beyond it, embedded one by one so the rest of the catalogue stays out of the program.
 
 use std::borrow::Cow;

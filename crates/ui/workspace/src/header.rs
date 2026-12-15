@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/15 12:24:55.818183
++ Revised: 	2026/12/15 20:03:12.473143
 */
 
 //! The header, which is also the window's title bar: the usage tabs on the left; keep-on-top,
@@ -70,7 +70,7 @@ fn request_close(window: &Window) {
         _ => Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "not a Windows window")),
     };
     if let Err(error) = asked {
-        tracing::error!(target: "claudemeter::workspace", %error, "the close button couldn't close the window");
+        tracing::error!(target: "burnwarden::workspace", %error, "the close button couldn't close the window");
     }
 }
 

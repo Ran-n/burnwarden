@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:46:38.241417
-+ Revised: 	2026/12/15 09:38:16.848451
++ Revised: 	2026/12/15 20:03:10.883008
 */
 
 //! Which Claude Code version runs here, from the `*Version` fields of Claude Code's own
@@ -19,7 +19,7 @@ const SIZE_LIMIT: u64 = 32 * 1024 * 1024;
 /// The newest Claude Code version this user has run; `None` when the file or the fields are missing.
 pub fn installed_claude_code_version() -> Option<String> {
     let Some(path) = state_file() else {
-        tracing::debug!(target: "claudemeter::sign_in", "no home folder; Claude Code's version is unknown");
+        tracing::debug!(target: "burnwarden::sign_in", "no home folder; Claude Code's version is unknown");
         return None;
     };
     version_in(&path)
@@ -31,35 +31,35 @@ fn version_in(path: &Path) -> Option<String> {
     let size = match std::fs::metadata(path) {
         Ok(meta) => meta.len(),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            tracing::debug!(target: "claudemeter::sign_in", "Claude Code's state file isn't there; its version is unknown");
+            tracing::debug!(target: "burnwarden::sign_in", "Claude Code's state file isn't there; its version is unknown");
             return None;
         }
         Err(error) => {
-            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file can't be inspected");
+            tracing::warn!(target: "burnwarden::sign_in", %error, "Claude Code's state file can't be inspected");
             return None;
         }
     };
     if size > SIZE_LIMIT {
-        tracing::warn!(target: "claudemeter::sign_in", size, "Claude Code's state file is too large to read");
+        tracing::warn!(target: "burnwarden::sign_in", size, "Claude Code's state file is too large to read");
         return None;
     }
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(error) => {
-            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file unreadable");
+            tracing::warn!(target: "burnwarden::sign_in", %error, "Claude Code's state file unreadable");
             return None;
         }
     };
     let root: Value = match serde_json::from_slice(&bytes) {
         Ok(root) => root,
         Err(error) => {
-            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file isn't JSON; its version is unknown");
+            tracing::warn!(target: "burnwarden::sign_in", %error, "Claude Code's state file isn't JSON; its version is unknown");
             return None;
         }
     };
     let version = newest_in(&root);
     if version.is_none() {
-        tracing::debug!(target: "claudemeter::sign_in", "Claude Code's state file has no version field");
+        tracing::debug!(target: "burnwarden::sign_in", "Claude Code's state file has no version field");
     }
     version
 }

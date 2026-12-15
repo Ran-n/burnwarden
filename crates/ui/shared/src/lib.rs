@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.507933
-+ Revised: 	2026/12/14 19:24:04.100304
++ Revised: 	2026/12/15 20:03:12.161176
 */
 
-//! What every screen of claudemeter shares: words, formats, theme and small controls.
+//! What every screen of Burnwarden shares: words, formats, theme and small controls.
 
 mod assets;
 mod controls;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:58:00.215878
-+ Revised: 	2026/12/10 08:01:58.602436
++ Revised: 	2026/12/15 20:03:09.423243
 */
 
 //! The sources' answers folded into one picture: the newest installable offer, the newest offered version, and why each failed source failed.
@@ -47,7 +47,7 @@ impl Tally {
                 self.add_release(release);
             }
             Err(error) => {
-                tracing::debug!(target: "claudemeter::update", source = %name, %error, "a source failed");
+                tracing::debug!(target: "burnwarden::update", source = %name, %error, "a source failed");
                 self.reasons.push((name, error));
             }
         }

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:47:12.040032
-+ Revised: 	2026/12/10 08:01:54.681225
++ Revised: 	2026/12/15 20:03:10.267561
 */
 
 //! Limit resets the plan grants (`cedar_ember` in the usage answer): each wipes the usage of some
-//! limits once, on request, until it ends. claudemeter only shows them; it never uses one.
+//! limits once, on request, until it ends. Burnwarden only shows them; it never uses one.
 
 use chrono::{DateTime, Utc};
 

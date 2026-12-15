@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.367078
-+ Revised: 	2026/12/10 07:42:17.367078
++ Revised: 	2026/12/15 20:03:10.526639
 */
 
 //! What is where on the screen: windows' places and owners, a popup menu, and a decoy window
@@ -115,7 +115,7 @@ pub struct Decoy(HWND);
 impl Decoy {
     pub fn in_front(at: (i32, i32)) -> io::Result<Decoy> {
         let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
-        let title: Vec<u16> = "claudemeter test decoy\0".encode_utf16().collect();
+        let title: Vec<u16> = "burnwarden test decoy\0".encode_utf16().collect();
         // SAFETY: null-terminated strings and the module's own handle; the window is destroyed on drop.
         let window = unsafe {
             CreateWindowExW(

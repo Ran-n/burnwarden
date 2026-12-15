@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.795047
-+ Revised: 	2026/12/10 08:01:54.881025
++ Revised: 	2026/12/15 20:03:10.357017
 */
 
 //! Starting the app at logon, per user and without administrator rights: the Run key on Windows,
@@ -40,6 +40,22 @@ impl LogonEntry {
             (LogonWish::Absent, Some(_)) => self.remove().map(|()| true),
         }
     }
+
+    /// Removes the entry only when it starts this entry's program (another copy's entry of the
+    /// same name stays). Says whether anything changed.
+    pub fn remove_if_ours(&self) -> io::Result<bool> {
+        match self.read()? {
+            Some(text) if starts_program(&text, &self.program) => self.remove().map(|()| true),
+            _ => Ok(false),
+        }
+    }
+}
+
+/// Whether an entry's command line starts `program` (quoted, as entries write it; case ignored,
+/// as Windows paths are).
+fn starts_program(text: &str, program: &std::path::Path) -> bool {
+    let quoted = format!("\"{}\"", program.display()).to_lowercase();
+    text.to_lowercase().starts_with(&quoted)
 }
 
 #[cfg(windows)]
@@ -66,6 +82,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn an_entry_starts_only_its_own_program() {
+        let program = std::path::Path::new(r"C:\Apps\claudemeter.exe");
+        assert!(starts_program(r#""c:\apps\CLAUDEMETER.exe" --minimized"#, program));
+        assert!(!starts_program(r#""D:\elsewhere\claudemeter.exe" --minimized"#, program));
+        assert!(!starts_program("", program));
+    }
+
+    #[test]
     fn arguments_are_quoted_only_when_they_need_it() {
         assert_eq!(quote_argument("--minimized"), "--minimized");
         assert_eq!(quote_argument("my file.txt"), "\"my file.txt\"");
@@ -77,7 +101,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn the_entry_is_written_refreshed_and_removed() {
-        let name = format!("claudemeter-test-{}", std::process::id());
+        let name = format!("burnwarden-test-{}", std::process::id());
         let entry = |program: &str| LogonEntry {
             name: name.clone(),
             program: program.into(),

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.187236
-+ Revised: 	2026/12/15 12:40:37.056793
++ Revised: 	2026/12/15 20:03:11.586050
 */
 
 //! The tray icon under the real mouse: a left click brings the window back, a right click opens
-//! the menu. The app shows its real icon here (`CLAUDEMETER_UI_TEST_TRAY=1`).
+//! the menu. The app shows its real icon here (`BURNWARDEN_UI_TEST_TRAY=1`).
 
 use std::thread::sleep;
 use std::time::{Duration, Instant};
@@ -45,7 +45,7 @@ fn icon_point(state: &Value) -> Result<(i32, i32), String> {
     match owner_at(point.0, point.1) {
         Some((_, class)) if class == TASKBAR => Ok(point),
         other => Err(format!(
-            "unverified: the tray icon isn't on the taskbar ({other:?}); drag claudemeter's icon out of the \
+            "unverified: the tray icon isn't on the taskbar ({other:?}); drag Burnwarden's icon out of the \
              hidden icons onto the taskbar and run again"
         )),
     }
@@ -89,7 +89,7 @@ fn wait_for_menu(pid: u32, wanted: Menu) -> Result<(), String> {
 
 fn tray_click_and_menu() -> Result<(), String> {
     let home = Home::new("real-tray")?;
-    let mut app = launch(&home, &[("CLAUDEMETER_UI_TEST_TRAY", "1".to_owned())])?;
+    let mut app = launch(&home, &[("BURNWARDEN_UI_TEST_TRAY", "1".to_owned())])?;
     let pid = app.pid();
     hide(&mut app)?;
     let icon = placed_icon(&mut app)?;

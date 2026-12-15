@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:27.741646
-#+ Revised: 	2026/12/09 17:10:27.741646
+#+ Revised: 	2026/12/15 20:03:11.008932
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-tray"
+name = "burnwarden-tray"
 description = "The system tray icon with its menu: Windows, macOS, and Linux desktops with a status notifier"
 version.workspace = true
 edition.workspace = true

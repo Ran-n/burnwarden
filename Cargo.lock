@@ -797,6 +797,253 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
+name = "burnwarden"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-desktop",
+ "burnwarden-network",
+ "burnwarden-settings",
+ "burnwarden-sign-in",
+ "burnwarden-single-instance",
+ "burnwarden-tray",
+ "burnwarden-ui-meter",
+ "burnwarden-ui-session",
+ "burnwarden-ui-shared",
+ "burnwarden-ui-updates",
+ "burnwarden-ui-workspace",
+ "burnwarden-update",
+ "burnwarden-usage",
+ "chrono",
+ "directories",
+ "embed-resource",
+ "futures",
+ "gpui-kit",
+ "png 0.17.16",
+ "raw-window-handle",
+ "semver",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "burnwarden-asset-name"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-update",
+]
+
+[[package]]
+name = "burnwarden-desktop"
+version = "0.3.1"
+dependencies = [
+ "self-replace",
+ "tempfile",
+ "tracing",
+ "windows-sys 0.59.0",
+ "winreg 0.55.0",
+]
+
+[[package]]
+name = "burnwarden-network"
+version = "0.3.1"
+dependencies = [
+ "thiserror 2.0.21",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
+name = "burnwarden-settings"
+version = "0.3.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-sign"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-update",
+ "minisign-verify",
+ "rpassword",
+ "semver",
+ "tempfile",
+ "zeroize",
+]
+
+[[package]]
+name = "burnwarden-sign-in"
+version = "0.3.1"
+dependencies = [
+ "chrono",
+ "directories",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-single-instance"
+version = "0.3.1"
+dependencies = [
+ "tempfile",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-test-forge"
+version = "0.3.1"
+
+[[package]]
+name = "burnwarden-tray"
+version = "0.3.1"
+dependencies = [
+ "ksni",
+ "png 0.17.16",
+ "thiserror 2.0.21",
+ "tray-icon",
+]
+
+[[package]]
+name = "burnwarden-ui-meter"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-network",
+ "burnwarden-settings",
+ "burnwarden-ui-session",
+ "burnwarden-ui-shared",
+ "burnwarden-usage",
+ "chrono",
+ "gpui-kit",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-ui-session"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-network",
+ "burnwarden-settings",
+ "burnwarden-usage",
+ "chrono",
+ "gpui-kit",
+ "sys-locale",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-ui-settings"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-settings",
+ "burnwarden-ui-session",
+ "burnwarden-ui-shared",
+ "burnwarden-ui-updates",
+ "burnwarden-update",
+ "burnwarden-usage",
+ "gpui-kit",
+]
+
+[[package]]
+name = "burnwarden-ui-shared"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-network",
+ "burnwarden-settings",
+ "burnwarden-usage",
+ "chrono",
+ "gpui-kit",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-ui-tests"
+version = "0.3.1"
+dependencies = [
+ "base64 0.22.1",
+ "burnwarden-desktop",
+ "burnwarden-test-forge",
+ "burnwarden-update",
+ "chrono",
+ "png 0.17.16",
+ "semver",
+ "serde_json",
+]
+
+[[package]]
+name = "burnwarden-ui-updates"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-network",
+ "burnwarden-settings",
+ "burnwarden-ui-session",
+ "burnwarden-ui-shared",
+ "burnwarden-update",
+ "chrono",
+ "gpui-kit",
+ "semver",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-ui-workspace"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-desktop",
+ "burnwarden-settings",
+ "burnwarden-ui-meter",
+ "burnwarden-ui-session",
+ "burnwarden-ui-settings",
+ "burnwarden-ui-shared",
+ "burnwarden-ui-updates",
+ "gpui-kit",
+ "raw-window-handle",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-update"
+version = "0.3.1"
+dependencies = [
+ "base64 0.22.1",
+ "blake2",
+ "blake3",
+ "burnwarden-desktop",
+ "burnwarden-network",
+ "burnwarden-test-forge",
+ "ed25519-dalek",
+ "getrandom 0.3.4",
+ "minisign-verify",
+ "proptest",
+ "semver",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "burnwarden-usage"
+version = "0.3.1"
+dependencies = [
+ "burnwarden-network",
+ "burnwarden-sign-in",
+ "chrono",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
 name = "bytemuck"
 version = "1.25.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -978,253 +1225,6 @@ dependencies = [
  "crypto-common 0.1.7",
  "inout",
  "zeroize",
-]
-
-[[package]]
-name = "claudemeter"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-desktop",
- "claudemeter-network",
- "claudemeter-settings",
- "claudemeter-sign-in",
- "claudemeter-single-instance",
- "claudemeter-tray",
- "claudemeter-ui-meter",
- "claudemeter-ui-session",
- "claudemeter-ui-shared",
- "claudemeter-ui-updates",
- "claudemeter-ui-workspace",
- "claudemeter-update",
- "claudemeter-usage",
- "directories",
- "embed-resource",
- "futures",
- "gpui-kit",
- "png 0.17.16",
- "raw-window-handle",
- "semver",
- "serde_json",
- "tempfile",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "claudemeter-asset-name"
-version = "0.3.1"
-dependencies = [
- "claudemeter-update",
-]
-
-[[package]]
-name = "claudemeter-desktop"
-version = "0.3.1"
-dependencies = [
- "self-replace",
- "tempfile",
- "tracing",
- "windows-sys 0.59.0",
- "winreg 0.55.0",
-]
-
-[[package]]
-name = "claudemeter-network"
-version = "0.3.1"
-dependencies = [
- "thiserror 2.0.21",
- "tracing",
- "ureq",
-]
-
-[[package]]
-name = "claudemeter-settings"
-version = "0.3.1"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-sign"
-version = "0.3.1"
-dependencies = [
- "claudemeter-update",
- "minisign-verify",
- "rpassword",
- "semver",
- "tempfile",
- "zeroize",
-]
-
-[[package]]
-name = "claudemeter-sign-in"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "directories",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-single-instance"
-version = "0.3.1"
-dependencies = [
- "tempfile",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-test-forge"
-version = "0.3.1"
-
-[[package]]
-name = "claudemeter-tray"
-version = "0.3.1"
-dependencies = [
- "ksni",
- "png 0.17.16",
- "thiserror 2.0.21",
- "tray-icon",
-]
-
-[[package]]
-name = "claudemeter-ui-meter"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-network",
- "claudemeter-settings",
- "claudemeter-ui-session",
- "claudemeter-ui-shared",
- "claudemeter-usage",
- "gpui-kit",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-ui-session"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-network",
- "claudemeter-settings",
- "claudemeter-usage",
- "gpui-kit",
- "sys-locale",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-ui-settings"
-version = "0.3.1"
-dependencies = [
- "claudemeter-settings",
- "claudemeter-ui-session",
- "claudemeter-ui-shared",
- "claudemeter-ui-updates",
- "claudemeter-update",
- "claudemeter-usage",
- "gpui-kit",
-]
-
-[[package]]
-name = "claudemeter-ui-shared"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-network",
- "claudemeter-settings",
- "claudemeter-usage",
- "gpui-kit",
- "serde_json",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-ui-tests"
-version = "0.3.1"
-dependencies = [
- "base64 0.22.1",
- "chrono",
- "claudemeter-desktop",
- "claudemeter-test-forge",
- "claudemeter-update",
- "png 0.17.16",
- "semver",
- "serde_json",
-]
-
-[[package]]
-name = "claudemeter-ui-updates"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-network",
- "claudemeter-settings",
- "claudemeter-ui-session",
- "claudemeter-ui-shared",
- "claudemeter-update",
- "gpui-kit",
- "semver",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-ui-workspace"
-version = "0.3.1"
-dependencies = [
- "claudemeter-desktop",
- "claudemeter-settings",
- "claudemeter-ui-meter",
- "claudemeter-ui-session",
- "claudemeter-ui-settings",
- "claudemeter-ui-shared",
- "claudemeter-ui-updates",
- "gpui-kit",
- "raw-window-handle",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-update"
-version = "0.3.1"
-dependencies = [
- "base64 0.22.1",
- "blake2",
- "blake3",
- "claudemeter-desktop",
- "claudemeter-network",
- "claudemeter-test-forge",
- "ed25519-dalek",
- "getrandom 0.3.4",
- "minisign-verify",
- "proptest",
- "semver",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "claudemeter-usage"
-version = "0.3.1"
-dependencies = [
- "chrono",
- "claudemeter-network",
- "claudemeter-sign-in",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
 ]
 
 [[package]]

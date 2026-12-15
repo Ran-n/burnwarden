@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:31.155758
-#+ Revised: 	2026/12/09 17:10:31.155758
+#+ Revised: 	2026/12/15 20:03:12.442455
 # ------------------------------------------------------------------------------
 
 [package]
-name = "claudemeter-ui-workspace"
+name = "burnwarden-ui-workspace"
 description = "The window shell: the header with its two pages and the hide button, problems to see, the update banner and keeping the window on top"
 version.workspace = true
 edition.workspace = true
