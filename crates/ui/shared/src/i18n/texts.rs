@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/15 09:46:31.196026
++ Revised: 	2026/12/15 18:38:58.941281
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -88,6 +88,7 @@ texts! {
     NoLimits => "Your plan reports no limits right now.", "Tu plan no informa de límites ahora mismo.";
     Refreshing => "Refreshing…", "Actualizando…";
     UpdatedAt => "Updated {}", "Actualizado a las {}";
+    NextTryAt => "next try {}", "reintento a las {}";
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
     ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";

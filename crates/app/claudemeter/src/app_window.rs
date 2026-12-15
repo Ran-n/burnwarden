@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/15 12:24:56.377707
++ Revised: 	2026/12/15 18:30:16.990251
 */
 
 //! The window's life: opened once, hidden to the tray and brought back, and taken down only when
@@ -107,7 +107,7 @@ impl AppWindow {
     pub fn on_tray_event(&mut self, event: TrayEvent, cx: &mut Context<Self>) {
         match event {
             TrayEvent::Open => self.show(cx),
-            // While the service's wait runs, the window shows why nothing is asked.
+            // While the service's wait runs, the window shows why nothing is asked and when it next is.
             TrayEvent::Action if self.session.read(cx).is_waiting_out_a_refusal() => self.show(cx),
             TrayEvent::Action => self.session.update(cx, |session, cx| session.refresh_now(cx)),
             TrayEvent::Quit => cx.quit(),

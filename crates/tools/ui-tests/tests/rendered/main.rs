@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/15 09:43:29.195500
++ Revised: 	2026/12/15 18:30:16.234659
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
@@ -19,13 +19,14 @@ mod gauges;
 mod hiding;
 mod pace;
 mod screens;
+mod slow_down;
 mod updates;
 
 use std::process::ExitCode;
 use std::time::Instant;
 
 /// A test that may use the shared app (screens, gauges, clicks, about) or start its own (hiding,
-/// updates, pace).
+/// updates, pace, slow down).
 pub type Case = (String, Box<dyn FnOnce(&mut Shared) -> Result<(), String>>);
 
 /// One app process for every case that doesn't need its own environment.
@@ -56,6 +57,7 @@ fn main() -> ExitCode {
         screens::cases(),
         gauges::cases(),
         pace::cases(),
+        slow_down::cases(),
         about::cases(),
         clicks::cases(),
         hiding::cases(),

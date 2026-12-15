@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/15 09:38:15.793962
++ Revised: 	2026/12/15 18:30:16.883362
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -69,6 +69,7 @@ fn meter_state(meter: &session::MeterState) -> Value {
         "has_credits": meter.report.as_ref().is_some_and(|report| report.credits.is_some()),
         "has_account": meter.account.is_some(),
         "problem": meter.problem.as_ref().map(|problem| format!("{problem:?}")),
+        "shown_problem": meter.shown_problem().map(|problem| format!("{problem:?}")),
         "refreshing": meter.is_refreshing,
         "refreshes": meter.refreshes,
     })

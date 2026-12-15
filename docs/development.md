@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/15 12:24:54.988150
++ Revised: 	2026/12/15 18:40:05.449664
 -->
 
 # claudemeter development guide
@@ -81,6 +81,7 @@ Debug builds also read these, so the updater and the UI can be tested end to end
 | `CLAUDEMETER_UPDATE_REPLACE=<file>` | an update replaces this file instead of the running program, and the restart is reported, not done |
 | `CLAUDEMETER_UI_TEST=1` | the rendered UI test driver: stand-in usage and a fixed clock, no automatic update checks, no tray icon, the logon entry left alone |
 | `CLAUDEMETER_UI_TEST_NOW=<RFC 3339 time>` | with the driver: fix the clock at this time instead of the fixture's (an invalid time is logged and ignored) |
+| `CLAUDEMETER_UI_TEST_REFUSE_AFTER=<count>` | with the driver: the stand-in answers this many usage reads, then refuses each later one as a service asking to slow down (a count that isn't a number is logged and ignored) |
 | `CLAUDEMETER_UI_TEST_TRAY=1` | with the driver: show the real tray icon, for the real-input tests that click it |
 
 The clean-code limits (functions 40 lines, 4 parameters, nesting, no boolean flag parameters, reasons on every `#[expect]`) are Clippy lints, set in `Cargo.toml` and `clippy.toml`.
@@ -102,7 +103,7 @@ cargo test -p claudemeter-ui-tests --test rendered -- hidden     # only cases wh
 | `CLAUDEMETER_SHOW_TEST_WINDOW=1` | show the window while the tests run |
 | `CLAUDEMETER_UPDATE_BASELINES=1` | rewrite the baselines instead of comparing |
 
-What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; the pace forecast running out, in light English and dark Spanish (the warning arc and *Runs out in …*, at an earlier clock); clicking the header's tabs, gear and keep-on-top pin (green while on), Settings' tabs, and Refresh; hidden mode (the button, closing, clicking the X, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum). Every case also fails when its app logged an error it didn't expect, and when the app doesn't quit cleanly.
+What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; the pace forecast running out, in light English and dark Spanish (the warning arc and *Runs out in …*, at an earlier clock); a lone refusal from a service asking to slow down passing without a warning, the footer saying when the next try comes, in light English and dark Spanish; clicking the header's tabs, gear and keep-on-top pin (green while on), Settings' tabs, and Refresh; hidden mode (the button, closing, clicking the X, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum). Every case also fails when its app logged an error it didn't expect, and when the app doesn't quit cleanly.
 
 A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve an intended change, rerun with `CLAUDEMETER_UPDATE_BASELINES=1` and open every rewritten baseline: only the intended part changed, no text is clipped or overlapping, nothing personal is on screen. Then regenerate the README screenshots from them: `CLAUDEMETER_UPDATE_BASELINES=1 cargo test -p claudemeter-ui-tests --lib` (a test fails while they differ).
 

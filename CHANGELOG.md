@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/15 14:30:05.139661
++ Revised: 	2026/12/15 18:39:32.718833
 -->
 
 # Changelog
@@ -15,6 +15,7 @@ All notable changes to claudemeter are recorded here. The format follows
 ### Changed
 
 - Changed a single "the usage service asked to slow down" refusal to pass without a warning while figures are shown: the service allows about one read every two minutes, so a one-minute interval met one every few reads; refusals in a row still show
+- Changed the bottom line to say when the next try comes while the service's wait greys out Refresh now ("Updated 15:11 · next try 15:21")
 
 ### Fixed
 

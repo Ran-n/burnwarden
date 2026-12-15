@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/15 14:30:05.239238
++ Revised: 	2026/12/15 18:30:17.132259
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -54,6 +54,12 @@ impl MeterView {
         let is_waiting = session.is_waiting_out_a_refusal();
         let updated =
             meter.updated_at.map(|at| tr_with(language, Text::UpdatedAt, &[&format_clock(session.local(at))]));
+        // While the service's wait runs the button is greyed out: the footer says when it ends.
+        let next_try = meter
+            .waiting_until
+            .filter(|_| is_waiting)
+            .map(|at| tr_with(language, Text::NextTryAt, &[&format_clock(session.local(at))]));
+        let updated = [updated, next_try].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let session = self.session.clone();
         div()
             .flex()
@@ -61,7 +67,7 @@ impl MeterView {
             .justify_between()
             .text_xs()
             .text_color(cx.theme().muted_foreground)
-            .child(div().children(updated))
+            .child(div().child(updated))
             .child(
                 Button::new("refresh")
                     .xsmall()

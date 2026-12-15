@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/10 10:04:24.552960
++ Revised: 	2026/12/15 18:30:16.712810
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -46,7 +46,7 @@ pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
 fn usage_source() -> Result<Arc<dyn UsageSource>, String> {
     #[cfg(debug_assertions)]
     if crate::driver::is_active() {
-        return Ok(Arc::new(crate::stand_in::StandInUsage));
+        return Ok(Arc::new(crate::stand_in::StandInUsage::from_env()));
     }
     let sign_in = CredentialsFile::for_user().ok_or("no home folder was found for this user")?;
     tracing::info!(target: "claudemeter", "reading Claude Code's sign-in");
