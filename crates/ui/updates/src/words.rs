@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.029669
-+ Revised: 	2026/12/10 10:04:38.607794
++ Revised: 	2026/12/20 00:23:23.500711
 */
 
 //! Every updater sentence about the status, translated, built from typed reasons (never raw error
@@ -9,7 +9,7 @@
 
 use chrono::{DateTime, FixedOffset};
 use settings::Language;
-use ui::{Text, format_clock, http_reason, tr, tr_with};
+use ui::{Text, format_moment, http_reason, tr, tr_with};
 use update::{Build, ReleaseError, Status, Target};
 
 pub(crate) use problems::problem_line;
@@ -51,7 +51,7 @@ fn reasons(language: Language, reasons: &[(String, ReleaseError)]) -> String {
 /// The Settings line for a status; `checked` is the local time of the last successful check.
 pub(crate) fn status_line(language: Language, status: Option<&Status>, checked: &str) -> String {
     match status {
-        None => tr(language, Text::UpdateNotChecked).to_owned(),
+        None => tr_with(language, Text::UpdateLastChecked, &[checked]),
         Some(Status::SourceBuild) => tr(language, Text::UpdateSourceBuild).to_owned(),
         Some(Status::UpToDate) => tr_with(language, Text::UpdateUpToDate, &[checked]),
         Some(Status::Available(offer)) => {
@@ -63,10 +63,15 @@ pub(crate) fn status_line(language: Language, status: Option<&Status>, checked: 
     }
 }
 
-/// "at 14:02" for the last successful check on the session's clock, or "never" before one.
-pub(crate) fn checked_when(language: Language, checked: Option<DateTime<FixedOffset>>) -> String {
+/// "at 14:02" for the last successful check on the session's clock ("on Dec 18, 2026 at 14:02"
+/// when that wasn't today), or "never" before one.
+pub(crate) fn checked_when(
+    language: Language,
+    checked: Option<DateTime<FixedOffset>>,
+    now: DateTime<FixedOffset>,
+) -> String {
     match checked {
-        Some(at) => tr_with(language, Text::CheckedAt, &[&format_clock(at)]),
+        Some(at) => format_moment(language, at, now, (Text::CheckedAt, Text::CheckedOn)),
         None => tr(language, Text::CheckedNever).to_owned(),
     }
 }
@@ -93,10 +98,18 @@ mod tests {
     #[test]
     fn a_check_time_reads_at_the_clock_or_never() {
         let at = DateTime::parse_from_rfc3339("2026-12-10T14:02:00+01:00").unwrap();
-        assert_eq!(checked_when(Language::English, Some(at)), "at 14:02");
-        assert_eq!(checked_when(Language::Spanish, Some(at)), "a las 14:02");
-        assert_eq!(checked_when(Language::English, None), "never");
-        assert_eq!(checked_when(Language::Spanish, None), "nunca");
+        let later = at + chrono::Duration::days(2);
+        assert_eq!(checked_when(Language::English, Some(at), at), "at 14:02");
+        assert_eq!(checked_when(Language::Spanish, Some(at), at), "a las 14:02");
+        assert_eq!(checked_when(Language::English, Some(at), later), "on Dec 10, 2026 at 14:02");
+        assert_eq!(checked_when(Language::Spanish, Some(at), later), "el 10 dic 2026 a las 14:02");
+        assert_eq!(checked_when(Language::English, None, at), "never");
+        assert_eq!(checked_when(Language::Spanish, None, at), "nunca");
+    }
+
+    #[test]
+    fn before_this_runs_first_check_the_last_one_is_named() {
+        assert_eq!(status_line(Language::English, None, "at 14:02"), "Last checked at 14:02.");
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.336942
-+ Revised: 	2026/12/15 20:03:08.929401
++ Revised: 	2026/12/20 00:23:14.956441
 */
 
 //! The start-at-logon entry: this program, hidden in the tray.
@@ -26,17 +26,35 @@ fn entry_name(program: &Path) -> &'static str {
     if stem.eq_ignore_ascii_case(LEGACY_NAME) { LEGACY_NAME } else { NAME }
 }
 
+/// This program's entry, as the app writes it.
+fn own_entry() -> std::io::Result<LogonEntry> {
+    let program = std::env::current_exe()?;
+    Ok(LogonEntry { name: entry_name(&program).to_owned(), program, arguments: vec![MINIMIZED.to_owned()] })
+}
+
+/// Under the test driver, or a copy kept in a folder of its own.
+fn is_apart() -> bool {
+    crate::driver::is_active() || crate::paths::home_override().is_some()
+}
+
+/// Whether the system starts this program at logon: what the setting was when the settings file
+/// that said so is lost. Not knowing counts as no.
+pub fn is_on() -> bool {
+    !is_apart()
+        && own_entry().and_then(|entry| entry.is_ours()).unwrap_or_else(|error| {
+            tracing::warn!(target: "burnwarden::logon", %error, "start at logon couldn't be read");
+            false
+        })
+}
+
 /// Nothing under the test driver, and nothing for a copy kept in a folder of its own: neither may
 /// touch the user's real entry.
 pub fn sync() -> LogonSync {
-    let is_apart = crate::driver::is_active() || crate::paths::home_override().is_some();
-    Arc::new(move |choice: LogonChoice| {
-        if is_apart {
+    Arc::new(|choice: LogonChoice| {
+        if is_apart() {
             return Ok(());
         }
-        let program = std::env::current_exe()?;
-        let name = entry_name(&program);
-        let entry = LogonEntry { name: name.to_owned(), program, arguments: vec![MINIMIZED.to_owned()] };
+        let entry = own_entry()?;
         let wish = match choice {
             LogonChoice::On => LogonWish::Present,
             LogonChoice::Off => LogonWish::Absent,
@@ -45,8 +63,9 @@ pub fn sync() -> LogonSync {
             tracing::info!(target: "burnwarden::logon", ?choice, "start at logon changed");
         }
         // A copy that updated itself from claudemeter left its old entry: this program's only.
+        let is_legacy = entry.name == LEGACY_NAME;
         let legacy = LogonEntry { name: LEGACY_NAME.to_owned(), ..entry };
-        if name != LEGACY_NAME && legacy.remove_if_ours()? {
+        if !is_legacy && legacy.remove_if_ours()? {
             tracing::info!(target: "burnwarden::logon", "claudemeter's start-at-logon entry removed");
         }
         Ok(())

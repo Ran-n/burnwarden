@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.220425
-+ Revised: 	2026/12/15 12:40:37.023438
++ Revised: 	2026/12/20 00:23:20.256892
 */
 
 //! The window under the real mouse: the system's move loop from the header (the app's own title
@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use desktop::real_input::pointer::{Cursor, click, drag, move_to, of_process};
 use desktop::real_input::screen::{Area, Decoy, client_to_screen, foreground_pid, window_area};
-use ui_tests::layout::{Colors, header_controls, header_parts};
+use ui_tests::layout::{Colors, header_controls};
 use ui_tests::{Home, TestApp};
 
 use crate::{Case, launch, settled_header};
@@ -137,6 +137,7 @@ fn first_click_counts() -> Result<(), String> {
     let home = Home::new("real-first-click")?;
     let mut app = launch(&home, &[])?;
     let pid = app.pid();
+    settled_header(&mut app)?;
     let colors = Colors::from_state(&app.state()?)?;
     let controls = header_controls(&app.capture()?, &colors)?;
     let credits = client_to_screen(app.window()?, controls[1].center()).map_err(|error| error.to_string())?;
@@ -159,17 +160,18 @@ fn first_click_counts() -> Result<(), String> {
 fn hover_shows_a_tooltip() -> Result<(), String> {
     let home = Home::new("real-hover")?;
     let mut app = launch(&home, &[])?;
-    let colors = Colors::from_state(&app.state()?)?;
-    let before = app.capture()?;
-    let gear = header_parts(&before, &colors)?.settings;
+    let gear = settled_header(&mut app)?.settings;
+    let shown = app.capture()?;
     let at = client_to_screen(app.window()?, gear.center()).map_err(|error| error.to_string())?;
     // GPUI shows tooltips only in the active window, and the window may have started behind the
     // previous case's: a click on empty space below the panel brings it forward, as a person would.
-    let empty = client_to_screen(app.window()?, (before.width as i32 / 2, before.height as i32 - 50))
+    let empty = client_to_screen(app.window()?, (shown.width as i32 / 2, shown.height as i32 - 50))
         .map_err(|error| error.to_string())?;
-    let during = {
+    let (before, during) = {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         click(empty.0, empty.1, &of_process(app.pid())).map_err(|error| error.to_string())?;
+        // Only now: what activating the window redraws is no tooltip.
+        let before = app.capture()?;
         // Onto the gear in small steps from below it, as a hand moves.
         for step in (0..=HOVER_STEPS).rev() {
             move_to(at.0, at.1 + step * 4).map_err(|error| error.to_string())?;
@@ -177,7 +179,7 @@ fn hover_shows_a_tooltip() -> Result<(), String> {
         sleep(Duration::from_millis(1500));
         let capture = desktop::test_window::capture(app.window()?).map_err(|error| error.to_string())?;
         move_to(at.0, at.1 + gear.height as i32 * 4).map_err(|error| error.to_string())?;
-        capture
+        (before, capture)
     };
     let margin = 6;
     let changed = (0..during.height.min(before.height))

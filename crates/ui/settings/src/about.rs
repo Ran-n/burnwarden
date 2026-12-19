@@ -1,17 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/15 20:03:12.030776
++ Revised: 	2026/12/20 00:23:21.543994
 */
 
-//! Who made the app, its version, license and links.
+//! Who made the app, its version, license and links, Credits among them.
 
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{IconName, Sizable};
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Styled, Window, div, px};
-use settings::Language;
+use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, Window, div, px};
+use session::Session;
+use settings::{Language, SettingsTab};
 use ui::{Text, VectorPicture, tr, tr_with};
+
+use crate::credits;
 
 /// The license with its version, as every mention must name it.
 pub const LICENSE_NAME: &str = "PayBack License (PBL) v2.0";
@@ -31,7 +34,8 @@ static LOGO_LIGHT: VectorPicture =
 static LOGO_DARK: VectorPicture =
     VectorPicture::new("Breren logo", include_bytes!("../../../../assets/branding/breren-logo-dark.svg"));
 
-pub fn render(language: Language, build: update::Build, window: &mut Window, cx: &mut App) -> AnyElement {
+pub fn render(session: &Entity<Session>, build: update::Build, window: &mut Window, cx: &mut App) -> AnyElement {
+    let language = session.read(cx).language();
     let muted = cx.theme().muted_foreground;
     let app_icon = APP_ICON.square(px(APP_ICON_SIZE), window, cx);
     div()
@@ -49,10 +53,9 @@ pub fn render(language: Language, build: update::Build, window: &mut Window, cx:
         .child(tr_with(language, Text::Author, &[AUTHOR]))
         .child(publisher(language, window, cx))
         .child(license(language))
-        .child(div().text_xs().text_color(muted).child(tr(language, Text::ThirdParty)))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::UnofficialNote)))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::NotAffiliated)))
-        .child(links(language))
+        .child(links(session, language))
         .into_any_element()
 }
 
@@ -82,7 +85,13 @@ fn publisher(language: Language, window: &mut Window, cx: &mut App) -> AnyElemen
         .into_any_element()
 }
 
-fn links(language: Language) -> AnyElement {
+fn links(session: &Entity<Session>, language: Language) -> AnyElement {
+    let session = session.clone();
+    let credits = Button::new("credits")
+        .small()
+        .ghost()
+        .label(tr(language, Text::Credits))
+        .on_click(move |_, _, cx| credits::open(&session, SettingsTab::Credits, cx));
     let links = [
         ("source", Text::SourceCode, REPOSITORY.to_owned()),
         ("changelog", Text::Changelog, format!("{REPOSITORY}/blob/main/CHANGELOG.md")),
@@ -101,5 +110,6 @@ fn links(language: Language) -> AnyElement {
                 .label(tr(language, label))
                 .on_click(move |_, _, cx| cx.open_url(&url))
         }))
+        .child(credits)
         .into_any_element()
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:47:12.040032
-+ Revised: 	2026/12/15 20:03:10.267561
++ Revised: 	2026/12/20 00:23:17.760324
 */
 
 //! Limit resets the plan grants (`cedar_ember` in the usage answer): each wipes the usage of some
@@ -18,8 +18,6 @@ pub struct ResetGrant {
     pub total: u32,
     /// When unused resets of this grant lapse.
     pub ends_at: Option<DateTime<Utc>>,
-    /// Whether one could be used right now.
-    pub usable_now: bool,
 }
 
 impl ResetGrant {
@@ -39,7 +37,7 @@ mod tests {
     use super::*;
 
     fn grant(left: u32) -> ResetGrant {
-        ResetGrant { label: "Reset".to_owned(), left, total: 1, ends_at: None, usable_now: left > 0 }
+        ResetGrant { label: "Reset".to_owned(), left, total: 1, ends_at: None }
     }
 
     #[test]

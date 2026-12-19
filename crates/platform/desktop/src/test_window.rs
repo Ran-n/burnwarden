@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:49.643731
-+ Revised: 	2026/12/15 09:38:16.742960
++ Revised: 	2026/12/20 00:23:18.296916
 */
 
 //! Another process's window, for the rendered UI tests: find it, capture its pixels with
@@ -29,8 +29,8 @@ mod imp {
     };
     use windows_sys::Win32::Storage::Xps::PrintWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClientRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CHAR, WM_CLOSE,
-        WM_KEYDOWN, WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+        EnumWindows, GetClientRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE, WM_LBUTTONDOWN,
+        WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
     };
 
     use super::Capture;
@@ -39,8 +39,6 @@ mod imp {
     const LEFT_BUTTON: usize = 0x0001;
     /// One notch of a mouse wheel (`WHEEL_DELTA`).
     const WHEEL_NOTCH: i32 = 120;
-    /// `VK_RETURN`.
-    const ENTER: usize = 0x0D;
     /// `PW_CLIENTONLY | PW_RENDERFULLCONTENT`: the client area, DirectX content included.
     const PRINT_FLAGS: u32 = 1 | 2;
 
@@ -145,15 +143,6 @@ mod imp {
         post(hwnd, WM_MOUSEWHEEL, delta << 16, (point.x, point.y))
     }
 
-    pub fn type_text(hwnd: isize, text: &str) -> io::Result<()> {
-        text.encode_utf16().try_for_each(|unit| post(hwnd, WM_CHAR, usize::from(unit), (0, 0)))
-    }
-
-    pub fn press_enter(hwnd: isize) -> io::Result<()> {
-        post(hwnd, WM_KEYDOWN, ENTER, (0, 0))?;
-        post(hwnd, WM_KEYUP, ENTER, (0, 0))
-    }
-
     pub fn close(hwnd: isize) -> io::Result<()> {
         post(hwnd, WM_CLOSE, 0, (0, 0))
     }
@@ -182,14 +171,6 @@ mod imp {
     }
 
     pub fn scroll(_hwnd: isize, _x: i32, _y: i32, _notches: i32) -> io::Result<()> {
-        Err(io::Error::from(io::ErrorKind::Unsupported))
-    }
-
-    pub fn type_text(_hwnd: isize, _text: &str) -> io::Result<()> {
-        Err(io::Error::from(io::ErrorKind::Unsupported))
-    }
-
-    pub fn press_enter(_hwnd: isize) -> io::Result<()> {
         Err(io::Error::from(io::ErrorKind::Unsupported))
     }
 
@@ -222,15 +203,6 @@ pub fn click(hwnd: isize, x: i32, y: i32) -> io::Result<()> {
 /// scrolls down. Posted, like the clicks.
 pub fn scroll(hwnd: isize, x: i32, y: i32, notches: i32) -> io::Result<()> {
     imp::scroll(hwnd, x, y, notches)
-}
-
-/// Types into whatever has the keyboard focus inside the window, as posted characters.
-pub fn type_text(hwnd: isize, text: &str) -> io::Result<()> {
-    imp::type_text(hwnd, text)
-}
-
-pub fn press_enter(hwnd: isize) -> io::Result<()> {
-    imp::press_enter(hwnd)
 }
 
 /// Asks the window to close, like its close button.

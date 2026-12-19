@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/15 20:03:10.237696
++ Revised: 	2026/12/20 00:23:17.420716
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -58,20 +58,21 @@ pub fn parse_profile(bytes: &[u8]) -> Result<Account, UsageError> {
 }
 
 /// Account JSON (`/api/oauth/account`) into the linked API organisation: the membership whose
-/// organisation can use the API but not chat. A malformed id or name is logged; the organisation
-/// is then shown without its balance, or not at all when it has no name.
+/// organisation can use the API but not chat, the first with a name. A malformed id or name is logged; the organisation
+/// is then shown without its balance, or not at all when none has a name.
 pub fn parse_linked_org(bytes: &[u8]) -> Result<Option<LinkedOrg>, UsageError> {
     let root = object(bytes)?;
     let Some(memberships) = root["memberships"].as_array() else { return Ok(None) };
-    let Some(membership) = memberships.iter().find(|membership| is_api_only(&membership["organization"])) else {
-        return Ok(None);
-    };
-    let organization = &membership["organization"];
-    let Some(name) = text(&organization["name"]) else {
-        tracing::warn!(target: LOG, "the linked API organisation has no name; it isn't shown");
-        return Ok(None);
-    };
-    let uuid = text(&organization["uuid"]).filter(|uuid| is_uuid(uuid));
+    let named =
+        memberships.iter().filter(|membership| is_api_only(&membership["organization"])).find_map(|membership| {
+            let name = text(&membership["organization"]["name"]);
+            if name.is_none() {
+                tracing::warn!(target: LOG, "a linked API organisation has no name; it isn't shown");
+            }
+            name.map(|name| (membership, name))
+        });
+    let Some((membership, name)) = named else { return Ok(None) };
+    let uuid = text(&membership["organization"]["uuid"]).filter(|uuid| is_uuid(uuid));
     if uuid.is_none() {
         tracing::warn!(target: LOG, "the linked API organisation's id is missing or malformed; its balance isn't read");
     }
@@ -191,7 +192,6 @@ fn reset_grant(grant: &Value) -> Option<ResetGrant> {
         left: u32::try_from(grant["resets_left"].as_u64()?).ok()?,
         total: u32::try_from(grant["resets_total"].as_u64().unwrap_or(0)).ok()?,
         ends_at: time(&grant["ends_at"]),
-        usable_now: grant["usable_now"].as_bool().unwrap_or(false),
     })
 }
 

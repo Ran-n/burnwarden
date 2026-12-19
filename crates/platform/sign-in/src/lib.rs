@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.539053
-+ Revised: 	2026/12/15 20:03:10.854056
++ Revised: 	2026/12/20 00:23:18.431866
 */
 
 //! Claude Code's sign-in, as it stores it: `<config>/.credentials.json`, where `<config>` is
@@ -80,6 +80,15 @@ pub trait ReadSignIn: Send + Sync {
     fn read(&self) -> Result<SignIn, SignInError>;
 }
 
+/// The folder [`CONFIG_DIR_VARIABLE`] names; an empty one counts as not set.
+fn config_dir() -> Option<PathBuf> {
+    named_folder(std::env::var_os(CONFIG_DIR_VARIABLE))
+}
+
+fn named_folder(value: Option<std::ffi::OsString>) -> Option<PathBuf> {
+    value.filter(|folder| !folder.is_empty()).map(PathBuf::from)
+}
+
 /// The credentials file at a fixed path, read again on every call so a renewal is seen.
 #[derive(Debug, Clone)]
 pub struct CredentialsFile {
@@ -93,8 +102,8 @@ impl CredentialsFile {
 
     /// Where Claude Code keeps it for this user; `None` without a home folder.
     pub fn for_user() -> Option<Self> {
-        let folder = match std::env::var_os(CONFIG_DIR_VARIABLE) {
-            Some(folder) => PathBuf::from(folder),
+        let folder = match config_dir() {
+            Some(folder) => folder,
             None => directories::BaseDirs::new()?.home_dir().join(".claude"),
         };
         Some(Self::at(folder.join(CREDENTIALS_FILE)))
@@ -182,6 +191,12 @@ mod tests {
         assert_eq!(file.read().unwrap().token.reveal(), "sk-test");
         std::fs::write(file.path(), br#"{"claudeAiOauth":{"accessToken":"renewed"}}"#).unwrap();
         assert_eq!(file.read().unwrap().token.reveal(), "renewed");
+    }
+
+    #[test]
+    fn an_empty_folder_variable_counts_as_not_set() {
+        assert_eq!(named_folder(Some("".into())), None);
+        assert_eq!(named_folder(Some("there".into())), Some(PathBuf::from("there")));
     }
 
     #[test]

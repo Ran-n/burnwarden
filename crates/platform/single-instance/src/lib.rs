@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.615201
-+ Revised: 	2026/12/15 20:03:10.955688
++ Revised: 	2026/12/20 00:23:18.695911
 */
 
 //! One running copy per user. The first holds a lock file and listens on a loopback port; a later
@@ -13,7 +13,7 @@ use std::fs::{File, TryLockError};
 use std::io::{self, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub use listener::{Listener, Unheard};
 
@@ -67,9 +67,28 @@ impl Instance {
     }
 }
 
+/// Between looks for the port file.
+const PORT_POLL: Duration = Duration::from_millis(50);
+
+/// The port file's text. A copy that has only just started holds the lock for a moment before it
+/// names its port, so a missing file is waited for, up to [`TIMEOUT`].
+fn read_port(port_file: &Path) -> io::Result<String> {
+    let deadline = Instant::now() + TIMEOUT;
+    loop {
+        match std::fs::read_to_string(port_file) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound && Instant::now() < deadline => {
+                std::thread::sleep(PORT_POLL);
+            }
+            // Created, but its number not written yet.
+            Ok(text) if text.is_empty() && Instant::now() < deadline => std::thread::sleep(PORT_POLL),
+            read => return read,
+        }
+    }
+}
+
 /// Asks the copy holding `lock_file` to show its window.
 pub fn ask_to_show(lock_file: &Path) -> io::Result<()> {
-    let text = std::fs::read_to_string(port_file(lock_file))?;
+    let text = read_port(&port_file(lock_file))?;
     let port: u16 = text.trim().parse().map_err(|_| io::Error::from(io::ErrorKind::InvalidData))?;
     let mut stream = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, port).into(), TIMEOUT)?;
     stream.set_write_timeout(Some(TIMEOUT))?;

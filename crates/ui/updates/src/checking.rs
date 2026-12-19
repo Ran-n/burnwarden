@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/15 20:03:12.268811
++ Revised: 	2026/12/20 00:23:23.075218
 */
 
 //! The schedule and the check itself.
@@ -149,7 +149,8 @@ impl Updater {
                     self.problem = None;
                 }
                 self.status = Some(status);
-                let at = now();
+                // The session's clock, as the line that shows it reads (the same as `now` but in tests).
+                let at = self.session.read(cx).now().timestamp();
                 self.session.update(cx, |session, cx| session.update_settings(|s| s.updates.last_check = Some(at), cx));
             }
         }
@@ -167,9 +168,13 @@ impl Updater {
         cx.notify();
     }
 
-    /// Offers the skipped version again and checks at once.
+    /// Offers the skipped version again and checks at once. The line that it is skipped goes now:
+    /// a check that fails would leave it there, with no button to undo it.
     pub fn stop_skipping(&mut self, cx: &mut Context<Self>) {
         self.session.update(cx, |session, cx| session.update_settings(|s| s.updates.skipped_version = None, cx));
+        if matches!(self.status, Some(Status::Skipped(_))) {
+            self.status = None;
+        }
         self.check_now(CheckOrigin::User, cx);
     }
 }

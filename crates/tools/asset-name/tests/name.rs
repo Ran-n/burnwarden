@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.127127
-+ Revised: 	2026/12/15 20:03:11.148764
++ Revised: 	2026/12/20 00:23:18.993180
 */
 
 use std::process::Command;
@@ -56,4 +56,5 @@ fn wrong_inputs_give_a_reason() {
     assert!(run(&["plan9"], None).1.contains("unknown target"));
     assert!(run(&["linux-x86_64"], None).1.contains("unknown target"), "only Windows is supported");
     assert!(run(&["windows-x86_64", "zip"], None).1.contains("unknown form"));
+    assert!(run(&["windows-x86_64", "setup", "junk"], None).1.contains("unexpected argument"));
 }

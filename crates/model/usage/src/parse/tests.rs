@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/15 10:03:38.774286
++ Revised: 	2026/12/20 00:23:17.611433
 */
 
 use chrono::TimeZone;
@@ -104,8 +104,8 @@ fn a_profile_without_a_display_name_uses_the_full_name() {
 fn reset_grants_count_what_is_left() {
     let resets = parse_usage(USAGE).unwrap().resets;
     assert_eq!(resets.len(), 3);
-    assert_eq!((resets[0].left, resets[0].total, resets[0].usable_now), (0, 1, false));
-    assert_eq!((resets[1].left, resets[1].usable_now), (1, true));
+    assert_eq!((resets[0].left, resets[0].total), (0, 1));
+    assert_eq!(resets[1].left, 1);
     assert_eq!(resets[1].ends_at, Some(Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap()));
     assert_eq!(crate::resets_left(&resets), 2);
 }
@@ -126,6 +126,15 @@ fn the_linked_org_is_the_api_only_membership() {
         Ok(None)
     );
     assert_eq!(parse_linked_org(br#"{}"#), Ok(None));
+}
+
+#[test]
+fn an_api_organisation_without_a_name_gives_way_to_the_next() {
+    let json = br#"{"memberships":[{"organization":{"name":" ","capabilities":["api"]}},
+        {"organization":{"name":"Second","capabilities":["api"]}}]}"#;
+    assert_eq!(parse_linked_org(json).unwrap().map(|org| org.name).as_deref(), Some("Second"));
+    let nameless = br#"{"memberships":[{"organization":{"capabilities":["api"]}}]}"#;
+    assert_eq!(parse_linked_org(nameless), Ok(None));
 }
 
 #[test]

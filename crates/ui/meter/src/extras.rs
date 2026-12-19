@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/10 08:01:56.185075
++ Revised: 	2026/12/20 00:23:20.723641
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -142,7 +142,7 @@ mod tests {
     use super::*;
 
     fn grant(left: u32, ends_at: Option<DateTime<Utc>>) -> ResetGrant {
-        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at, usable_now: left > 0 }
+        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at }
     }
 
     fn at(day: u32) -> DateTime<Utc> {

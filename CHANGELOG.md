@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/19 23:32:54.944889
++ Revised: 	2026/12/20 00:23:14.150940
 -->
 
 # Changelog
@@ -12,12 +12,28 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+### Added
+
+- Added a Credits page, opened from About, with every library the app is built from and its license to read there
+
 ### Changed
 
+- Changed the times of figures and update checks from another day to say the day too
+- Changed amounts of money to group their thousands the way each language does
+- Changed the first start after claudemeter, while an older copy still runs, to leave all its folders in use for that run, so nothing that copy saves is lost
+- Changed a second start of the app to wait for a copy that has only just started instead of saying it doesn't answer
 - Changed the guides to describe the new tray icon, the reasons behind the new logo and how the takeover of claudemeter is tested
 
 ### Fixed
 
+- Fixed start at logon being switched off, without a word, after the settings file was damaged or couldn't be read
+- Fixed Settings saying *Not checked yet* after every start instead of when updates were last checked
+- Fixed a skipped version staying marked as skipped, with no way back, when the check after *Stop skipping* failed
+- Fixed the same problem being shown twice, for the usage and for the account, and a lone request to slow down shown for the account
+- Fixed an empty plan name, or a linked API organisation without a name, hiding the one that could be shown
+- Fixed old log files of claudemeter being kept for good when a day had logs under both names
+- Fixed an empty `CLAUDE_CONFIG_DIR` being taken for a folder
+- Fixed the path of the program, which holds the user's name, reaching the log when an update couldn't be started
 - Fixed the build command in the UI tests' instructions, which named the package `Burnwarden` instead of `burnwarden`
 - Fixed the real-input tray test failing when Windows keeps the icon among the hidden icons: it now opens them, as a person would
 

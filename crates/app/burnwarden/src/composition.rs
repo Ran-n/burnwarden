@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/15 20:03:08.639649
++ Revised: 	2026/12/20 00:23:14.803782
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -34,7 +34,12 @@ pub struct Wiring {
 
 pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
     let settings_file = Arc::new(JsonSettingsFile::new(paths.settings.clone()));
-    let (settings, notice) = load_settings(settings_file.as_ref(), paths);
+    let (mut settings, notice) = load_settings(settings_file.as_ref(), paths);
+    // Defaults standing in for a lost file take start at logon from the system's own entry: the
+    // default (off) would have the app remove the entry the user had asked for.
+    if notice.is_some() {
+        settings.system.start_at_logon = crate::logon::is_on();
+    }
     // A file that couldn't be read may still hold the user's settings: never save defaults over it.
     let store: Arc<dyn SettingsStore> =
         if notice == Some(Notice::SettingsUnreadable) { Arc::new(LeftAlone) } else { settings_file };

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/19 23:32:54.821962
++ Revised: 	2026/12/20 00:23:23.653445
 -->
 
 # Burnwarden development guide
@@ -50,7 +50,7 @@ One Cargo workspace; crates are grouped by layer (see [design decisions D1](desi
 | `tools/ui-tests` | `burnwarden-ui-tests` | Rendered UI tests and the README screenshots |
 | `tools/test-forge` | `burnwarden-test-forge` | A local stand-in for GitHub and GitLab |
 
-Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/theme` (the light and dark palettes), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `.github/workflows/` (`ci.yml` on every push, `release.yml` on a tag).
+Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/theme` (the light and dark palettes), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `.github/workflows/` (`ci.yml` on every push to main and every pull request, `release.yml` on a tag).
 
 ---
 
@@ -135,7 +135,7 @@ Burnwarden supports Windows only, so each release has two programs, each with a 
 
 The names come from one function (`update::asset_name`, and `update::bridge_asset_name` for the old names); CI gets them from `burnwarden-asset-name <target> portable|setup [--bridge]` and copies each program to its old name byte for byte. A release build is compiled with `BURNWARDEN_RELEASE_TARGET=windows-x86_64`.
 
-**The installer, locally** (Inno Setup 6: `winget install JRSoftware.InnoSetup`):
+**The installer, locally** (Inno Setup 6: `winget install JRSoftware.InnoSetup --version 6.7.1`, the version the release workflow uses; Inno Setup 7 changed calls the script makes):
 
 ```powershell
 $env:BURNWARDEN_RELEASE_TARGET = 'windows-x86_64'; cargo build --release -p burnwarden
@@ -163,7 +163,7 @@ The test script installs into a scratch folder under `target/` and deletes nothi
    The key files keep the app's old name: the keys didn't change with it, and must not (claudemeter's copies trust only them).
 
    Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | burnwarden-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text). The tool never overwrites a `.minisig`: remove it to sign again.
-5. Upload the four `.minisig` files to the draft, attach the full set of 12 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`. Codeberg caps release files per account (1.5 GiB, `GET /api/v1/user/quota`); when an upload is refused with *quota exceeded*, free space only from this repo's older releases (oldest first, never its latest), and if that isn't enough leave the Codeberg release with its notes and a line pointing to the GitHub release. As of 2026-12-16 Codeberg has no files for 0.1.0 and 0.2.x, and 0.3.0 lacks its portable program (removed to fit 0.4.0's 12 files); GitHub has them all.
+5. Upload the four `.minisig` files to the draft, attach the full set of 12 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`. Codeberg caps release files per account (1.5 GiB, `GET /api/v1/user/quota`); when an upload is refused with *quota exceeded*, free space from this repo's older releases (oldest first, never its latest), then from the account's other repos' older ones the same way, and if that isn't enough leave the Codeberg release with its notes and a line pointing to the GitHub release. As of 2026-12-16 Codeberg has no files for 0.1.0 and 0.2.x, and 0.3.0 lacks its portable program (removed to fit 0.4.0's 12 files); GitHub has them all.
 
 **The elevated helper.** `burnwarden --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 3 (swapped, but the all-users installed-app record wasn't updated; 2 stays the usage error), writing the reason to `<download>.reason` for 3, and for 1 once the download itself passed its file checks. It isn't for people to run.
 

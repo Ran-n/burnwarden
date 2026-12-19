@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/15 12:24:56.540075
++ Revised: 	2026/12/20 00:23:20.422765
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -87,7 +87,7 @@ fn hidden_by_the_button() -> Result<(), String> {
     app.click(button.center())?;
     let hidden = app.wait_for(SOON, is_hidden)?;
     // Where the window comes back. GPUI gives it only to a window it shows itself, and this one is
-    // shown cloaked, so it can't be measured here; `gui::window_options` has its own test.
+    // shown cloaked, so it can't be measured here; `window_geometry::window_options` has its own test.
     let saved = &hidden["settings"]["window"];
     if (saved["width"].as_f64(), saved["height"].as_f64()) != (Some(f64::from(NORMAL.0)), Some(f64::from(NORMAL.1))) {
         return Err(format!("hidden, but its place was saved as {saved}"));

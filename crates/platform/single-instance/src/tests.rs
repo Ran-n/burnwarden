@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.695621
-+ Revised: 	2026/12/10 12:52:41.426483
++ Revised: 	2026/12/20 00:23:18.832977
 */
 
 use std::sync::mpsc;
@@ -61,6 +61,22 @@ fn a_port_file_of_another_copy_is_left_alone() {
     std::fs::write(port_file(&lock), "1").unwrap();
     drop(listener);
     assert_eq!(std::fs::read_to_string(port_file(&lock)).unwrap(), "1");
+}
+
+#[test]
+fn a_copy_that_has_only_just_started_is_waited_for() {
+    let folder = tempfile::tempdir().unwrap();
+    let lock = folder.path().join("app.lock");
+    let instance = first(&lock);
+    let (shown, shows) = mpsc::channel();
+    let asking = std::thread::spawn({
+        let lock = lock.clone();
+        move || ask_to_show(&lock)
+    });
+    std::thread::sleep(Duration::from_millis(200));
+    let _listener = instance.listen(move || shown.send(()).unwrap()).unwrap();
+    asking.join().unwrap().unwrap();
+    shows.recv_timeout(Duration::from_secs(5)).unwrap();
 }
 
 #[test]

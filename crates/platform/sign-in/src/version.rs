@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:46:38.241417
-+ Revised: 	2026/12/15 20:03:10.883008
++ Revised: 	2026/12/20 00:23:18.537844
 */
 
 //! Which Claude Code version runs here, from the `*Version` fields of Claude Code's own
@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
-use crate::CONFIG_DIR_VARIABLE;
+use crate::config_dir;
 
 /// `.claude.json` holds history and grows; past this it isn't read.
 const SIZE_LIMIT: u64 = 32 * 1024 * 1024;
@@ -66,8 +66,8 @@ fn version_in(path: &Path) -> Option<String> {
 
 /// `$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json`.
 fn state_file() -> Option<PathBuf> {
-    match std::env::var_os(CONFIG_DIR_VARIABLE) {
-        Some(folder) => Some(PathBuf::from(folder).join(".claude.json")),
+    match config_dir() {
+        Some(folder) => Some(folder.join(".claude.json")),
         None => Some(directories::BaseDirs::new()?.home_dir().join(".claude.json")),
     }
 }

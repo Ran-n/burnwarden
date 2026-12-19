@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/15 20:03:12.134284
++ Revised: 	2026/12/20 00:23:22.333462
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -88,6 +88,7 @@ texts! {
     NoLimits => "Your plan reports no limits right now.", "Tu plan no informa de límites ahora mismo.";
     Refreshing => "Refreshing…", "Actualizando…";
     UpdatedAt => "Updated {}", "Actualizado a las {}";
+    UpdatedOn => "Updated {}", "Actualizado el {}";
     NextTryAt => "next try {}", "reintento a las {}";
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
     ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
@@ -105,6 +106,8 @@ texts! {
     ProblemUnreadable => "The usage service answered in a way this version doesn't understand. Check for an update in Settings.",
         "El servicio de uso respondió de una forma que esta versión no entiende. Busca una actualización en Ajustes.";
     ShowingOlder => "Showing the figures from {}.", "Se muestran los datos de las {}.";
+    ShowingOlderDay => "Showing the figures from {}.", "Se muestran los datos del {}.";
+    DayAndTime => "{} at {}", "{} a las {}";
 
     // Settings
     SectionMeter => "Usage", "Uso";
@@ -134,8 +137,10 @@ texts! {
     Author => "Author: {}", "Autor: {}";
     PublishedBy => "Published by", "Publicada por";
     License => "License:", "Licencia:";
-    ThirdParty => "Includes GPUI and GPUI Kit (Apache-2.0) and other open-source crates, listed in the source's Cargo.lock.",
-        "Incluye GPUI y GPUI Kit (Apache-2.0) y otras bibliotecas libres, indicadas en el Cargo.lock del código fuente.";
+    Credits => "Credits", "Créditos";
+    CreditsIntro => "Burnwarden is built with these libraries. Each license is here to read.",
+        "Burnwarden está hecha con estas bibliotecas. Cada licencia se puede leer aquí.";
+    BackToAbout => "Back to About", "Volver a Acerca de";
     NotAffiliated => "Not made or endorsed by Anthropic. Claude is a trademark of Anthropic.",
         "No está hecha ni respaldada por Anthropic. Claude es una marca de Anthropic.";
     SourceCode => "Source code", "Código fuente";
@@ -153,11 +158,13 @@ texts! {
     UpdateCheckNow => "Check now", "Buscar ahora";
     UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
     UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
+    UpdateLastChecked => "Last checked {}.", "Última comprobación: {}.";
     UpdateUpToDate => "Burnwarden is up to date (checked {}).", "Burnwarden está al día (comprobado {}).";
     UpdateAvailableLine => "Burnwarden {} is available (checked {}).", "Burnwarden {} está disponible (comprobado {}).";
     UpdateSkippedLine => "Burnwarden {} is available; you chose to skip it (checked {}).",
         "Burnwarden {} está disponible; elegiste saltártela (comprobado {}).";
     CheckedAt => "at {}", "a las {}";
+    CheckedOn => "on {}", "el {}";
     CheckedNever => "never", "nunca";
     UpdateNoBuild => "Burnwarden {} is out, but has no build for this system yet.",
         "Ha salido Burnwarden {}, pero aún no hay versión para este sistema.";

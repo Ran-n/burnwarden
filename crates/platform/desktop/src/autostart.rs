@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.795047
-+ Revised: 	2026/12/15 20:03:10.357017
++ Revised: 	2026/12/20 00:23:17.853796
 */
 
 //! Starting the app at logon, per user and without administrator rights: the Run key on Windows,
@@ -41,13 +41,15 @@ impl LogonEntry {
         }
     }
 
+    /// Whether the entry is there and starts this entry's program (not another copy's).
+    pub fn is_ours(&self) -> io::Result<bool> {
+        Ok(self.read()?.is_some_and(|text| starts_program(&text, &self.program)))
+    }
+
     /// Removes the entry only when it starts this entry's program (another copy's entry of the
     /// same name stays). Says whether anything changed.
     pub fn remove_if_ours(&self) -> io::Result<bool> {
-        match self.read()? {
-            Some(text) if starts_program(&text, &self.program) => self.remove().map(|()| true),
-            _ => Ok(false),
-        }
+        if self.is_ours()? { self.remove().map(|()| true) } else { Ok(false) }
     }
 }
 
@@ -111,6 +113,7 @@ mod tests {
         assert!(old.sync(LogonWish::Present).unwrap());
         assert_eq!(old.read().unwrap().as_deref(), Some(r#""C:\old place\app.exe" --minimized"#));
         assert!(!old.sync(LogonWish::Present).unwrap(), "nothing to change");
+        assert!(old.is_ours().unwrap() && !new.is_ours().unwrap());
         assert!(new.sync(LogonWish::Present).unwrap(), "the app moved");
         assert!(new.sync(LogonWish::Absent).unwrap());
         assert_eq!(new.read().unwrap(), None);

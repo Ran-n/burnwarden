@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/15 10:04:36.515723
++ Revised: 	2026/12/20 00:23:22.077892
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
 
 use chrono::{DateTime, Datelike, Duration, FixedOffset, Utc};
 use settings::Language;
-use usage::Money;
+use usage::{Grouping, Money};
 
 use crate::{Text, tr, tr_with};
 
@@ -80,9 +80,30 @@ pub fn format_clock(at: DateTime<FixedOffset>) -> String {
     at.format("%H:%M").to_string()
 }
 
-/// `17.00 EUR` in English, `17,00 EUR` in Spanish.
+/// When something happened, for a sentence that reads differently for a time today and for a day:
+/// `at_time` takes `14:02`, `on_day` takes `Dec 18, 2026 at 14:02`.
+pub fn format_moment(
+    language: Language,
+    at: DateTime<FixedOffset>,
+    now: DateTime<FixedOffset>,
+    (at_time, on_day): (Text, Text),
+) -> String {
+    let clock = format_clock(at);
+    if at.date_naive() == now.date_naive() {
+        return tr_with(language, at_time, &[&clock]);
+    }
+    let day = tr_with(language, Text::DayAndTime, &[&format_date(language, at), &clock]);
+    tr_with(language, on_day, &[&day])
+}
+
+/// `1,234.00 EUR` in English, `1234,00 EUR` and `12.345,00 EUR` in Spanish.
 pub fn format_money(language: Language, money: &Money) -> String {
-    money.formatted(decimal_separator(language))
+    // Spanish groups the thousands only from five digits on.
+    let grouping = match language {
+        Language::English => Grouping { separator: ',', from_digits: 4 },
+        Language::Spanish => Grouping { separator: '.', from_digits: 5 },
+    };
+    money.formatted(decimal_separator(language), grouping)
 }
 
 #[cfg(test)]
@@ -165,5 +186,21 @@ mod tests {
         let money = Money { minor: 1700, currency: "EUR".to_owned(), exponent: 2 };
         assert_eq!(format_money(Language::English, &money), "17.00 EUR");
         assert_eq!(format_money(Language::Spanish, &money), "17,00 EUR");
+        let thousands = |minor| Money { minor, currency: "EUR".to_owned(), exponent: 2 };
+        assert_eq!(format_money(Language::English, &thousands(123_456)), "1,234.56 EUR");
+        assert_eq!(format_money(Language::Spanish, &thousands(123_456)), "1234,56 EUR");
+        assert_eq!(format_money(Language::English, &thousands(123_456_789)), "1,234,567.89 EUR");
+        assert_eq!(format_money(Language::Spanish, &thousands(1_234_567)), "12.345,67 EUR");
+    }
+
+    #[test]
+    fn a_moment_of_another_day_says_the_day() {
+        let texts = (Text::UpdatedAt, Text::UpdatedOn);
+        let moment = |language, now| format_moment(language, at(15, 11).fixed_offset(), now, texts);
+        let (today, tomorrow) = (at(16, 0).fixed_offset(), at(16, 0).fixed_offset() + Duration::days(1));
+        assert_eq!(moment(Language::English, today), "Updated 15:11");
+        assert_eq!(moment(Language::English, tomorrow), "Updated Dec 9, 2026 at 15:11");
+        assert_eq!(moment(Language::Spanish, today), "Actualizado a las 15:11");
+        assert_eq!(moment(Language::Spanish, tomorrow), "Actualizado el 9 dic 2026 a las 15:11");
     }
 }

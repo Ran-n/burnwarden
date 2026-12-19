@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.941098
-+ Revised: 	2026/12/10 09:39:37.363033
++ Revised: 	2026/12/20 00:23:23.422058
 */
 
 //! Settings › Updates: the version, the status line, and the controls (none on a source build).
@@ -31,10 +31,14 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyEle
     }
     let session = state.session.read(cx);
     let preferences = session.settings().updates.clone();
-    let checked = checked_when(language, local_check_time(session, preferences.last_check));
+    let checked = local_check_time(session, preferences.last_check);
+    let is_unchecked = checked.is_none() && state.status().is_none() && !state.is_checking();
+    let checked = checked_when(language, checked, session.local(session.now()));
+    let line =
+        if is_unchecked { tr(language, Text::UpdateNotChecked).to_owned() } else { line(state, language, &checked) };
     let toggler = updater.clone();
     column
-        .child(div().text_sm().text_color(muted).child(line(state, language, &checked)))
+        .child(div().text_sm().text_color(muted).child(line))
         .child(
             Switch::new("update-auto")
                 .checked(preferences.check_automatically)
@@ -63,9 +67,10 @@ fn line(state: &Updater, language: Language, checked: &str) -> String {
 
 fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>, cx: &App) -> Vec<AnyElement> {
     let state = updater.read(cx);
-    // A download owns the updater; a check started now would be refused, so the button waits.
-    let is_downloading = matches!(state.phase(), Phase::Downloading { .. });
-    let check = check_now(updater, language).disabled(state.is_checking() || is_downloading);
+    // A download, or an update waiting for its restart, owns the updater: a check started now
+    // would be refused, so the button waits.
+    let is_busy = *state.phase() != Phase::Idle;
+    let check = check_now(updater, language).disabled(state.is_checking() || is_busy);
     let mut controls = vec![check.into_any_element()];
     controls.extend(skipped.map(|skipped| stop_skipping(updater, language, skipped)));
     if cancel_applies(state.phase()) {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.452370
-+ Revised: 	2026/12/15 09:38:16.402710
++ Revised: 	2026/12/20 00:23:16.826304
 */
 
 //! One usage limit: how much of it is used and when it starts again.
@@ -45,18 +45,11 @@ impl Severity {
 pub struct Limit {
     pub kind: LimitKind,
     /// The share used, in percent, with decimals where the service gives them. Not clamped: past
-    /// 100 is past the limit (see [`Limit::clamped_percent`] for drawing).
+    /// 100 is past the limit.
     pub percent: f64,
     /// When the limit starts again; `None` when the service didn't say.
     pub resets_at: Option<DateTime<Utc>>,
     pub severity: Severity,
-}
-
-impl Limit {
-    /// The percentage within 0–100, for drawing a bar.
-    pub fn clamped_percent(&self) -> f64 {
-        self.percent.clamp(0., 100.)
-    }
 }
 
 #[cfg(test)]
@@ -69,13 +62,5 @@ mod tests {
         assert_eq!(Severity::from_word("warning"), Severity::Warning);
         assert_eq!(Severity::from_word("critical"), Severity::Critical);
         assert_eq!(Severity::from_word("sparkly"), Severity::Normal);
-    }
-
-    #[test]
-    fn a_bar_never_leaves_its_track() {
-        let limit = |percent| Limit { kind: LimitKind::Session, percent, resets_at: None, severity: Severity::Normal };
-        assert_eq!(limit(130.).clamped_percent(), 100.);
-        assert_eq!(limit(-2.).clamped_percent(), 0.);
-        assert_eq!(limit(44.1).clamped_percent(), 44.1);
     }
 }

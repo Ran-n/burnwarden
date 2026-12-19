@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/10 08:01:56.827239
++ Revised: 	2026/12/20 00:23:21.863422
 */
 
 //! The settings page's entity: its own tabs, General and Appearance (each two panels side by side
-//! that stack when narrow), Updates and About.
+//! that stack when narrow), Updates, and About with its Credits page.
 
 use gpui_kit::component::Selectable;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -19,7 +19,7 @@ use settings::{Language, SettingsTab};
 use ui::{Text, panel, section_title, side_by_side, tr};
 use updates_ui::Updater;
 
-use crate::{about, appearance, meter, system};
+use crate::{about, appearance, credits, meter, system};
 
 /// Narrowest a column gets before the second one moves under the first.
 const COLUMN_BASIS: f32 = 230.;
@@ -53,7 +53,8 @@ impl SettingsView {
                 .ghost()
                 .small()
                 .label(tr(language, text))
-                .selected(tab == current)
+                // Credits is a page of About's.
+                .selected(tab == current || (tab == SettingsTab::About && current == SettingsTab::Credits))
                 .on_click(move |_, _, cx| {
                     session
                         .update(cx, |session, cx| session.update_settings(|settings| settings.settings_tab = tab, cx));
@@ -95,23 +96,23 @@ impl Render for SettingsView {
             let session = self.session.read(cx);
             (session.language(), session.settings().settings_tab)
         };
+        let tab_bar = self.tab_bar(language, tab, cx);
+        let page = div().size_full().flex().flex_col().child(tab_bar);
         let body = match tab {
+            // Its long list scrolls by itself.
+            SettingsTab::Credits => {
+                return page.child(div().flex_1().min_h_0().child(credits::render(&self.session, language, cx)));
+            }
             SettingsTab::General => self.general(language, cx),
             SettingsTab::Appearance => self.appearance(language, cx),
             SettingsTab::Updates => {
                 section(language, Text::SectionUpdates, updates_ui::section(&self.updater, language, cx), cx)
             }
             SettingsTab::About => {
-                let about = about::render(language, self.updater.read(cx).build(), window, cx);
+                let about = about::render(&self.session, self.updater.read(cx).build(), window, cx);
                 section(language, Text::SectionAbout, about, cx)
             }
         };
-        let tab_bar = self.tab_bar(language, tab, cx);
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .child(tab_bar)
-            .child(div().id("settings").flex_1().min_h_0().overflow_y_scroll().child(div().p_2().child(body)))
+        page.child(div().id("settings").flex_1().min_h_0().overflow_y_scroll().child(div().p_2().child(body)))
     }
 }

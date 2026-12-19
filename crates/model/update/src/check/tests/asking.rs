@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.136684
-+ Revised: 	2026/12/10 11:29:37.991573
++ Revised: 	2026/12/20 00:23:16.071865
 */
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -73,7 +73,7 @@ fn a_crashing_source_is_ignored() {
     );
 }
 
-/// A source that stays silent longer than the test's deadline.
+/// A source that stays silent far longer than the test's deadline (nobody waits for it to end).
 struct Silent;
 
 impl ReleaseSource for Silent {
@@ -81,7 +81,7 @@ impl ReleaseSource for Silent {
         "GitLab"
     }
     fn latest(&self) -> Result<Release, ReleaseError> {
-        std::thread::sleep(std::time::Duration::from_secs(3));
+        std::thread::sleep(std::time::Duration::from_secs(60));
         Err(ReleaseError::Unparsable)
     }
 }

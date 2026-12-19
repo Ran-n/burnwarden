@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/15 20:03:08.327784
+#+ Revised: 	2026/12/20 00:23:13.941403
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -92,6 +92,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          LAST_CLAUDEMETER: v0.3.1
         run: |
           ./packaging/windows/build-installer.ps1 -Binary $env:BINARY -OutputDir dist
           # Also the upgrade from the latest published release, which a clean runner can install.
@@ -101,6 +102,12 @@ jobs:
             # A release in the bridge period has the same installer under both names: either will do.
             $setup = Get-ChildItem previous -Filter '*-setup.exe' | Sort-Object Name | Select-Object -First 1
             ./packaging/windows/test-installer.ps1 -Previous $setup.FullName
+            # And, until update::BRIDGE_UNTIL, from the last release under the old name.
+            if ($previous -ne $env:LAST_CLAUDEMETER) {
+              gh release download $env:LAST_CLAUDEMETER --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir claudemeter
+              $setup = Get-ChildItem claudemeter -Filter '*-setup.exe' | Select-Object -First 1
+              ./packaging/windows/test-installer.ps1 -Previous $setup.FullName
+            }
           } else {
             ./packaging/windows/test-installer.ps1
           }

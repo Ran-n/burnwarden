@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/15 20:03:11.916552
++ Revised: 	2026/12/20 00:23:21.376379
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -56,6 +56,14 @@ impl MeterState {
             && self.refusals_in_a_row <= QUIET_REFUSALS
             && self.report.is_some();
         self.problem.as_ref().filter(|_| !is_lone_refusal)
+    }
+
+    /// The account problem worth showing: not a request to slow down while an account is shown
+    /// (the next reads catch up by themselves), nor what the usage problem says already.
+    pub fn shown_account_problem(&self) -> Option<&UsageError> {
+        let is_refusal_with_account = self.account_problem == Some(UsageError::RateLimited) && self.account.is_some();
+        let is_said = self.account_problem.as_ref() == self.shown_problem();
+        self.account_problem.as_ref().filter(|_| !is_refusal_with_account && !is_said)
     }
 }
 
@@ -358,6 +366,22 @@ mod tests {
             ..MeterState::default()
         };
         assert_eq!(state.shown_problem(), Some(&UsageError::SignInExpired));
+    }
+
+    #[test]
+    fn an_account_refusal_is_quiet_while_an_account_is_shown() {
+        let refused = |state| MeterState { account_problem: Some(UsageError::RateLimited), ..state };
+        assert_eq!(refused(with_account(1)).shown_account_problem(), None);
+        assert_eq!(refused(MeterState::default()).shown_account_problem(), Some(&UsageError::RateLimited));
+    }
+
+    #[test]
+    fn the_same_problem_is_said_once() {
+        let expired = || Some(UsageError::SignInExpired);
+        let both = MeterState { problem: expired(), account_problem: expired(), ..MeterState::default() };
+        assert_eq!((both.shown_problem(), both.shown_account_problem()), (Some(&UsageError::SignInExpired), None));
+        let account_only = MeterState { account_problem: expired(), ..MeterState::default() };
+        assert_eq!(account_only.shown_account_problem(), Some(&UsageError::SignInExpired));
     }
 
     #[test]

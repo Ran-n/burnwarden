@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.675329
-+ Revised: 	2026/12/15 20:03:08.382637
++ Revised: 	2026/12/20 00:23:14.440847
 -->
 
 Thank you for your interest in contributing.
@@ -56,7 +56,7 @@ Open an issue and include:
 5. Commit following the style below
 6. Open a pull request against `main` and describe *why* the change is needed
 
-Keep to the crate boundaries in [docs/design-decisions.md](docs/design-decisions.md): model crates never depend on GPUI, and screens never depend on each other.
+Keep to the crate boundaries in [docs/design-decisions.md](docs/design-decisions.md): model crates never depend on GPUI, and screens never depend on each other (the one exception, Settings showing the updater's section, is explained there).
 
 One concern per PR — do not bundle unrelated changes.
 

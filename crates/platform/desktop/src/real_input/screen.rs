@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.367078
-+ Revised: 	2026/12/19 23:32:54.412953
++ Revised: 	2026/12/20 00:23:18.066543
 */
 
 //! What is where on the screen: windows' places and owners, a popup menu, the taskbar's hidden
@@ -15,10 +15,9 @@ use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    BM_CLICK, CreateWindowExW, DestroyWindow, DispatchMessageW, FindWindowExW, FindWindowW, GA_ROOT, GetAncestor,
-    GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE,
-    PeekMessageW, PostMessageW, SetForegroundWindow, TranslateMessage, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
-    WindowFromPoint,
+    BM_CLICK, CreateWindowExW, DestroyWindow, DispatchMessageW, FindWindowExW, GA_ROOT, GetAncestor, GetClassNameW,
+    GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW,
+    PostMessageW, SetForegroundWindow, TranslateMessage, WS_OVERLAPPEDWINDOW, WS_VISIBLE, WindowFromPoint,
 };
 
 /// A window's outer rectangle on the screen, in physical pixels.
@@ -97,15 +96,23 @@ pub fn foreground_pid() -> u32 {
 /// A visible popup menu (`#32768`) of process `pid`.
 pub fn has_menu(pid: u32) -> bool {
     let class: Vec<u16> = "#32768\0".encode_utf16().collect();
-    // SAFETY: a null-terminated class name; the handle is only queried.
-    unsafe {
-        let menu = FindWindowW(class.as_ptr(), std::ptr::null());
-        if menu.is_null() || IsWindowVisible(menu) == 0 {
+    let mut menu: HWND = std::ptr::null_mut();
+    // Every menu on the desktop: another program can have one too.
+    loop {
+        // SAFETY: a null-terminated class name, and a handle the last round found (or null).
+        menu = unsafe { FindWindowExW(std::ptr::null_mut(), menu, class.as_ptr(), std::ptr::null()) };
+        if menu.is_null() {
             return false;
         }
         let mut owner = 0u32;
-        GetWindowThreadProcessId(menu, &mut owner);
-        owner == pid
+        // SAFETY: the handle is only queried; `owner` is local.
+        let is_visible = unsafe {
+            GetWindowThreadProcessId(menu, &mut owner);
+            IsWindowVisible(menu) != 0
+        };
+        if is_visible && owner == pid {
+            return true;
+        }
     }
 }
 
@@ -145,12 +152,21 @@ pub fn shows_hidden_icons() -> bool {
 }
 
 /// Closes the flyout when dropped, if it is open then: left open, it would stay in the person's
-/// way, and the next press on its button would close it instead of opening it.
-pub struct HiddenIconsClosed;
+/// way, and the next press on its button would close it instead of opening it. One that was open
+/// already when this was made is the person's, and is left as it is.
+pub struct HiddenIconsClosed {
+    was_open: bool,
+}
+
+impl HiddenIconsClosed {
+    pub fn after_use() -> HiddenIconsClosed {
+        HiddenIconsClosed { was_open: shows_hidden_icons() }
+    }
+}
 
 impl Drop for HiddenIconsClosed {
     fn drop(&mut self) {
-        if let Some(button) = hidden_icons_button().filter(|_| shows_hidden_icons()) {
+        if let Some(button) = hidden_icons_button().filter(|_| !self.was_open && shows_hidden_icons()) {
             // SAFETY: a posted click on a live button; it carries no pointers.
             unsafe { PostMessageW(button, BM_CLICK, 0, 0) };
         }

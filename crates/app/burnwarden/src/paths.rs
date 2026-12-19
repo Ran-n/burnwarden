@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.433634
-+ Revised: 	2026/12/15 20:49:27.162566
++ Revised: 	2026/12/20 00:23:15.119938
 */
 
 //! Where the app keeps its files: under Breren's folder in the user's data and config folders.
@@ -48,8 +48,8 @@ impl AppPaths {
         let old = ProjectDirs::from("com", "Breren", legacy::LEGACY_FOLDER)
             .ok_or("no home folder was found for this user")?;
         let (data, data_fate) = legacy::adopt(old.data_dir(), dirs.data_dir());
-        let (config, config_fate) = legacy::adopt(old.config_dir(), dirs.config_dir());
-        let (cache, cache_fate) = legacy::adopt(old.cache_dir(), dirs.cache_dir());
+        let (config, config_fate) = legacy::adopt_with_data(&data_fate, old.config_dir(), dirs.config_dir());
+        let (cache, cache_fate) = legacy::adopt_with_data(&data_fate, old.cache_dir(), dirs.cache_dir());
         let mut paths = Self::under(data, config).with_cache(cache);
         let logs_fate = legacy::rename_old_logs(&paths.logs);
         paths.adopted = vec![data_fate, config_fate, cache_fate, logs_fate];

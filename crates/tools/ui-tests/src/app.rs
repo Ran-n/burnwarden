@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/15 20:03:11.380076
++ Revised: 	2026/12/20 00:23:19.112847
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -155,15 +155,6 @@ impl TestApp {
         desktop::test_window::scroll(self.window()?, x, y, notches).map_err(|error| error.to_string())
     }
 
-    /// Types into the focused field, posted to the window.
-    pub fn type_text(&self, text: &str) -> Result<(), String> {
-        desktop::test_window::type_text(self.window()?, text).map_err(|error| error.to_string())
-    }
-
-    pub fn press_enter(&self) -> Result<(), String> {
-        desktop::test_window::press_enter(self.window()?).map_err(|error| error.to_string())
-    }
-
     /// The window's close button.
     pub fn close_window(&self) -> Result<(), String> {
         desktop::test_window::close(self.window()?).map_err(|error| error.to_string())
@@ -262,7 +253,12 @@ impl TestApp {
     }
 
     pub fn has_exited(&mut self) -> bool {
-        matches!(self.child.try_wait(), Ok(Some(_)))
+        self.exit_status().is_some()
+    }
+
+    /// How the app ended, once it has.
+    pub fn exit_status(&mut self) -> Option<ExitStatus> {
+        self.child.try_wait().ok().flatten()
     }
 
     pub fn remaining_output(&self) -> Vec<String> {

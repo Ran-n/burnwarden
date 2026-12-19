@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/15 18:30:17.132259
++ Revised: 	2026/12/20 00:23:20.894067
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -19,7 +19,7 @@ use gpui_kit::{
 };
 use session::Session;
 use settings::{Language, Page};
-use ui::{Text, empty_state, format_clock, tr, tr_with};
+use ui::{Text, empty_state, format_clock, format_moment, tr, tr_with};
 use usage::UsageError;
 
 use crate::tabs::{self, Figures};
@@ -52,14 +52,17 @@ impl MeterView {
         let meter = session.meter();
         let is_refreshing = meter.is_refreshing;
         let is_waiting = session.is_waiting_out_a_refusal();
-        let updated =
-            meter.updated_at.map(|at| tr_with(language, Text::UpdatedAt, &[&format_clock(session.local(at))]));
+        let now = session.local(session.now());
+        let updated = meter
+            .updated_at
+            .map(|at| format_moment(language, session.local(at), now, (Text::UpdatedAt, Text::UpdatedOn)));
         // While the service's wait runs the button is greyed out: the footer says when it ends.
         let next_try = meter
             .waiting_until
             .filter(|_| is_waiting)
             .map(|at| tr_with(language, Text::NextTryAt, &[&format_clock(session.local(at))]));
         let updated = [updated, next_try].into_iter().flatten().collect::<Vec<_>>().join(" · ");
+        let updated = words::sentence_case(&updated);
         let session = self.session.clone();
         div()
             .flex()
@@ -84,10 +87,12 @@ impl MeterView {
     fn problems(&self, language: Language, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let session = self.session.read(cx);
         let meter = session.meter();
-        let older =
-            meter.updated_at.map(|at| tr_with(language, Text::ShowingOlder, &[&format_clock(session.local(at))]));
+        let now = session.local(session.now());
+        let older = meter
+            .updated_at
+            .map(|at| format_moment(language, session.local(at), now, (Text::ShowingOlder, Text::ShowingOlderDay)));
         let usage = meter.shown_problem().map(|problem| problem_block(language, problem, older, cx));
-        let account = meter.account_problem.as_ref().map(|problem| problem_block(language, problem, None, cx));
+        let account = meter.shown_account_problem().map(|problem| problem_block(language, problem, None, cx));
         usage.into_iter().chain(account).collect()
     }
 

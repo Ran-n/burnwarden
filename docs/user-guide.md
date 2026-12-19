@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/19 22:54:00.173163
++ Revised: 	2026/12/20 00:23:24.271249
 -->
 
 # Burnwarden user guide
@@ -138,7 +138,7 @@ until you run the new installer, which takes it over in place.
 | What you see | What to do |
 |---|---|
 | *Claude Code isn't signed in on this computer* | Install Claude Code, run `claude` and sign in, then press **Refresh now** |
-| *burnwarden couldn't read Claude Code's sign-in file* | The file exists but can't be read or makes no sense: run `claude` and sign in again |
+| *Burnwarden couldn't read Claude Code's sign-in file* | The file exists but can't be read or makes no sense: run `claude` and sign in again |
 | *Claude Code's sign-in has expired* | Open Claude Code and send a message; it renews its sign-in and Burnwarden picks it up on its next refresh |
 | *Claude Code's sign-in isn't allowed to read usage* | The sign-in lacks that permission (a token made for running Claude Code elsewhere doesn't have it): run `/login` in Claude Code |
 | *The usage service asked to slow down* | Nothing: Burnwarden waits longer before the next try, and **Refresh now** stays greyed out until then (from the tray it opens the window). The service allows about one read every two minutes, so at a one-minute interval a refusal comes every few reads; a single one passes quietly (the bottom line just adds when the next try is), and the message shows only when refusals come in a row. Choose 5 minutes or more if it shows often |
@@ -147,15 +147,15 @@ until you run the new installer, which takes it over in place.
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\burnwarden\config` |
 | *The settings file was damaged* | The defaults are in use; the old file is kept beside it as `settings.json.damaged-<date>-<time>` |
 | *The settings file couldn't be read* | Another program (often a backup or antivirus tool) held it at start. Burnwarden leaves it alone and saves nothing until it restarts: quit and start it again |
-| *burnwarden is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |
-| *burnwarden couldn't open its log file* | Your user folder may be full or read-only; Burnwarden works, but keeps no log until that's fixed |
-| *burnwarden couldn't start* (a dialog) | The log in `%APPDATA%\Breren\burnwarden\data\logs` says why; attach it to a report |
+| *Burnwarden is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |
+| *Burnwarden couldn't open its log file* | Your user folder may be full or read-only; Burnwarden works, but keeps no log until that's fixed |
+| *Burnwarden couldn't start* (a dialog) | The log in `%APPDATA%\Breren\burnwarden\data\logs` says why; attach it to a report |
 | The uninstaller says Burnwarden is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 
 **Collecting a log for a report:** quit Burnwarden, then start it from PowerShell with
 `$env:LOG_LEVEL='debug'; & "$env:LOCALAPPDATA\Programs\burnwarden\burnwarden.exe"` (a portable
-copy: its own path instead), reproduce the problem, and attach the newest file from
+copy: its own path instead; an install upgraded from claudemeter: the `Programs\claudemeter` folder), reproduce the problem, and attach the newest file from
 `%APPDATA%\Breren\burnwarden\data\logs` (one file a day; the last 14 are kept). The log never
 holds your sign-in token, your name or your e-mail address.
 

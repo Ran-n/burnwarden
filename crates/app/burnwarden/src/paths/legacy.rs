@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 20:03:08.264610
-+ Revised: 	2026/12/15 20:49:27.102694
++ Revised: 	2026/12/20 00:23:15.264500
 */
 
 //! The folders of claudemeter, the app's name up to 0.3.1: on the first start under the new name
@@ -49,6 +49,16 @@ pub fn adopt(old: &Path, new: &Path) -> (PathBuf, Adopted) {
     }
 }
 
+/// [`adopt`] for the folders beside the data folder. An older copy still running holds its lock in
+/// that one, which then stays (`data_fate`); these stay with it: moved from under that copy, they
+/// would be made anew by its next save, and what it saves from then on would be lost.
+pub fn adopt_with_data(data_fate: &Adopted, old: &Path, new: &Path) -> (PathBuf, Adopted) {
+    if matches!(data_fate, Adopted::KeptOld { .. }) && !new.exists() && old.is_dir() {
+        return (old.to_path_buf(), Adopted::Nothing);
+    }
+    adopt(old, new)
+}
+
 fn move_folder(old: &Path, new: &Path) -> io::Result<()> {
     if let Some(parent) = new.parent() {
         std::fs::create_dir_all(parent)?;
@@ -67,7 +77,7 @@ fn remove_if_empty(folder: Option<&Path>) -> io::Result<()> {
 }
 
 /// The old app's log files in `logs` take the new prefix, so the daily rotation, which only ever
-/// deletes files of its own prefix, ages them out like the rest. One already there keeps its name.
+/// deletes files of its own prefix, ages them out like the rest.
 pub fn rename_old_logs(logs: &Path) -> Adopted {
     let entries = match std::fs::read_dir(logs) {
         Ok(entries) => entries,
@@ -88,10 +98,11 @@ pub fn rename_old_logs(logs: &Path) -> Adopted {
 fn rename_old_log(path: &Path) -> io::Result<bool> {
     let name = path.file_name().and_then(|name| name.to_str()).unwrap_or_default();
     let Some(rest) = name.strip_prefix(OLD_LOG_PREFIX) else { return Ok(false) };
-    let target = path.with_file_name(format!("{LOG_PREFIX}{rest}"));
-    if target.exists() {
+    // Where the day has a log of the new name too, the old one keeps its name behind the prefix.
+    let names = [format!("{LOG_PREFIX}{rest}"), format!("{LOG_PREFIX}{name}")];
+    let Some(target) = names.iter().map(|name| path.with_file_name(name)).find(|target| !target.exists()) else {
         return Ok(false);
-    }
+    };
     std::fs::rename(path, target).map(|()| true)
 }
 
@@ -179,11 +190,12 @@ mod tests {
             std::fs::write(folder.path().join(name), name).unwrap();
         }
         let fate = rename_old_logs(folder.path());
-        assert!(matches!(fate, Adopted::LogsRenamed { count: 1, failed: None }), "{fate:?}");
+        assert!(matches!(fate, Adopted::LogsRenamed { count: 2, failed: None }), "{fate:?}");
         let read = |name: &str| std::fs::read_to_string(folder.path().join(name)).unwrap();
         assert_eq!(read("burnwarden.2026-12-14.log"), "claudemeter.2026-12-14.log");
         assert_eq!(read("burnwarden.2026-12-15.log"), "burnwarden.2026-12-15.log", "an existing file keeps its name");
-        assert!(folder.path().join("claudemeter.2026-12-15.log").exists() && folder.path().join("notes.txt").exists());
+        assert_eq!(read("burnwarden.claudemeter.2026-12-15.log"), "claudemeter.2026-12-15.log");
+        assert!(folder.path().join("notes.txt").exists());
     }
 
     #[test]
@@ -197,6 +209,18 @@ mod tests {
         let (used, fate) = adopt(&old, &new);
         assert_eq!(used, new);
         assert!(matches!(fate, Adopted::Nothing));
+    }
+
+    #[test]
+    fn while_the_data_folder_stays_the_others_stay_with_it() {
+        let (_root, old, new) = folders();
+        std::fs::create_dir_all(&old).unwrap();
+        let kept = Adopted::KeptOld { from: old.with_file_name("data"), error: io::Error::other("in use") };
+        assert_eq!(adopt_with_data(&kept, &old, &new).0, old);
+        assert!(old.exists() && !new.exists());
+        let (used, fate) = adopt_with_data(&Adopted::Nothing, &old, &new);
+        assert!(used == new && matches!(fate, Adopted::Moved { .. }), "{fate:?}");
+        assert_eq!(adopt_with_data(&kept, &old, &new).0, new, "moved already: the new one is used");
     }
 
     /// A file held open without sharing (as a running older copy holds its lock) stops the move

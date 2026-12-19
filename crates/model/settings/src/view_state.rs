@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/14 20:03:29.301562
++ Revised: 	2026/12/20 00:23:15.909810
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -42,6 +42,8 @@ pub enum SettingsTab {
     Appearance,
     Updates,
     About,
+    /// The libraries and their licenses, opened from About (a version without it opens General).
+    Credits,
 }
 
 /// The window layout this version draws; a size saved under an older one doesn't fit it.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:53.448027
-+ Revised: 	2026/12/15 09:38:17.119297
++ Revised: 	2026/12/20 00:23:19.884973
 */
 
 //! Finding controls in a capture by their exact theme colour.
@@ -66,9 +66,4 @@ impl Fill<'_> {
             Rect { x: left as u32, y: top as u32, width: (right - left + 1) as u32, height: (bottom - top + 1) as u32 };
         Some((rect, count))
     }
-}
-
-/// How many pixels are within `tolerance` of `color`.
-pub fn count(image: &Image, color: [u8; 3], tolerance: u8) -> usize {
-    image.rgba.as_chunks::<4>().0.iter().filter(|p| close([p[0], p[1], p[2]], color, tolerance)).count()
 }

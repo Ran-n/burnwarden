@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/15 20:03:09.312850
++ Revised: 	2026/12/20 00:23:15.467358
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -94,7 +94,8 @@ impl SettingsStore for JsonSettingsFile {
         let stored = Settings { version: SchemaVersion::default(), ..settings.clone() };
         let text = serde_json::to_string_pretty(&stored).map_err(|error| SettingsError::Io(error.to_string()))?;
         let partial = self.path.with_extension("json.partial");
-        // A save that panicked can't have left the lock's data wrong: there is none.
+        // The lock keeps two saves off one `.partial` file; a save that panicked leaves nothing the
+        // next one doesn't write anew.
         let _writing = self.writing.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Err(error) = self.write_partial(&partial, &text) {
             discard_partial(&partial);
@@ -197,11 +198,12 @@ mod tests {
     fn a_saved_file_is_written_in_the_current_format() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
-        std::fs::write(&path, r#"{"version":5}"#).unwrap();
+        std::fs::write(&path, r#"{"version":5,"theme":"dark","future_field":1}"#).unwrap();
         let file = JsonSettingsFile::new(path.clone());
         let settings = file.load().unwrap();
         file.save(&settings).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
-        assert!(text.contains("\"version\": 1"), "{text}");
+        assert!(text.contains("\"version\": 1") && text.contains("\"dark\""), "{text}");
+        assert!(!text.contains("future_field"), "a newer format's field under this one's number: {text}");
     }
 }

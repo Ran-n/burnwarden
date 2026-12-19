@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/15 20:49:27.053658
++ Revised: 	2026/12/20 00:23:14.663684
 -->
 
 <div align="center">
@@ -127,7 +127,7 @@ RWQk7QaKRWCFnkh4t4RNvVlyR0P6+/q9wyROqAS3vio2mPWT+ZLUg76D
 
 1. Install [Claude Code](https://code.claude.com) and sign in to it with your Claude account (run `claude` once and follow the sign-in). Burnwarden uses that sign-in.
 2. Download and run the installer from the table above.
-3. Open **burnwarden** from the Start menu. Your usage appears within a second.
+3. Open **Burnwarden** from the Start menu. Your usage appears within a second.
 4. In **Settings**, pick how often to refresh, and switch on **Start at logon** and **Keep running in the tray when I close the window** if you want it always there.
 
 The [user guide](docs/user-guide.md) explains every figure and setting, and what to do when something goes wrong.
@@ -187,7 +187,7 @@ Open Claude Code (run `claude` and send any message); it renews its sign-in, and
 
 <details><summary><b>What does the name mean?</b></summary>
 
-A meter for Claude: it measures how much of your plan you've used.
+It wards your burn: it keeps watch over how fast you use up your plan. That's the watchful eye in the flame of its icon.
 </details>
 
 <details><summary><b>How do I report a problem?</b></summary>

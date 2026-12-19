@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.910585
-+ Revised: 	2026/12/15 20:03:09.999717
++ Revised: 	2026/12/20 00:23:16.349280
 */
 
 //! Release keys: the public keys built into the app and the secret key only the signing tool holds.
@@ -59,10 +59,6 @@ impl PublicKey {
     pub fn parse(text: &str) -> Result<Self, KeyError> {
         let text = text.trim();
         if text.len() == 64 { Self::from_hex(text) } else { Self::from_minisign(text) }
-    }
-
-    pub fn bytes(&self) -> &[u8; 32] {
-        &self.bytes
     }
 
     pub fn id(&self) -> KeyId {

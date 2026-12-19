@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.641808
-+ Revised: 	2026/12/15 12:40:36.945789
++ Revised: 	2026/12/20 00:23:19.481244
 */
 
 //! Where things are on a captured screen, found from pixels and the theme's colour tokens.
@@ -58,7 +58,8 @@ pub fn header(image: &Image, colors: &Colors) -> Result<Rect, String> {
     Ok(Rect { x: 0, y: 0, width: image.width, height: bottom })
 }
 
-/// The header's controls left to right: the usage tabs, then the Settings, hide and close buttons.
+/// The header's controls left to right: the usage tabs, then the keep-on-top, Settings, hide and
+/// close buttons.
 pub fn header_controls(image: &Image, colors: &Colors) -> Result<Vec<Rect>, String> {
     let area = header(image, colors)?;
     let controls = ink_columns(image, area, colors.background, 10);

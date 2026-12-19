@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.200658
-+ Revised: 	2026/12/15 09:38:17.333138
++ Revised: 	2026/12/20 00:23:20.519599
 */
 
 //! The updater as a person meets it: the banner, its buttons, refusals, cancel and quit.
@@ -67,8 +67,11 @@ fn wait_for_exit(app: &mut TestApp, timeout: Duration) -> Result<Vec<String>, St
     let mut printed = Vec::new();
     while std::time::Instant::now() < deadline {
         printed.extend(app.remaining_output());
-        if app.has_exited() {
+        if let Some(status) = app.exit_status() {
             printed.extend(app.remaining_output());
+            if !status.success() {
+                return Err(format!("the app ended with {status}"));
+            }
             return app.no_errors_logged().map(|()| printed);
         }
         std::thread::sleep(Duration::from_millis(100));

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/10 13:17:22.040571
++ Revised: 	2026/12/20 00:23:16.516089
 */
 
 //! Who is signed in and on which plan.
@@ -22,7 +22,8 @@ pub enum Plan {
 impl Plan {
     /// Reads the organisation type (`claude_max`) and rate-limit tier (`default_claude_max_5x`).
     pub fn from_service(organization_type: Option<&str>, rate_limit_tier: Option<&str>) -> Option<Plan> {
-        let kind = organization_type.or(rate_limit_tier)?;
+        let said = |word: Option<&str>| word.map(str::trim).filter(|word| !word.is_empty()).map(str::to_owned);
+        let kind = said(organization_type).or_else(|| said(rate_limit_tier))?;
         let plan = if kind.contains("max") {
             Plan::Max(rate_limit_tier.and_then(multiple))
         } else if kind.contains("pro") {
@@ -34,7 +35,7 @@ impl Plan {
         } else if kind.contains("free") {
             Plan::Free
         } else {
-            Plan::Other(kind.to_owned())
+            Plan::Other(kind)
         };
         Some(plan)
     }
@@ -106,6 +107,12 @@ mod tests {
         assert_eq!(Plan::from_service(Some("claude_free"), None), Some(Plan::Free));
         assert_eq!(Plan::from_service(Some("claude_galaxy"), None), Some(Plan::Other("claude_galaxy".to_owned())));
         assert_eq!(Plan::from_service(None, None), None);
+    }
+
+    #[test]
+    fn an_empty_plan_name_counts_as_not_said() {
+        assert_eq!(Plan::from_service(Some(""), Some("default_claude_max_5x")), Some(Plan::Max(Some(5))));
+        assert_eq!(Plan::from_service(Some(" "), Some("")), None);
     }
 
     fn org(uuid: &str, balance: Option<i64>) -> LinkedOrg {

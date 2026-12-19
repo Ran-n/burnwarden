@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.500084
-+ Revised: 	2026/12/10 08:01:54.491053
++ Revised: 	2026/12/20 00:23:17.272227
 */
 
 //! Extra-usage credits: money in the service's minor units (cents), never floating point until shown.
@@ -20,17 +20,44 @@ pub struct Money {
     pub exponent: u32,
 }
 
+/// How a language groups an amount's thousands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Grouping {
+    pub separator: char,
+    /// Shorter whole parts are left ungrouped.
+    pub from_digits: usize,
+}
+
+impl Grouping {
+    /// The whole part with its thousands set apart.
+    fn apply(self, whole: u64) -> String {
+        let digits = whole.to_string();
+        if digits.len() < self.from_digits {
+            return digits;
+        }
+        let mut grouped = String::with_capacity(digits.len() + digits.len() / 3);
+        for (at, digit) in digits.chars().enumerate() {
+            if at > 0 && (digits.len() - at).is_multiple_of(3) {
+                grouped.push(self.separator);
+            }
+            grouped.push(digit);
+        }
+        grouped
+    }
+}
+
 impl Money {
-    /// `17.00 EUR` style text with `separator` between units and cents.
-    pub fn formatted(&self, separator: char) -> String {
+    /// `1,234.00 EUR` style text with `separator` between units and cents.
+    pub fn formatted(&self, separator: char, grouping: Grouping) -> String {
         let sign = if self.minor < 0 { "-" } else { "" };
         let absolute = self.minor.unsigned_abs();
         if self.exponent == 0 {
-            return format!("{sign}{absolute} {}", self.currency);
+            return format!("{sign}{} {}", grouping.apply(absolute), self.currency);
         }
         let scale = 10u64.saturating_pow(self.exponent);
         let width = self.exponent as usize;
-        format!("{sign}{}{separator}{:0width$} {}", absolute / scale, absolute % scale, self.currency)
+        let whole = grouping.apply(absolute / scale);
+        format!("{sign}{whole}{separator}{:0width$} {}", absolute % scale, self.currency)
     }
 }
 
@@ -61,12 +88,15 @@ mod tests {
         Money { minor, currency: "EUR".to_owned(), exponent: 2 }
     }
 
+    const COMMA: Grouping = Grouping { separator: ',', from_digits: 4 };
+
     #[test]
     fn minor_units_are_shown_as_units_and_cents() {
-        assert_eq!(euros(1700).formatted('.'), "17.00 EUR");
-        assert_eq!(euros(5).formatted(','), "0,05 EUR");
-        assert_eq!(euros(-250).formatted('.'), "-2.50 EUR");
-        assert_eq!(Money { minor: 300, currency: "JPY".to_owned(), exponent: 0 }.formatted('.'), "300 JPY");
+        assert_eq!(euros(1700).formatted('.', COMMA), "17.00 EUR");
+        assert_eq!(euros(5).formatted(',', COMMA), "0,05 EUR");
+        assert_eq!(euros(-250).formatted('.', COMMA), "-2.50 EUR");
+        assert_eq!(Money { minor: 300, currency: "JPY".to_owned(), exponent: 0 }.formatted('.', COMMA), "300 JPY");
+        assert_eq!(Money { minor: 3000, currency: "JPY".to_owned(), exponent: 0 }.formatted('.', COMMA), "3,000 JPY");
     }
 
     #[test]

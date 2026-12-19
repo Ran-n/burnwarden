@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/15 20:03:11.805804
++ Revised: 	2026/12/20 00:23:21.180988
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -102,6 +102,12 @@ pub fn tray_summary(language: Language, report: Option<&UsageReport>) -> String 
     };
     let summary = tr_with(language, Text::TraySummary, &[&figure(LimitKind::Session), &figure(LimitKind::Weekly)]);
     format!("{name} — {summary}")
+}
+
+/// `text` with its first letter a capital: a part made to follow another may come first.
+pub fn sentence_case(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map_or_else(String::new, |first| first.to_uppercase().chain(chars).collect())
 }
 
 #[cfg(test)]

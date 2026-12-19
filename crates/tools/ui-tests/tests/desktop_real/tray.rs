@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.187236
-+ Revised: 	2026/12/19 23:32:54.656866
++ Revised: 	2026/12/20 00:23:20.114183
 */
 
 //! The tray icon under the real mouse: a left click brings the window back, a right click opens
@@ -83,8 +83,11 @@ fn reach_icon(app: &mut TestApp) -> Result<(i32, i32), String> {
         }
         sleep(POLL);
         let now = icon_point(&app.state()?);
-        if (now.is_ok() && now == last) || Instant::now() >= deadline {
+        if now.is_ok() && now == last {
             return now;
+        }
+        if Instant::now() >= deadline {
+            return now.and(Err("unverified: the tray icon kept moving".to_owned()));
         }
         last = now;
     }
@@ -121,7 +124,7 @@ fn tray_click_and_menu() -> Result<(), String> {
     hide(&mut app)?;
     let result = (|| {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
-        let _closed = HiddenIconsClosed;
+        let _closed = HiddenIconsClosed::after_use();
         let icon = reach_icon(&mut app)?;
         click(icon.0, icon.1, &holds_icons).map_err(|error| error.to_string())?;
         app.wait_for(SOON, |state| !state["window"].is_null())?;
@@ -131,6 +134,6 @@ fn tray_click_and_menu() -> Result<(), String> {
         press_key(ESCAPE).map_err(|error| error.to_string())?;
         wait_for_menu(pid, Menu::Closed)
     })();
-    app.quit()?;
-    result
+    // The case's own failure is the one to tell.
+    result.and(app.quit().map(drop))
 }

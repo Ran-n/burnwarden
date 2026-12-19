@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.076744
-+ Revised: 	2026/12/15 20:03:11.122090
++ Revised: 	2026/12/20 00:23:18.898181
 */
 
-//! `burnwarden-asset-name [<target> [portable|setup]]`: a release file's name, from the same
+//! `burnwarden-asset-name [<target> [portable|setup]] [--bridge]`: a release file's name, from the same
 //! function the updater uses, so the release workflow and the app can't disagree.
 //! Without arguments it names this build's own portable file (a release build only). `--bridge`
 //! gives the old name the same file also goes by for claudemeter's copies (`bridge_asset_name`).
@@ -18,6 +18,9 @@ const BRIDGE_FLAG: &str = "--bridge";
 fn name(arguments: &[String]) -> Result<String, String> {
     let is_bridge = arguments.iter().any(|argument| argument == BRIDGE_FLAG);
     let arguments: Vec<String> = arguments.iter().filter(|argument| *argument != BRIDGE_FLAG).cloned().collect();
+    if let Some(extra) = arguments.get(2) {
+        return Err(format!("unexpected argument {extra:?}; usage: [<target> [portable|setup]] [--bridge]"));
+    }
     let target = match arguments.first() {
         Some(key) => Target::from_key(key).ok_or_else(|| {
             let known: Vec<_> = Target::ALL.iter().map(|target| target.key()).collect();

@@ -1,10 +1,10 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/15 20:03:08.301503
+#+ Revised: 	2026/12/20 00:23:13.686741
 # ------------------------------------------------------------------------------
 
-# On every push and pull request (and before every release, called by release.yml): formatting,
+# On every push to main and every pull request (and before every release, called by release.yml): formatting,
 # Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
 # targets), and the whole unit and integration test suite. The rendered UI tests need a real
 # desktop session and run on the maintainer's machine before each release (docs/development.md).
@@ -39,5 +39,7 @@ jobs:
         run: |
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo clippy --locked -p burnwarden-ui-tests --test rendered --test desktop_real -- -D warnings
+      - name: Credits name every library shipped
+        run: python packaging/credits/render.py --check
       - name: Tests
         run: cargo test --locked --workspace
