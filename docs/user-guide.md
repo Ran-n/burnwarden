@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/15 20:03:12.854066
++ Revised: 	2026/12/19 22:54:00.173163
 -->
 
 # Burnwarden user guide
@@ -81,7 +81,7 @@ When a refresh fails, the last figures stay, marked with their time, and a red b
 
 ## The tray
 
-While Burnwarden runs, its gauge icon sits in the tray. Hover it for *Session … · Week …*;
+While Burnwarden runs, its icon, a flame with an eye in a dark circle, sits in the tray. Hover it for *Session … · Week …*;
 click it to open the window. Its menu has **Open Burnwarden**, **Refresh now** and **Quit**.
 The header is also the window's title bar: drag its empty stretch (between the tabs and the icons)
 to move the window. Its icons at the right are the pin (keep the window above other windows; green while on, and on by default), Settings, hide to the tray, and the **X**, which

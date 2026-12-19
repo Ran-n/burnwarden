@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/19 22:49:00.819824
++ Revised: 	2026/12/19 23:32:54.944889
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Changed the guides to describe the new tray icon, the reasons behind the new logo and how the takeover of claudemeter is tested
 
 ### Fixed
 

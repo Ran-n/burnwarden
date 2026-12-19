@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/15 20:49:27.009651
++ Revised: 	2026/12/19 22:54:00.119628
 -->
 
 # Burnwarden design decisions
@@ -62,7 +62,7 @@ The service lists the limit resets only to Claude Code: with Burnwarden's own cl
 
 ## D11. The app's own palette and the limit gauges
 
-The kit's stock grey theme made Burnwarden look like every other kit app. `assets/theme/burnwarden.json` holds a light and a dark palette taken from the app icon (slate surfaces, the gauge's green for normal use, gold and orange for warnings, coral for danger), loaded over the kit's defaults, which fill any colour it leaves out (`ui::apply_theme`). Light mode is a cool grey with white panels rather than a warm paper tone. Every limit is an arc gauge drawn with GPUI paths like the icon's (`meter/src/gauge.rs`); every group sits in the same quiet panel (`ui::panel`), on the usage tabs and in Settings alike. The gauge's figure sits just above the circle's centre (8 % of the radius; see D12); *used* sits in the gap between its ends.
+The kit's stock grey theme made Burnwarden look like every other kit app. `assets/theme/burnwarden.json` holds a light and a dark palette taken from the app's first icon, and kept when the logo changed with the rename (slate surfaces, the gauge's green for normal use, gold and orange for warnings, coral for danger), loaded over the kit's defaults, which fill any colour it leaves out (`ui::apply_theme`). Light mode is a cool grey with white panels rather than a warm paper tone. Every limit is an arc gauge drawn with GPUI paths like the icon's (`meter/src/gauge.rs`); every group sits in the same quiet panel (`ui::panel`), on the usage tabs and in Settings alike. The gauge's figure sits just above the circle's centre (8 % of the radius; see D12); *used* sits in the gap between its ends.
 
 ## D12. A wide, low window in tabs
 
@@ -103,6 +103,8 @@ A running copy listens on a loopback port and writes it to a file, so a second l
 ## D18. Renamed from claudemeter, without stranding its copies
 
 The app was claudemeter up to 0.3.1 and is Burnwarden from 0.4.0 (the user's choice, 2026-12-15: a name of its own that says what it does, without "Claude", Anthropic's trademark). Names checked first: *Burnrate* is taken by two Claude usage trackers (an App Store app and a crates.io tray app), *TokenWarden* by about eight AI-token repos; *Burnwarden* had no crate, no repo and no app.
+
+The logo is new too, and by the user's wish shares nothing with the first one (a gold-hubbed gauge over two bars on a slate tile): an ember flame with a watchful eye, the burn being watched, inside a lookout's dark round lens. A shield with a flame was drawn first and dropped: it reads as a firewall's icon. The orange rim keeps it visible on light and dark taskbars; the eye shows down to 24 px, and at 16 px it is a flame on a dark disc.
 
 Copies already in use know only the old names, so the rename is a bridge (the in-app updater's rule for renamed assets), kept until 2027-06-15 (`update::BRIDGE_UNTIL`; dropping it is the user's call):
 
