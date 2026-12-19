@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.156659
-+ Revised: 	2026/12/15 20:03:11.558232
++ Revised: 	2026/12/19 22:48:39.963121
 */
 
 //! Real-input UI tests (Windows, opt-in): the real mouse and keyboard, with the window shown, for
@@ -9,7 +9,7 @@
 //! minute); the pointer is put back afterwards.
 //!
 //! ```sh
-//! cargo build -p Burnwarden && cargo test -p burnwarden-ui-tests --test desktop_real [-- <name filter>]
+//! cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test desktop_real [-- <name filter>]
 //! ```
 //!
 //! Everything a posted message can prove stays in the `rendered` group. Here: the system's own

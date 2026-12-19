@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/16 00:01:57.505865
++ Revised: 	2026/12/19 22:49:00.819824
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Fixed
+
+- Fixed the build command in the UI tests' instructions, which named the package `Burnwarden` instead of `burnwarden`
 
 ## [0.4.0] - 2026-12-16
 
