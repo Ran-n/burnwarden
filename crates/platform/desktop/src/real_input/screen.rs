@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.367078
-+ Revised: 	2026/12/15 20:03:10.526639
++ Revised: 	2026/12/19 23:32:54.412953
 */
 
-//! What is where on the screen: windows' places and owners, a popup menu, and a decoy window
-//! that takes the focus.
+//! What is where on the screen: windows' places and owners, a popup menu, the taskbar's hidden
+//! icons, and a decoy window that takes the focus.
 #![expect(unsafe_code, reason = "test-only Win32 queries; each call has its SAFETY note")]
 
 use std::io;
@@ -15,9 +15,10 @@ use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DestroyWindow, DispatchMessageW, FindWindowW, GA_ROOT, GetAncestor, GetClassNameW,
-    GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE, PeekMessageW,
-    SetForegroundWindow, TranslateMessage, WS_OVERLAPPEDWINDOW, WS_VISIBLE, WindowFromPoint,
+    BM_CLICK, CreateWindowExW, DestroyWindow, DispatchMessageW, FindWindowExW, FindWindowW, GA_ROOT, GetAncestor,
+    GetClassNameW, GetForegroundWindow, GetWindowRect, GetWindowThreadProcessId, IsWindowVisible, MSG, PM_REMOVE,
+    PeekMessageW, PostMessageW, SetForegroundWindow, TranslateMessage, WS_OVERLAPPEDWINDOW, WS_VISIBLE,
+    WindowFromPoint,
 };
 
 /// A window's outer rectangle on the screen, in physical pixels.
@@ -105,6 +106,54 @@ pub fn has_menu(pid: u32) -> bool {
         let mut owner = 0u32;
         GetWindowThreadProcessId(menu, &mut owner);
         owner == pid
+    }
+}
+
+/// The class of the taskbar's window.
+pub const TASKBAR: &str = "Shell_TrayWnd";
+/// The class of the flyout that holds the taskbar's hidden icons.
+pub const HIDDEN_ICONS: &str = "NotifyIconOverflowWindow";
+
+/// The first child of `parent` (null: top-level window) of `class`; null when there is none.
+fn child_of_class(parent: HWND, class: &str) -> HWND {
+    let class: Vec<u16> = class.encode_utf16().chain([0]).collect();
+    // SAFETY: a null-terminated class name; the handles are only compared or looked up.
+    unsafe { FindWindowExW(parent, std::ptr::null_mut(), class.as_ptr(), std::ptr::null()) }
+}
+
+/// The taskbar's *Show hidden icons* button; `None` where it has none to show.
+fn hidden_icons_button() -> Option<HWND> {
+    let button =
+        ["TrayNotifyWnd", "Button"].iter().try_fold(child_of_class(std::ptr::null_mut(), TASKBAR), |at, class| {
+            // A null parent would search the whole desktop.
+            (!at.is_null()).then(|| child_of_class(at, class))
+        })?;
+    // SAFETY: only queries the handle, which may be null.
+    (unsafe { IsWindowVisible(button) } != 0).then_some(button)
+}
+
+/// Where the taskbar's *Show hidden icons* button is, if it shows one.
+pub fn hidden_icons_button_area() -> Option<io::Result<Area>> {
+    hidden_icons_button().map(|button| window_area(button as isize))
+}
+
+/// Whether the flyout with the taskbar's hidden icons is open.
+pub fn shows_hidden_icons() -> bool {
+    let flyout = child_of_class(std::ptr::null_mut(), HIDDEN_ICONS);
+    // SAFETY: only queries the handle, which may be null.
+    unsafe { IsWindowVisible(flyout) != 0 }
+}
+
+/// Closes the flyout when dropped, if it is open then: left open, it would stay in the person's
+/// way, and the next press on its button would close it instead of opening it.
+pub struct HiddenIconsClosed;
+
+impl Drop for HiddenIconsClosed {
+    fn drop(&mut self) {
+        if let Some(button) = hidden_icons_button().filter(|_| shows_hidden_icons()) {
+            // SAFETY: a posted click on a live button; it carries no pointers.
+            unsafe { PostMessageW(button, BM_CLICK, 0, 0) };
+        }
     }
 }
 

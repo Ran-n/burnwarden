@@ -19,6 +19,7 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 ### Fixed
 
 - Fixed the build command in the UI tests' instructions, which named the package `Burnwarden` instead of `burnwarden`
+- Fixed the real-input tray test failing when Windows keeps the icon among the hidden icons: it now opens them, as a person would
 
 ## [0.4.0] - 2026-12-16
 
