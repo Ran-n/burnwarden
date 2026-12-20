@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/20 22:37:24.258945
++ Revised: 	2026/12/20 23:13:41.833457
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Changed the release guide to say which old files Codeberg still holds
 
 ## [0.5.0] - 2026-12-20
 
