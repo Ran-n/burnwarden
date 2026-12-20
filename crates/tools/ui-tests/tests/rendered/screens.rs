@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/14 20:03:29.266819
++ Revised: 	2026/12/20 01:09:48.414231
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -15,10 +15,8 @@ use ui_tests::snapshot;
 use crate::{Case, Shared};
 
 /// The window's default size, and the smallest it may be made.
-pub const NORMAL: (u32, u32) = (460, 330);
-pub const MINIMUM: (u32, u32) = (440, 310);
-/// Tall enough to show the whole of About.
-pub const TALL: (u32, u32) = (560, 800);
+pub const NORMAL: (u32, u32) = (460, 280);
+pub const MINIMUM: (u32, u32) = (440, 276);
 /// WCAG AA for body text.
 const MIN_CONTRAST: f64 = 4.5;
 
@@ -30,9 +28,9 @@ fn tabs() -> [(&'static str, Value); 8] {
         ("resets", json!({"page":"resets"})),
         ("activity", json!({"page":"activity"})),
         ("settings", json!({"page":"settings","settings_tab":"general"})),
-        ("settings-appearance", json!({"page":"settings","settings_tab":"appearance"})),
         ("settings-updates", json!({"page":"settings","settings_tab":"updates"})),
         ("settings-about", json!({"page":"settings","settings_tab":"about"})),
+        ("settings-credits", json!({"page":"settings","settings_tab":"credits"})),
     ]
 }
 
@@ -57,15 +55,6 @@ pub fn cases() -> Vec<Case> {
                 Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, size)),
             ));
         }
-    }
-    // The whole of About at once, its longest tab.
-    for (theme, language, tag) in [("light", "english", "light-tall"), ("dark", "english", "dark-tall")] {
-        let name = format!("settings-about-{tag}");
-        let wanted = json!({"page":"settings","settings_tab":"about","theme":theme,"language":language});
-        cases.push((
-            format!("screen {name}"),
-            Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, TALL)),
-        ));
     }
     cases
 }

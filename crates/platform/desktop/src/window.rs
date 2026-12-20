@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.159082
-+ Revised: 	2026/12/15 20:03:10.668069
++ Revised: 	2026/12/20 01:09:48.237439
 */
 
 /// Shows a window that was created hidden, cloaked: it renders (so it can be captured and receive
@@ -148,6 +148,98 @@ fn main_screen() -> std::io::Result<(i32, i32, u32)> {
     }
     #[cfg(not(windows))]
     Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+}
+
+/// A window's place from top to bottom, and its screen's (without the taskbar), in physical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WindowSpan {
+    pub top: i32,
+    pub height: i32,
+    pub screen_top: i32,
+    pub screen_bottom: i32,
+}
+
+/// Where the window `hwnd` is from top to bottom. Elsewhere than Windows it reports that it isn't
+/// supported.
+pub fn window_span(hwnd: isize) -> std::io::Result<WindowSpan> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 calls; see SAFETY")]
+    // SAFETY: the window belongs to this process and the monitor handle comes from the system;
+    // both outputs are local values sized and initialised as the calls require.
+    unsafe {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::Graphics::Gdi::{
+            GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+        };
+        use windows_sys::Win32::UI::WindowsAndMessaging::GetWindowRect;
+        let window = hwnd as windows_sys::Win32::Foundation::HWND;
+        let mut place: RECT = std::mem::zeroed();
+        if GetWindowRect(window, &mut place) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        if GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &mut info) == 0 {
+            return Err(std::io::Error::new(std::io::ErrorKind::NotFound, "the window's screen couldn't be read"));
+        }
+        let (top, height) = (place.top, place.bottom - place.top);
+        Ok(WindowSpan { top, height, screen_top: info.rcWork.top, screen_bottom: info.rcWork.bottom })
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
+}
+
+/// Whether the window `hwnd` is being moved or resized by hand. Elsewhere than Windows, never.
+pub fn is_being_dragged(hwnd: isize) -> bool {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 calls; see SAFETY")]
+    // SAFETY: a window handle owned by this process; the output is a local value sized and
+    // initialised as the call requires.
+    unsafe {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            GUI_INMOVESIZE, GUITHREADINFO, GetGUIThreadInfo, GetWindowThreadProcessId,
+        };
+        let window = hwnd as windows_sys::Win32::Foundation::HWND;
+        let mut info: GUITHREADINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<GUITHREADINFO>() as u32;
+        let thread = GetWindowThreadProcessId(window, std::ptr::null_mut());
+        GetGUIThreadInfo(thread, &mut info) != 0 && info.flags & GUI_INMOVESIZE != 0
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = hwnd;
+        false
+    }
+}
+
+/// Moves the window `hwnd` up or down to `top` and makes it `height` tall, in physical pixels,
+/// keeping its left edge, its width, its place among the others and the focus.
+pub fn set_window_span(hwnd: isize, top: i32, height: i32) -> std::io::Result<()> {
+    #[cfg(windows)]
+    #[expect(unsafe_code, reason = "reviewed Win32 calls; see SAFETY")]
+    // SAFETY: Win32 calls on a window handle owned by this process; the rectangle is a local value.
+    unsafe {
+        use windows_sys::Win32::Foundation::RECT;
+        use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowRect, SWP_NOACTIVATE, SWP_NOZORDER, SetWindowPos};
+        let window = hwnd as windows_sys::Win32::Foundation::HWND;
+        let mut place: RECT = std::mem::zeroed();
+        if GetWindowRect(window, &mut place) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        let (width, flags) = (place.right - place.left, SWP_NOZORDER | SWP_NOACTIVATE);
+        if SetWindowPos(window, std::ptr::null_mut(), place.left, top, width, height, flags) == 0 {
+            return Err(std::io::Error::last_os_error());
+        }
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (hwnd, top, height);
+        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "only on Windows"))
+    }
 }
 
 /// Asks the window `hwnd` to close, as its system close does (`WM_CLOSE`, posted): the app's own

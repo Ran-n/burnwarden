@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/20 00:23:15.909810
++ Revised: 	2026/12/20 01:09:48.002309
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -35,11 +35,11 @@ impl Page {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SettingsTab {
-    /// Refresh, on top, the breakdown, and the tray and logon.
+    /// Refresh, theme, language, on top, the breakdown, and the tray and logon. Versions up to
+    /// 0.4.0 had the theme and the language on a tab of their own, `appearance`.
     #[default]
+    #[serde(alias = "appearance")]
     General,
-    /// Theme and language.
-    Appearance,
     Updates,
     About,
     /// The libraries and their licenses, opened from About (a version without it opens General).
@@ -49,8 +49,9 @@ pub enum SettingsTab {
 /// The window layout this version draws; a size saved under an older one doesn't fit it.
 /// 0 (missing) is the first, a tall column; 1 is the wide, low window in tabs; 2 is that window
 /// with its header as the title bar (a saved height lacks the room); 3 is the smaller window
-/// (460 × 330) with smaller gauges, so a size saved for the bigger one reopens at the new default.
-pub const WINDOW_LAYOUT: u32 = 3;
+/// (460 × 330) with smaller gauges, so a size saved for the bigger one reopens at the new default;
+/// 4 is lower still (460 × 280), its pages drawn to fit it without scrolling.
+pub const WINDOW_LAYOUT: u32 = 4;
 
 /// Where the main window was and how big, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -102,5 +103,7 @@ mod tests {
     fn settings_open_on_general() {
         assert_eq!(SettingsTab::default(), SettingsTab::General);
         assert_eq!(serde_json::from_str::<SettingsTab>(r#""about""#).unwrap(), SettingsTab::About);
+        // A version before 0.5.0, left on the tab that is now part of General.
+        assert_eq!(serde_json::from_str::<SettingsTab>(r#""appearance""#).unwrap(), SettingsTab::General);
     }
 }

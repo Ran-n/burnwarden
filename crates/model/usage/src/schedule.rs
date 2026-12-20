@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.662669
-+ Revised: 	2026/12/15 09:38:16.603735
++ Revised: 	2026/12/20 01:09:48.171565
 */
 
 //! When to ask the usage service again.
@@ -11,8 +11,9 @@ use std::time::Duration;
 
 use crate::UsageError;
 
-/// Minutes between refreshes the user may choose.
-pub const REFRESH_MINUTES_RANGE: RangeInclusive<u32> = 1..=60;
+/// Minutes between refreshes the user may choose. The service allows about one read every two
+/// minutes, so anything close to that only collects refusals.
+pub const REFRESH_MINUTES_RANGE: RangeInclusive<u32> = 5..=60;
 /// The longest wait after the service asked to slow down.
 pub const MAX_BACKOFF: Duration = Duration::from_secs(60 * 60);
 
@@ -55,7 +56,7 @@ mod tests {
 
     #[test]
     fn an_interval_outside_the_range_is_brought_into_it() {
-        assert_eq!(next_refresh_in(0, None, 0), Duration::from_secs(60));
+        assert_eq!(next_refresh_in(1, None, 0), FIVE_MINUTES);
         assert_eq!(next_refresh_in(999, None, 0), Duration::from_secs(3600));
     }
 }

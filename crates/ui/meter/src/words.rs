@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/20 00:23:21.180988
++ Revised: 	2026/12/20 01:09:48.621229
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -37,8 +37,8 @@ pub fn gauge_label(language: Language, kind: &LimitKind) -> String {
     }
 }
 
-/// The plan's own name (product names stay as they are), and its usage multiple when it has one.
-pub fn plan_name(language: Language, plan: &Plan) -> (String, Option<String>) {
+/// The plan's own name (product names stay as they are), with its usage multiple when it has one.
+pub fn plan_name(language: Language, plan: &Plan) -> String {
     let name = match plan {
         Plan::Free => tr(language, Text::PlanNameFree).to_owned(),
         Plan::Pro => "Pro".to_owned(),
@@ -47,11 +47,10 @@ pub fn plan_name(language: Language, plan: &Plan) -> (String, Option<String>) {
         Plan::Enterprise => "Enterprise".to_owned(),
         Plan::Other(name) => name.replace('_', " "),
     };
-    let times = match plan {
-        Plan::Max(Some(times)) => Some(tr_with(language, Text::PlanTimes, &[&times.to_string()])),
-        _ => None,
-    };
-    (name, times)
+    match plan {
+        Plan::Max(Some(times)) => format!("{name} {times}×"),
+        _ => name,
+    }
 }
 
 /// What a usage problem says and what to do about it, in the language.
@@ -154,12 +153,11 @@ mod tests {
     }
 
     #[test]
-    fn the_plan_shows_its_name_and_multiple_apart() {
-        assert_eq!(plan_name(EN, &Plan::Max(Some(5))), ("Max".to_owned(), Some("5× usage".to_owned())));
-        assert_eq!(plan_name(Language::Spanish, &Plan::Max(Some(20))).1.as_deref(), Some("20× de uso"));
-        assert_eq!(plan_name(EN, &Plan::Max(None)), ("Max".to_owned(), None));
-        assert_eq!(plan_name(Language::Spanish, &Plan::Free).0, "Gratuito");
-        assert_eq!(plan_name(EN, &Plan::Other("edu_plus".to_owned())).0, "edu plus");
+    fn the_plan_shows_its_name_and_multiple() {
+        assert_eq!(plan_name(EN, &Plan::Max(Some(5))), "Max 5×");
+        assert_eq!(plan_name(EN, &Plan::Max(None)), "Max");
+        assert_eq!(plan_name(Language::Spanish, &Plan::Free), "Gratuito");
+        assert_eq!(plan_name(EN, &Plan::Other("edu_plus".to_owned())), "edu plus");
     }
 
     #[test]

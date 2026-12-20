@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 23:07:07.189243
-+ Revised: 	2026/12/15 09:43:29.130910
++ Revised: 	2026/12/20 01:09:48.326642
 */
 
 //! The gauges' figures are placed: measured on the capture, each percentage's ink is centred
@@ -17,6 +17,8 @@ use crate::{Case, Shared};
 
 /// How far, in device pixels, a centre may be from where it belongs (glyphs round to pixels).
 const TOLERANCE: f64 = 1.5;
+/// The same from top to bottom, where the Spanish decimal comma also hangs below the digits.
+const TOLERANCE_DOWN: f64 = 2.;
 /// The gauge's track thickness and the figure's lift over the circle's centre, as `gauge.rs`
 /// sets them: shares of the gauge's size and of the radius.
 const STROKE_SHARE: f64 = 0.094;
@@ -79,13 +81,10 @@ impl Box2 {
 fn check(image: &Image, state: &Value) -> Result<(), String> {
     let token = |name: &str| ui_tests::image::parse_hex(state["colors"][name].as_str().unwrap_or_default());
     let (track, fill, text) = (token("muted")?, token("success")?, token("foreground")?);
-    // The pace's faint arc: the fill, at the scheme's opacity, over the track it is drawn on.
-    let opacity = if state["settings"]["theme"] == "dark" { PROJECTION_OPACITY_DARK } else { PROJECTION_OPACITY_LIGHT };
-    let faint = blend(fill, track, opacity);
     // Exact colours only: a stroke's core pixels are, and the light border is 5 off the track.
     let is_arc = |x, y| {
         let pixel = image.pixel(x, y);
-        close(pixel, track, 2) || close(pixel, fill, 2) || close(pixel, faint, 3)
+        close(pixel, track, 2) || close(pixel, fill, 2)
     };
     let arcs = gauge_arcs(image, &is_arc)?;
     if arcs.len() < 2 {
@@ -95,7 +94,7 @@ fn check(image: &Image, state: &Value) -> Result<(), String> {
         let figure =
             ink_box(image, *arc, |pixel| close(pixel, text, 40)).ok_or(format!("gauge {index} has no figure"))?;
         let ((ax, ay), (fx, fy)) = (arc.figure_spot(), figure.centre());
-        if (ax - fx).abs() > TOLERANCE || (ay - fy).abs() > TOLERANCE {
+        if (ax - fx).abs() > TOLERANCE || (ay - fy).abs() > TOLERANCE_DOWN {
             return Err(format!("gauge {index}: the figure's centre is ({fx}, {fy}), its place ({ax:.1}, {ay:.1})"));
         }
     }
@@ -160,16 +159,6 @@ fn runs(values: &[u32], gap: u32) -> Vec<(u32, u32)> {
         }
     }
     result
-}
-
-/// The pace's faint arc as a share of the fill colour, per scheme (the meter's
-/// `PROJECTION_OPACITY_LIGHT` and `_DARK`).
-const PROJECTION_OPACITY_LIGHT: f64 = 0.7;
-const PROJECTION_OPACITY_DARK: f64 = 0.45;
-
-/// `over` at `alpha` on top of `under`.
-fn blend(over: [u8; 3], under: [u8; 3], alpha: f64) -> [u8; 3] {
-    std::array::from_fn(|i| (f64::from(over[i]) * alpha + f64::from(under[i]) * (1. - alpha)).round() as u8)
 }
 
 fn close(pixel: [u8; 3], color: [u8; 3], tolerance: u8) -> bool {

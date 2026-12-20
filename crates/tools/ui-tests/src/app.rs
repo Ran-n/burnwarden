@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/20 00:23:19.112847
++ Revised: 	2026/12/20 01:30:53.866787
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -39,6 +39,10 @@ pub fn app_binary() -> PathBuf {
     let name = if cfg!(windows) { "burnwarden.exe" } else { "burnwarden" };
     crate_root.join("../../../target/debug").join(name)
 }
+
+/// What GPUI logs when the person locks the screen, or a permission prompt covers it, during a run:
+/// Windows then tells no program where the pointer is. Nothing the app does or could avoid.
+const SCREEN_LOCKED: &str = "unable to get cursor position: Access is denied. (0x80070005)";
 
 impl TestApp {
     /// Starts the app on `home` (seeded) with extra environment, and waits for its window.
@@ -204,7 +208,9 @@ impl TestApp {
         let text = std::fs::read_to_string(&self.stderr).map_err(|error| format!("the app's stderr: {error}"))?;
         let errors: Vec<String> =
             text.lines().map(without_colours).filter(|line| line.split_whitespace().nth(2) == Some("ERROR")).collect();
-        let is_expected = |line: &String| self.expected_errors.iter().any(|part| line.contains(part.as_str()));
+        let is_expected = |line: &String| {
+            line.contains(SCREEN_LOCKED) || self.expected_errors.iter().any(|part| line.contains(part.as_str()))
+        };
         let unexpected: Vec<&String> = errors.iter().filter(|line| !is_expected(line)).collect();
         if !unexpected.is_empty() {
             let lines: Vec<&str> = unexpected.iter().map(|line| line.as_str()).collect();

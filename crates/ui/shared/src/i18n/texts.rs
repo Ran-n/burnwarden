@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/20 00:23:22.333462
++ Revised: 	2026/12/20 01:09:49.015877
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -57,8 +57,13 @@ texts! {
     NotStarted => "Starts when used", "Empieza al usarse";
     ShareOther => "Other", "Otros";
     UsedWord => "used", "usado";
+    LockedSession => "Session used up", "Sesión agotada";
+    LockedWeek => "Week used up", "Semana agotada";
+    LockedOnCredits => "Using extra-usage credits: {}", "Usando créditos de uso adicional: {}";
+    BackAt => "Back at {}", "Vuelves a las {}";
+    BackOn => "Back on {}", "Vuelves el {}";
+    DurationLive => "{} d {}", "{} d {}";
     PaceRunsOutIn => "Runs out in {}", "Se agota en {}";
-    PaceLegend => "Faint arc: where this pace ends at reset; amber: it runs out first", "Arco tenue: dónde acaba este ritmo al reinicio; ámbar: se agota antes";
     ResetsIn => "Resets in {}", "Reinicio en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
@@ -79,7 +84,6 @@ texts! {
     ApiBalance => "{} in credits", "{} en créditos";
     BreakdownTitle => "This week by where you used Claude", "Esta semana según dónde usaste Claude";
     PlanNameFree => "Free", "Gratuito";
-    PlanTimes => "{}× usage", "{}× de uso";
     NoCredits => "No extra-usage credits or linked API organisation yet.",
         "Aún no hay créditos de uso adicional ni organización de API vinculada.";
     NoResets => "Your plan has no limit resets right now.", "Tu plan no tiene reinicios de límite ahora mismo.";
@@ -90,6 +94,7 @@ texts! {
     UpdatedAt => "Updated {}", "Actualizado a las {}";
     UpdatedOn => "Updated {}", "Actualizado el {}";
     NextTryAt => "next try {}", "reintento a las {}";
+    NoFigures => "No figures yet.", "Aún no hay datos.";
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
     ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
@@ -105,18 +110,13 @@ texts! {
         "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; Burnwarden sigue intentándolo.";
     ProblemUnreadable => "The usage service answered in a way this version doesn't understand. Check for an update in Settings.",
         "El servicio de uso respondió de una forma que esta versión no entiende. Busca una actualización en Ajustes.";
-    ShowingOlder => "Showing the figures from {}.", "Se muestran los datos de las {}.";
-    ShowingOlderDay => "Showing the figures from {}.", "Se muestran los datos del {}.";
     DayAndTime => "{} at {}", "{} a las {}";
 
     // Settings
-    SectionMeter => "Usage", "Uso";
     RefreshEvery => "Refresh every (minutes)", "Actualizar cada (minutos)";
     AlwaysOnTop => "Keep the window above other windows", "Mantener la ventana por encima de las demás";
     ShowBreakdown => "Show where the week's usage went", "Mostrar en qué se usó la semana";
-    UnofficialNote => "Burnwarden asks the same usage service as Claude Code's /usage, with Claude Code's own sign-in, read-only. Anthropic doesn't document that service, so it may change.",
-        "Burnwarden consulta el mismo servicio de uso que /usage de Claude Code, con la propia sesión de Claude Code y solo para leer. Anthropic no documenta ese servicio, así que puede cambiar.";
-    SectionAppearance => "Appearance", "Apariencia";
+    Theme => "Theme", "Tema";
     ThemeSystem => "System", "Sistema";
     ThemeLight => "Light", "Claro";
     ThemeDark => "Dark", "Oscuro";
@@ -124,7 +124,6 @@ texts! {
     LanguageSystem => "System", "Sistema";
     LanguageEnglish => "English", "English";
     LanguageSpanish => "Español", "Español";
-    SectionSystem => "System", "Sistema";
     CloseToTray => "Keep running in the tray when I close the window", "Seguir en la bandeja al cerrar la ventana";
     StartAtLogonTray => "Start at logon (in the tray)", "Iniciar al entrar en el sistema (en la bandeja)";
     StartAtLogon => "Start at logon", "Iniciar al entrar en el sistema";
@@ -135,14 +134,15 @@ texts! {
 
     // About
     Author => "Author: {}", "Autor: {}";
+    BackToUsage => "Back to your usage", "Volver a tu uso";
     PublishedBy => "Published by", "Publicada por";
     License => "License:", "Licencia:";
     Credits => "Credits", "Créditos";
     CreditsIntro => "Burnwarden is built with these libraries. Each license is here to read.",
         "Burnwarden está hecha con estas bibliotecas. Cada licencia se puede leer aquí.";
     BackToAbout => "Back to About", "Volver a Acerca de";
-    NotAffiliated => "Not made or endorsed by Anthropic. Claude is a trademark of Anthropic.",
-        "No está hecha ni respaldada por Anthropic. Claude es una marca de Anthropic.";
+    NotAffiliated => "Unofficial: not made or endorsed by Anthropic, whose usage service may change. Claude is its trademark.",
+        "No oficial: ni hecha ni respaldada por Anthropic, cuyo servicio de uso puede cambiar. Claude es una marca suya.";
     SourceCode => "Source code", "Código fuente";
     Changelog => "Changelog", "Cambios";
     ReportProblem => "Report a problem", "Informar de un problema";

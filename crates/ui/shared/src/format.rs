@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/20 00:23:22.077892
++ Revised: 	2026/12/20 01:09:48.979737
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -54,6 +54,15 @@ pub fn format_countdown(language: Language, now: DateTime<Utc>, at: DateTime<Utc
         tr_with(language, Text::DurationMinutes, &[&minutes.to_string()])
     };
     Some(text)
+}
+
+/// The time left until `at` to the second: `3 d 04:12:33`, `04:12:33`; zeros once it has passed.
+pub fn format_live(language: Language, now: DateTime<Utc>, at: DateTime<Utc>) -> String {
+    // Rounded up, so zeros show only once the time has come.
+    let seconds = ((at - now).num_milliseconds().max(0) + 999) / 1000;
+    let (days, hours, minutes) = (seconds / 86_400, seconds / 3600 % 24, seconds / 60 % 60);
+    let clock = format!("{hours:02}:{minutes:02}:{:02}", seconds % 60);
+    if days > 0 { tr_with(language, Text::DurationLive, &[&days.to_string(), &clock]) } else { clock }
 }
 
 /// The reset line under a bar: a countdown, or "any moment" once the time has passed.
@@ -162,6 +171,15 @@ mod tests {
         assert_eq!(format_countdown(Language::English, at(13, 55), at(17, 0)).unwrap(), "3 h 5 min");
         let in_three_days = at(17, 0) + Duration::days(3);
         assert_eq!(format_countdown(Language::English, at(15, 0), in_three_days).unwrap(), "3 d 2 h");
+    }
+
+    #[test]
+    fn the_live_countdown_runs_to_the_second() {
+        let live = |left: Duration| format_live(Language::English, at(15, 0), at(15, 0) + left);
+        assert_eq!(live(Duration::seconds(3 * 86_400 + 4 * 3600 + 12 * 60 + 33)), "3 d 04:12:33");
+        assert_eq!(live(Duration::seconds(86_399)), "23:59:59");
+        assert_eq!(live(Duration::milliseconds(400)), "00:00:01");
+        assert_eq!((live(Duration::zero()), live(Duration::hours(-2))), ("00:00:00".to_owned(), "00:00:00".to_owned()));
     }
 
     #[test]

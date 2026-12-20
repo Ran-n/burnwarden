@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/15 20:03:12.473143
++ Revised: 	2026/12/20 01:09:49.159244
 */
 
-//! The header, which is also the window's title bar: the usage tabs on the left; keep-on-top,
-//! Settings, hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
+//! The header, which is also the window's title bar and its only bar: the usage tabs on the left,
+//! or on Settings an arrow back and Settings' own tabs; keep-on-top, Settings, hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
 
 use gpui_kit::assets::IconName as AssetIcon;
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants};
@@ -13,13 +13,13 @@ use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizabl
 use gpui_kit::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, WindowControlArea, div,
 };
-use settings::Page;
+use settings::{Language, Page, SettingsTab};
 use ui::{Text, tr};
 
 use crate::Workspace;
 
 pub fn render(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> AnyElement {
-    let tabs = tabs(workspace, current, cx);
+    let tabs = if current.shows_usage() { tabs(workspace, current, cx) } else { settings_tabs(workspace, cx) };
     let buttons = buttons(workspace, current, cx);
     div()
         .flex()
@@ -32,7 +32,7 @@ pub fn render(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>)
         .pb_1()
         .border_b_1()
         .border_color(cx.theme().border)
-        .child(div().flex().items_center().gap_0p5().children(tabs))
+        .child(div().flex().items_center().gap_1().children(tabs))
         // Only the empty stretch drags: a drag area under the tabs would take their clicks.
         .child(div().id("drag-window").flex_1().self_stretch().window_control_area(WindowControlArea::Drag))
         .child(div().flex().items_center().gap_1().children(buttons).child(close(workspace, cx)))
@@ -91,6 +91,37 @@ fn tabs(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> Ve
         .collect()
 }
 
+/// The arrow back, then the tabs of Settings.
+fn settings_tabs(workspace: &Workspace, cx: &mut Context<Workspace>) -> Vec<Button> {
+    let session = workspace.session.read(cx);
+    let (language, current) = (session.language(), session.settings().settings_tab);
+    let is_shown = |tab| tab == current || (tab == SettingsTab::About && current == SettingsTab::Credits);
+    let tabs = settings_ui::TABS.map(|(tab, text)| {
+        Button::new(("settings-tab", tab as usize))
+            .ghost()
+            .small()
+            .label(tr(language, text))
+            .selected(is_shown(tab))
+            .on_click(cx.listener(move |workspace, _, _, cx| workspace.show_settings(tab, cx)))
+    });
+    std::iter::once(back(language, current, cx)).chain(tabs).collect()
+}
+
+/// Back to where this was opened from: About for its Credits page, otherwise the last usage tab.
+fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -> Button {
+    let text = tr(language, if current == SettingsTab::Credits { Text::BackToAbout } else { Text::BackToUsage });
+    Button::new("settings-back")
+        .ghost()
+        .small()
+        .icon(IconName::ArrowLeft)
+        .tooltip(text)
+        .accessibility_label(text)
+        .on_click(cx.listener(move |workspace, _, _, cx| match current {
+            SettingsTab::Credits => workspace.show_settings(SettingsTab::About, cx),
+            _ => workspace.show(workspace.usage_page, cx),
+        }))
+}
+
 /// Keep-on-top, Settings, then hide-to-tray, as icons.
 fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> [Button; 3] {
     let session = workspace.session.read(cx);
@@ -122,7 +153,10 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .tooltip(tr(language, Text::NavSettings))
         .accessibility_label(tr(language, Text::NavSettings))
         .selected(current == Page::Settings)
-        .on_click(cx.listener(|workspace, _, _, cx| workspace.show(Page::Settings, cx)));
+        // A second click goes back, as a switch would.
+        .on_click(cx.listener(move |workspace, _, _, cx| {
+            workspace.show(if current == Page::Settings { workspace.usage_page } else { Page::Settings }, cx)
+        }));
     let hider = workspace.session.clone();
     let hide = Button::new("hide-to-tray")
         .ghost()

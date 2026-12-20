@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/20 00:23:14.150940
++ Revised: 	2026/12/20 01:30:54.466303
 -->
 
 # Changelog
@@ -14,15 +14,29 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Added
 
+- Added a live countdown that takes the Usage tab over when the session or the week is used up: it runs to the second until you can go on, says which limit it is, when you're back and, when extra-usage credits are on, how much of them is used, and fades the limits that don't matter until then
+- Added room for warnings and update offers: they show as a bar at the top and the window grows by the bar's height, then shrinks back when it goes, so nothing is covered; the size it remembers stays yours
 - Added a Credits page, opened from About, with every library the app is built from and its license to read there
 
 ### Changed
 
+- Changed the window to be lower, 460 × 280 by default (was 460 × 330) and at least 440 × 276, with every page drawn to fit it without scrolling; a size saved by an older version reopens once at the new default
+- Changed the account to one line: name, e-mail, organisation and plan (*Max 5×*)
+- Changed Settings to have one bar: its tabs take the place of the usage tabs in the header, with an arrow back to the tab you came from
+- Changed Settings › General to hold the theme and the language too, in place of the Appearance tab
+- Changed About to fit the window, with the notes that aren't about the app in small print
+- Changed the two boxes of the Credits tab to be the same size
+- Changed the Resets tab to show the date to use a reset by at the right, under how many are left
 - Changed the times of figures and update checks from another day to say the day too
 - Changed amounts of money to group their thousands the way each language does
 - Changed the first start after claudemeter, while an older copy still runs, to leave all its folders in use for that run, so nothing that copy saves is lost
 - Changed a second start of the app to wait for a copy that has only just started instead of saying it doesn't answer
 - Changed the guides to describe the new tray icon, the reasons behind the new logo and how the takeover of claudemeter is tested
+
+### Removed
+
+- Removed the faint and amber arcs of the pace, with the key that explained them: a gauge shows only what is used, and *Runs out in …* stays under it
+- Removed the one-minute refresh, which the usage service refuses every few reads; a copy set to it refreshes every 5 minutes
 
 ### Fixed
 
@@ -35,6 +49,7 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 - Fixed an empty `CLAUDE_CONFIG_DIR` being taken for a folder
 - Fixed the path of the program, which holds the user's name, reaching the log when an update couldn't be started
 - Fixed the build command in the UI tests' instructions, which named the package `Burnwarden` instead of `burnwarden`
+- Fixed the rendered UI tests failing on a busy computer, where a resize takes longer than they waited, and when the screen is locked during a run
 - Fixed the real-input tray test failing when Windows keeps the icon among the hidden icons: it now opens them, as a person would
 
 ## [0.4.0] - 2026-12-16

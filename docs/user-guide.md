@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/20 00:23:24.271249
++ Revised: 	2026/12/20 01:09:49.346689
 -->
 
 # Burnwarden user guide
@@ -36,9 +36,8 @@ opens Settings.
 
 **Usage** shows:
 
-- **Account:** your name over your e-mail and organisation (left out when it is only the default
-  one named after you); on the right, your plan's name (for
-  example *Max*) with its multiple under it (*5× usage*).
+- **Account:** your name, your e-mail and your organisation (left out when it is only the default
+  one named after you) in one line; on the right, your plan (for example *Max 5×*).
 - **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used inside the
   arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
   started yet says *Starts when used*.
@@ -46,13 +45,16 @@ opens Settings.
   - **Week:** the weekly limit across every model.
   - ***Model* week:** a model's own weekly limit (for example *Fable week*), when your plan has one.
   - Any other limit the service reports, by the service's own name.
-- **Pace, on each gauge:** a faint arc carries on past the fill to where that limit will be when it
-  resets, at the speed you've used it so far in its window. If that pace runs out before the reset,
-  the faint arc fills the rest of the gauge in the warning colour and *Runs out in 3 h 3 min* shows
-  under it. A key under the gauges explains the faint and amber arcs. A window is judged once a tenth of it
-  has gone by (30 minutes of a session, about 17 hours of a week); before that, or while a limit is
-  full, its gauge has no faint arc. Nor does one whose pace ends just past the fill, or one so full
-  that no track is left past it (*Runs out in …* still shows); the key shows only while an arc does.
+- ***Runs out in 3 h 3 min***, under a gauge: at the speed you've used it so far in its window, that
+  limit will run out before it resets. A window is judged once a tenth of it has gone by (30 minutes
+  of a session, about 17 hours of a week).
+
+**When the session or the week is used up**, the whole tab becomes a countdown, running to the
+second, to when you can go on. It says which limit it is and when you're back; with both used up,
+it counts to the later one. With extra-usage credits on, it says how much of them is used, since
+Claude goes on with those. The other limits stay under it in small print, faded when they start
+anew before the countdown ends: with the week used up, what the session stands at doesn't matter.
+A model's own week used up keeps the gauges, since the other models still work.
 
 **Credits** shows, side by side:
 
@@ -75,7 +77,9 @@ Under every usage tab, **Updated *time*** and **Refresh now** say when the figur
 again now. A tab with nothing to show says so.
 
 The gauges are green and turn amber from 75 % and red from 90 % (or sooner when the service flags a limit); the credits bar follows the same colours.
-When a refresh fails, the last figures stay, marked with their time, and a red box says why.
+When a refresh fails, the last figures stay, with their time in the bottom line, and a red bar at the top says why.
+The window grows by the bar's height while it shows and shrinks back after, so nothing is covered;
+the size you gave it is the one remembered.
 
 ---
 
@@ -93,15 +97,16 @@ minimise from the taskbar button. **Alt+F4** closes from the keyboard.
 
 ## Settings
 
-Settings has its own tabs: **General** (usage and system), **Appearance** (theme and language),
-**Updates**, and **About**, which also says which service Burnwarden reads.
+On Settings the header shows Settings' own tabs, **General**, **Updates** and **About**, with an
+arrow at the left back to the usage tab you came from (the gear goes back too). About opens the
+app's **Credits**: the libraries it is built from and their licenses.
 
 | Setting | What it does |
 |---|---|
-| **Refresh every (minutes)** | 1, 5 (default), 15, 30 or 60 minutes between automatic refreshes |
+| **Refresh every (minutes)** | 5 (default), 15, 30 or 60 minutes between automatic refreshes |
 | **Keep the window above other windows** | The window stays on top of other windows; on by default, and the same as the header's pin |
 | **Show where the week's usage went** | Shows or hides the weekly breakdown |
-| **Appearance** | System, Light or Dark |
+| **Theme** | System, Light or Dark |
 | **Language** | System, English or Español |
 | **Keep running in the tray when I close the window** | Closing the window hides it instead of quitting |
 | **Start at logon (in the tray)** | Starts Burnwarden hidden in the tray when you log on to Windows |
@@ -141,7 +146,7 @@ until you run the new installer, which takes it over in place.
 | *Burnwarden couldn't read Claude Code's sign-in file* | The file exists but can't be read or makes no sense: run `claude` and sign in again |
 | *Claude Code's sign-in has expired* | Open Claude Code and send a message; it renews its sign-in and Burnwarden picks it up on its next refresh |
 | *Claude Code's sign-in isn't allowed to read usage* | The sign-in lacks that permission (a token made for running Claude Code elsewhere doesn't have it): run `/login` in Claude Code |
-| *The usage service asked to slow down* | Nothing: Burnwarden waits longer before the next try, and **Refresh now** stays greyed out until then (from the tray it opens the window). The service allows about one read every two minutes, so at a one-minute interval a refusal comes every few reads; a single one passes quietly (the bottom line just adds when the next try is), and the message shows only when refusals come in a row. Choose 5 minutes or more if it shows often |
+| *The usage service asked to slow down* | Nothing: Burnwarden waits longer before the next try, and **Refresh now** stays greyed out until then (from the tray it opens the window). A single refusal passes quietly (the bottom line just adds when the next try is); the message shows only when refusals come in a row. Choose a longer interval if it shows often |
 | *The usage service couldn't be reached* | Check your internet connection; Burnwarden keeps trying at the chosen interval |
 | *…answered in a way this version doesn't understand* | Anthropic changed the service. Check **Settings › Updates** for a new version |
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\burnwarden\config` |

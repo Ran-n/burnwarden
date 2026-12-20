@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.407419
-+ Revised: 	2026/12/20 00:23:16.661240
++ Revised: 	2026/12/20 01:09:48.040346
 */
 
 //! Claude plan usage, without any window: what the usage service says, read tolerantly.
@@ -14,6 +14,7 @@
 mod account;
 mod client;
 mod limit;
+mod lockout;
 mod money;
 mod pace;
 mod parse;
@@ -28,8 +29,9 @@ pub use client::{
     claude_code_user_agent, prepaid_path,
 };
 pub use limit::{Limit, LimitKind, Severity};
+pub use lockout::{Lockout, lockout};
 pub use money::{Credits, Grouping, Money};
-pub use pace::{Pace, pace};
+pub use pace::runs_out_at;
 pub use parse::{parse_linked_org, parse_prepaid_balance, parse_profile, parse_usage};
 pub use report::{UsageReport, UsageShare};
 pub use resets::{ResetGrant, resets_left};

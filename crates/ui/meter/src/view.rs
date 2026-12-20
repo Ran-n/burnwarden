@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/20 00:23:20.894067
++ Revised: 	2026/12/20 01:09:48.590884
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
-//! move. While the window is hidden in the tray the tick goes on, but nothing is drawn: Windows
-//! sends no paint to a hidden window.
+//! move (every second while a used-up limit's live one shows). While the window is hidden in the
+//! tray the tick goes on, but nothing is drawn: Windows sends no paint to a hidden window.
 
 use std::time::Duration;
 
@@ -19,8 +19,7 @@ use gpui_kit::{
 };
 use session::Session;
 use settings::{Language, Page};
-use ui::{Text, empty_state, format_clock, format_moment, tr, tr_with};
-use usage::UsageError;
+use ui::{Text, empty_state, format_clock, format_moment, problem_bar, tr, tr_with};
 
 use crate::tabs::{self, Figures};
 use crate::words;
@@ -28,23 +27,36 @@ use crate::words;
 /// How often the countdowns are redrawn; they show minutes, so this is plenty.
 const TICK: Duration = Duration::from_secs(30);
 
-/// The usage tabs' screen: the figures, the problem in place of them, and the refresh footer.
+/// The usage tabs' screen: the figures, and the refresh footer.
 pub struct MeterView {
     session: Entity<Session>,
-    _tick: Task<()>,
+    /// Goes on for as long as it is held.
+    tick: Task<()>,
     _subscriptions: Vec<Subscription>,
 }
 
 impl MeterView {
     pub fn new(session: Entity<Session>, cx: &mut Context<Self>) -> Self {
-        let tick = cx.spawn(async move |view, cx| {
-            cx.background_executor().timer(TICK).await;
-            while view.update(cx, |_, cx| cx.notify()).is_ok() {
-                cx.background_executor().timer(TICK).await;
-            }
+        let observed = cx.observe(&session, |this: &mut Self, _, cx| {
+            // Started anew, since a limit just used up needs its countdown moving at once.
+            this.tick = tick(cx);
+            cx.notify();
         });
-        let subscriptions = vec![cx.observe(&session, |_, _, cx| cx.notify())];
-        Self { session, _tick: tick, _subscriptions: subscriptions }
+        Self { session, tick: tick(cx), _subscriptions: vec![observed] }
+    }
+
+    /// Until the figures next read differently: the live countdown's next whole second, otherwise
+    /// [`TICK`].
+    fn until_next_tick(&self, cx: &App) -> Duration {
+        let session = self.session.read(cx);
+        let report = session.meter().report.as_ref().filter(|_| session.settings().shown_page() == Page::Meter);
+        let left = report
+            .and_then(usage::lockout)
+            .and_then(|lockout| lockout.ends_at())
+            .map(|at| (at - session.now()).num_milliseconds())
+            .filter(|left| *left > 0);
+        // The countdown rounds up, so it changes as each whole second is passed.
+        left.map_or(TICK, |left| Duration::from_millis((left as u64 - 1) % 1000 + 1))
     }
 
     fn footer(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
@@ -83,19 +95,6 @@ impl MeterView {
             .into_any_element()
     }
 
-    /// The usage problem (with the time of the figures kept) and the account problem, each in place.
-    fn problems(&self, language: Language, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let session = self.session.read(cx);
-        let meter = session.meter();
-        let now = session.local(session.now());
-        let older = meter
-            .updated_at
-            .map(|at| format_moment(language, session.local(at), now, (Text::ShowingOlder, Text::ShowingOlderDay)));
-        let usage = meter.shown_problem().map(|problem| problem_block(language, problem, older, cx));
-        let account = meter.shown_account_problem().map(|problem| problem_block(language, problem, None, cx));
-        usage.into_iter().chain(account).collect()
-    }
-
     fn figures(&self, language: Language, page: Page, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let session = self.session.read(cx);
         let meter = session.meter();
@@ -105,21 +104,23 @@ impl MeterView {
     }
 }
 
-/// A bordered box in the danger colour saying what went wrong, and when the shown figures are from.
-fn problem_block(language: Language, problem: &UsageError, older: Option<String>, cx: &App) -> AnyElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .p_2()
-        .rounded_md()
-        .border_1()
-        .border_color(cx.theme().danger)
-        .text_xs()
-        .text_color(cx.theme().danger)
-        .child(words::problem_text(language, problem))
-        .children(older)
-        .into_any_element()
+fn tick(cx: &mut Context<MeterView>) -> Task<()> {
+    cx.spawn(async move |view, cx| {
+        while let Ok(wait) = view.read_with(cx, |view, cx| view.until_next_tick(cx)) {
+            cx.background_executor().timer(wait).await;
+            if view.update(cx, |_, cx| cx.notify()).is_err() {
+                return;
+            }
+        }
+    })
+}
+
+/// What went wrong with the usage or the account, as a bar for the top of the window; `None` while
+/// all is well. When the figures shown are from stands in the footer.
+pub fn problem_banner(session: &Session, cx: &App) -> Option<AnyElement> {
+    let (language, meter) = (session.language(), session.meter());
+    let problem = meter.shown_problem().or_else(|| meter.shown_account_problem())?;
+    Some(problem_bar(cx).child(words::problem_text(language, problem)).into_any_element())
 }
 
 impl Render for MeterView {
@@ -128,12 +129,11 @@ impl Render for MeterView {
         let language = session.language();
         let meter = session.meter();
         let page = session.settings().shown_page();
-        let is_empty = meter.report.is_none() && meter.problem.is_none();
-        let waiting = is_empty.then(|| empty_state(tr(language, Text::WaitingForFirst), cx).into_any_element());
-        let problems = self.problems(language, cx);
+        let nothing_yet = if meter.problem.is_none() { Text::WaitingForFirst } else { Text::NoFigures };
+        let waiting = meter.report.is_none().then(|| empty_state(tr(language, nothing_yet), cx).into_any_element());
         let figures = self.figures(language, page, cx);
         let footer = self.footer(language, cx);
-        let figures = div().flex().flex_col().gap_2().p_2().children(problems).children(waiting).children(figures);
+        let figures = div().min_h_full().flex().flex_col().gap_2().p_2().children(waiting).children(figures);
         // The footer stays in sight below the scrolling figures.
         div()
             .size_full()

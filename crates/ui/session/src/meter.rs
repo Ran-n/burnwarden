@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/20 00:23:21.376379
++ Revised: 	2026/12/20 01:09:48.649159
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -44,9 +44,8 @@ pub struct MeterState {
 }
 
 /// Refusals in a row from a service asking to slow down that pass without a word while figures
-/// are shown. The service allows about one usage read every two minutes, so a one-minute interval
-/// meets a refusal every few reads; the back-off catches up by itself, and a warning each time
-/// would only be noise.
+/// are shown. The service counts Claude Code's own reads too, so one is refused now and then; the
+/// back-off catches up by itself, and a warning each time would only be noise.
 const QUIET_REFUSALS: u32 = 1;
 
 impl MeterState {

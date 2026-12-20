@@ -1,21 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 00:10:35.323767
-+ Revised: 	2026/12/20 00:10:35.323767
++ Revised: 	2026/12/20 01:09:48.759706
 */
 
 //! Credits, opened from About: the libraries the app is built from, each with its license to read
 //! in place. The text is made by `packaging/credits/render.py`, already wrapped to the smallest
-//! window, so only the lines in sight are drawn however long it is.
+//! window, so only the lines in sight are drawn however long it is. The header's arrow goes back.
 
 use std::ops::Range;
 use std::sync::LazyLock;
 
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{ActiveTheme, IconName, Sizable};
-use gpui_kit::{AnyElement, App, Div, Entity, FontWeight, IntoElement, ParentElement, Styled, div, px, uniform_list};
-use session::Session;
-use settings::{Language, SettingsTab};
+use gpui_kit::component::ActiveTheme;
+use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px, uniform_list};
+use settings::Language;
 use ui::{Text, section_title, tr};
 
 const LICENSES: &str = include_str!("../../../../assets/credits/licenses.txt");
@@ -55,7 +53,7 @@ impl Line {
 static LINES: LazyLock<Vec<Line>> = LazyLock::new(|| LICENSES.lines().map(Line::read).collect());
 
 /// Fills the space it is given and scrolls by itself.
-pub fn render(session: &Entity<Session>, language: Language, cx: &App) -> AnyElement {
+pub fn render(language: Language, cx: &App) -> AnyElement {
     let rows = |range: Range<usize>, _: &mut gpui_kit::Window, cx: &mut App| {
         LINES[range].iter().map(|line| line.render(cx)).collect::<Vec<_>>()
     };
@@ -64,34 +62,11 @@ pub fn render(session: &Entity<Session>, language: Language, cx: &App) -> AnyEle
         .flex()
         .flex_col()
         .gap_1()
-        .p_2()
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap_1()
-                .child(back(session, language))
-                .child(section_title(tr(language, Text::Credits), cx)),
-        )
+        .p_3()
+        .child(section_title(tr(language, Text::Credits), cx))
         .child(div().text_xs().child(tr(language, Text::CreditsIntro)))
         .child(uniform_list("credits", LINES.len(), rows).flex_1().min_h_0())
         .into_any_element()
-}
-
-/// The arrow back to About.
-fn back(session: &Entity<Session>, language: Language) -> Button {
-    let session = session.clone();
-    Button::new("credits-back")
-        .small()
-        .ghost()
-        .icon(IconName::ArrowLeft)
-        .tooltip(tr(language, Text::BackToAbout))
-        .on_click(move |_, _, cx| open(&session, SettingsTab::About, cx))
-}
-
-/// Shows `tab` of Settings.
-pub fn open(session: &Entity<Session>, tab: SettingsTab, cx: &mut App) {
-    session.update(cx, |session, cx| session.update_settings(|settings| settings.settings_tab = tab, cx));
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/15 20:03:11.612479
++ Revised: 	2026/12/20 01:09:48.266958
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
@@ -12,7 +12,7 @@ use ui_tests::image::{Image, Rect};
 use ui_tests::pixels::blobs;
 use ui_tests::snapshot;
 
-use crate::screens::TALL;
+use crate::screens::NORMAL;
 use crate::{Case, Shared};
 
 /// Logical sizes in About, and where each picture's marker colour sits in its SVG (0..1).
@@ -33,10 +33,8 @@ pub fn cases() -> Vec<Case> {
 
 fn about_pictures(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), String> {
     let app = shared.app();
-    app.show(json!({"page":"settings","settings_tab":"about","theme":theme,"language":"english"}), TALL)?;
+    app.show(json!({"page":"settings","settings_tab":"about","theme":theme,"language":"english"}), NORMAL)?;
     let scale = app.state()?["window"]["scale"].as_f64().unwrap_or(1.);
-    // The wheel takes About to its end, wherever its pictures sit.
-    app.scroll((190, 600), 40)?;
     let image = app.capture()?;
     let result = (|| {
         let logo =
@@ -46,9 +44,7 @@ fn about_pictures(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), 
         snapshot::check(&format!("about-logo-{theme}"), &image.crop(logo))?;
         snapshot::check(&format!("about-icon-{theme}"), &image.crop(icon))
     })();
-    // The shared app goes back to the top of Settings and the normal size, whatever happened.
-    app.scroll((190, 600), -40)?;
-    app.show(json!({"page":"meter"}), crate::screens::NORMAL)?;
+    app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
     result.map_err(|error| match snapshot::keep_failed(&format!("about-{theme}"), &image) {
         Ok(()) => format!("{error}; whole window in target/ui-test-output/about-{theme}-actual.png"),
         Err(keeping) => format!("{error}; keeping the capture failed too: {keeping}"),

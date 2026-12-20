@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.203378
-+ Revised: 	2026/12/15 20:03:08.665308
++ Revised: 	2026/12/20 01:18:06.076500
 */
 
 //! The rendered UI test driver: debug builds started with `BURNWARDEN_UI_TEST=1` read one JSON
 //! command per stdin line and answer with one `@@{…}` line on stdout. Clicks never come through
 //! here: tests post them to the window, like a person would.
 //!
-//! Commands: `{"cmd":"show","settings":{…},"size":[w,h]}` (a partial settings object, merged),
+//! Commands: `{"cmd":"show","settings":{…},"size":[w,h]}` (a partial settings object, merged;
+//! the size without the height the bars at the top add),
 //! `{"cmd":"state"}`, `{"cmd":"check"}` (Check now for updates), `{"cmd":"refresh"}` (ask for
 //! usage now), `{"cmd":"tray","event":"open"}` (or `action`, `quit`: the tray's events, with no
 //! icon on the desktop), `{"cmd":"quit"}`. The app's usage comes from the stand-in.
@@ -32,6 +33,8 @@ use command::Command;
 /// Time for a change to be laid out and painted before the reply says it is done.
 const SETTLE: Duration = Duration::from_millis(400);
 const POLL: Duration = Duration::from_millis(50);
+/// How long a resize may take on a busy computer.
+const RESIZE_LIMIT: Duration = Duration::from_secs(5);
 
 /// Whether this run is driven by the UI tests (debug builds only).
 pub fn is_active() -> bool {
@@ -110,6 +113,7 @@ async fn execute(driver: &Driver, command: Command, cx: &mut AsyncApp) -> Result
     match command {
         Command::Show { settings, size: wanted } => {
             show(driver, settings, wanted, cx)?;
+            resized(driver, wanted, cx).await?;
             cx.background_executor().timer(SETTLE).await;
             Ok(json!({ "ok": true }))
         }
@@ -138,6 +142,30 @@ async fn execute(driver: &Driver, command: Command, cx: &mut AsyncApp) -> Result
     }
 }
 
+/// Waits for the window to have the size asked for: Windows gives it when it gets to it, which on a
+/// busy computer is later than [`SETTLE`].
+async fn resized(driver: &Driver, wanted: Option<(f32, f32)>, cx: &mut AsyncApp) -> Result<(), String> {
+    let Some((width, height)) = wanted else { return Ok(()) };
+    let polls = RESIZE_LIMIT.as_millis() / POLL.as_millis();
+    for _ in 0..polls {
+        let has_it = cx.update(|cx| {
+            let window = driver.window.read(cx).window().ok_or("the window is hidden")?;
+            let height = height + workspace::grown_by(cx);
+            window
+                .update(cx, |_, window, _| {
+                    let size = window.viewport_size();
+                    (f32::from(size.width) - width).abs() < 1. && (f32::from(size.height) - height).abs() < 1.
+                })
+                .map_err(|error| error.to_string())
+        })?;
+        if has_it {
+            return Ok(());
+        }
+        cx.background_executor().timer(POLL).await;
+    }
+    Err(format!("the window didn't take the size {width}x{height}"))
+}
+
 fn show(driver: &Driver, patch: Option<Value>, wanted: Option<(f32, f32)>, cx: &mut AsyncApp) -> Result<(), String> {
     cx.update(|cx| {
         if let Some(patch) = patch {
@@ -148,7 +176,7 @@ fn show(driver: &Driver, patch: Option<Value>, wanted: Option<(f32, f32)>, cx: &
         if let Some((width, height)) = wanted {
             let window = driver.window.read(cx).window().ok_or("the window is hidden")?;
             window
-                .update(cx, |_, window, _| window.resize(size(px(width), px(height))))
+                .update(cx, |_, window, cx| window.resize(size(px(width), px(height + workspace::grown_by(cx)))))
                 .map_err(|error| error.to_string())?;
         }
         Ok(())

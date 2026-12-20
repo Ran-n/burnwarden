@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/10 13:48:34.141003
++ Revised: 	2026/12/20 01:09:49.129866
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
@@ -32,8 +32,8 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> Option
             .justify_between()
             .gap_2()
             .px_3()
-            .py_2()
-            .text_sm()
+            .py_1p5()
+            .text_xs()
             .bg(background)
             .text_color(foreground)
             .child(div().flex_1().min_w_0().child(message))

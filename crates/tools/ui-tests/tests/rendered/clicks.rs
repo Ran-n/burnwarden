@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/15 09:38:17.196515
++ Revised: 	2026/12/20 01:09:48.296471
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::json;
 use ui_tests::image::Rect;
-use ui_tests::layout::{Colors, header_controls, header_parts, ink_columns, ink_rows};
+use ui_tests::layout::{Colors, header_parts, ink_columns, ink_rows};
 
 use crate::screens::NORMAL;
 use crate::{Case, Shared};
@@ -57,7 +57,8 @@ fn click_keep_on_top(shared: &mut Shared) -> Result<(), String> {
     result
 }
 
-/// Each header tab opens its page, and the gear opens Settings; the choice is saved.
+/// Each header tab opens its page, the gear opens Settings, and the arrow there goes back to the
+/// tab it was opened from; the choice is saved.
 fn click_pages(shared: &mut Shared) -> Result<(), String> {
     let app = shared.app();
     app.show(json!({"page":"meter","theme":"light","language":"english"}), NORMAL)?;
@@ -65,30 +66,28 @@ fn click_pages(shared: &mut Shared) -> Result<(), String> {
         let colors = Colors::from_state(&app.state()?)?;
         let parts = header_parts(&app.capture()?, &colors)?;
         let (tabs, settings) = (&parts.tabs, parts.settings);
-        let order = [
-            (tabs[1], "credits"),
-            (tabs[2], "resets"),
-            (tabs[3], "activity"),
-            (settings, "settings"),
-            (tabs[0], "meter"),
-        ];
-        for (control, page) in order {
+        for (control, page) in
+            [(tabs[1], "credits"), (tabs[2], "resets"), (tabs[3], "activity"), (settings, "settings")]
+        {
             app.click(control.center())?;
             app.wait_for(SOON, |state| state["settings"]["page"] == page)?;
         }
-        Ok(())
+        let back = settings_bar(app)?[0];
+        app.click(back.center())?;
+        app.wait_for(SOON, |state| state["settings"]["page"] == "activity").map(drop)
     })();
     app.show(json!({"page":"meter"}), NORMAL)?;
     result
 }
 
-/// The tabs inside Settings open their part; the choice is saved.
+/// The tabs of Settings, in the header, open their part, and the arrow on Credits goes back to
+/// About; the choice is saved.
 fn click_settings_tabs(shared: &mut Shared) -> Result<(), String> {
     let app = shared.app();
-    app.show(json!({"page":"settings","settings_tab":"general","theme":"light","language":"english"}), NORMAL)?;
+    app.show(json!({"page":"settings","settings_tab":"credits","theme":"light","language":"english"}), NORMAL)?;
     let result = (|| {
-        let tabs = settings_tabs(app)?;
-        for (index, tab) in [(1, "appearance"), (2, "updates"), (3, "about"), (0, "general")] {
+        let tabs = settings_bar(app)?;
+        for (index, tab) in [(0, "about"), (2, "updates"), (1, "general"), (3, "about")] {
             app.click(tabs[index].center())?;
             app.wait_for(SOON, |state| state["settings"]["settings_tab"] == tab)?;
         }
@@ -98,26 +97,11 @@ fn click_settings_tabs(shared: &mut Shared) -> Result<(), String> {
     result
 }
 
-/// The four tabs inside Settings, once they are drawn: a capture taken while the page is still
-/// being laid out after the previous case can show fewer, so it is retried for a moment.
-fn settings_tabs(app: &mut ui_tests::TestApp) -> Result<Vec<Rect>, String> {
-    let deadline = std::time::Instant::now() + SOON;
-    loop {
-        let colors = Colors::from_state(&app.state()?)?;
-        let image = app.capture()?;
-        let header = header_controls(&image, &colors)?;
-        let below = header[0].y + header[0].height + 2;
-        let area = Rect { x: 0, y: below, width: image.width, height: image.height - below };
-        let bar = ink_rows(&image, area, colors.background, 2).into_iter().next().ok_or("no tabs in Settings")?;
-        let tabs = ink_columns(&image, bar, colors.background, 10);
-        if tabs.len() == 4 {
-            return Ok(tabs);
-        }
-        if std::time::Instant::now() >= deadline {
-            return Err(format!("{} tabs in Settings, not 4", tabs.len()));
-        }
-        std::thread::sleep(Duration::from_millis(200));
-    }
+/// The arrow back and the three tabs of Settings.
+fn settings_bar(app: &mut ui_tests::TestApp) -> Result<Vec<Rect>, String> {
+    let colors = Colors::from_state(&app.state()?)?;
+    let tabs = header_parts(&app.capture()?, &colors)?.tabs;
+    if tabs.len() == 4 { Ok(tabs) } else { Err(format!("{} controls in Settings' bar, not 4", tabs.len())) }
 }
 
 /// Refresh, at the right end of the meter's last line, asks for usage again.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:39.272800
-+ Revised: 	2026/12/15 20:03:09.185303
++ Revised: 	2026/12/20 01:09:47.945923
 */
 
 //! Where and how big the window opens, and the test driver's cloaked window. The window's life
@@ -11,8 +11,8 @@ use gpui_kit::{App, Bounds, DisplayId, Pixels, Point, TitlebarOptions, WindowBou
 use settings::{WINDOW_LAYOUT, WindowPlacement};
 
 /// A wide, low window: the limits' gauges sit side by side and fit without scrolling.
-const DEFAULT_SIZE: (f32, f32) = (460., 330.);
-const MIN_SIZE: (f32, f32) = (440., 310.);
+const DEFAULT_SIZE: (f32, f32) = (460., 280.);
+const MIN_SIZE: (f32, f32) = (440., 276.);
 
 /// Whether the window can be seen; the test driver's is cloaked unless asked to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

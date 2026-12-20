@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.108610
-+ Revised: 	2026/12/09 17:10:30.108610
++ Revised: 	2026/12/20 01:09:48.720219
 */
 
-use gpui_kit::component::Selectable;
+//! Settings › General, the look: theme and language.
+
 use gpui_kit::component::button::{Button, ButtonGroup};
+use gpui_kit::component::{Selectable, Sizable};
 use gpui_kit::{AnyElement, Context, IntoElement};
 use settings::{Language, ThemeMode};
 use ui::{Text, tr};
@@ -27,7 +29,7 @@ pub fn theme(view: &SettingsView, language: Language, cx: &mut Context<SettingsV
             },
         )
     });
-    ButtonGroup::new("theme-group").outline().children(buttons).into_any_element()
+    ButtonGroup::new("theme-group").small().outline().children(buttons).into_any_element()
 }
 
 pub fn language(view: &SettingsView, shown_in: Language, cx: &mut Context<SettingsView>) -> AnyElement {
@@ -45,5 +47,5 @@ pub fn language(view: &SettingsView, shown_in: Language, cx: &mut Context<Settin
             },
         )
     });
-    ButtonGroup::new("language-group").outline().children(buttons).into_any_element()
+    ButtonGroup::new("language-group").small().outline().children(buttons).into_any_element()
 }

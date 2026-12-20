@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/20 00:23:20.723641
++ Revised: 	2026/12/20 01:09:48.443100
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -31,6 +31,8 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
     let bar =
         credits.percent_used().map(|percent| bar::render(percent, bar_level(percent, usage::Severity::Normal), cx));
     group(cx)
+        .flex_1()
+        .min_w_0()
         .child(section_title(tr(language, Text::CreditsTitle), cx))
         .child(
             div()
@@ -84,17 +86,17 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
         .justify_between()
         .gap_3()
         .text_xs()
+        .child(div().flex_1().min_w_0().text_color(label_color).child(grant.label.clone()))
+        // Both figures at the right, so a two-line name costs no third line.
         .child(
             div()
                 .flex()
                 .flex_col()
-                .flex_1()
-                .min_w_0()
-                .gap_0p5()
-                .child(div().text_color(label_color).child(grant.label.clone()))
+                .flex_none()
+                .items_end()
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(color).child(count))
                 .children(until.map(|line| div().text_color(theme.muted_foreground).child(line))),
         )
-        .child(div().flex_none().font_weight(FontWeight::MEDIUM).text_color(color).child(count))
         .into_any_element()
 }
 
@@ -105,6 +107,8 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
     let balance =
         org.balance.as_ref().map(|money| tr_with(language, Text::ApiBalance, &[&format_money(language, money)]));
     group(cx)
+        .flex_1()
+        .min_w_0()
         .child(section_title(tr(language, Text::ApiCreditsTitle), cx))
         .child(
             div()

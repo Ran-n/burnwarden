@@ -1,13 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.544522
-+ Revised: 	2026/12/15 20:03:12.187351
++ Revised: 	2026/12/20 01:09:49.091715
 */
 
 //! The app's look: its own light and dark palettes (`assets/theme/burnwarden.json`, drawn from
 //! slate, with green and gold for the gauges) over the kit's defaults, which fill any colour left out.
-//! `warning.hover.background` is the gauges' amber arc for a pace that runs out first: drawn solid,
-//! since the warning colour mixed into the light track turns brown.
 
 use std::rc::Rc;
 
@@ -90,23 +88,6 @@ mod tests {
     #[test]
     fn the_light_warning_fill_reaches_non_text_contrast_on_the_track() {
         assert!(contrast(light("warning.background"), light("muted.background")) >= 3.);
-    }
-
-    #[test]
-    fn the_light_overrun_arc_reaches_non_text_contrast_on_a_panel() {
-        assert!(contrast(light("warning.hover.background"), WHITE) >= 3.);
-    }
-
-    #[test]
-    fn the_light_overrun_arc_stands_apart_from_the_warning_fill() {
-        assert!(contrast(light("warning.hover.background"), light("warning.background")) >= 1.4);
-    }
-
-    /// The light overrun arc is a clean amber: one channel of three near zero, never greyed.
-    #[test]
-    fn the_light_overrun_arc_isnt_greyed() {
-        let (r, g, b) = light("warning.hover.background");
-        assert!(r > g && g > b && b < 0.1, "{r} {g} {b}");
     }
 
     #[test]

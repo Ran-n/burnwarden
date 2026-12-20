@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/20 00:23:14.663684
++ Revised: 	2026/12/20 01:09:47.827243
 -->
 
 <div align="center">
@@ -25,7 +25,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="460" alt="Burnwarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%), the session and the week each with a faint arc running on to where its pace ends at reset (the week near 79%), and a key under them">
+<img src="assets/screenshots/meter.svg" width="460" alt="Burnwarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the account and its plan, Max 5×, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
 [Why](#why-burnwarden) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-burnwarden) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -41,10 +41,10 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 Your plan's limits live on a web page you have to open, sign in to and refresh. Burnwarden shows the same figures in a small window and in the tray, and keeps them current by itself.
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
-- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch.
+- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on.
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows (one click on the pin) and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
-- **Polite to the service.** It asks every 5 minutes by default (1, 5, 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
+- **Polite to the service.** It asks every 5 minutes by default (or 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
 
 ---
 
@@ -54,16 +54,16 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 
 | Page | What it's for |
 |---|---|
-| **Usage** | Your account and plan, a gauge per limit with its reset countdown, and its pace as a faint arc: where it ends at reset, in the warning colour when it runs out first |
+| **Usage** | Your account and plan, a gauge per limit with its reset countdown and, at a pace that runs out first, when that will be; a live countdown while a limit is used up |
 | **Credits** | Your extra-usage credits and your linked API organisation |
 | **Resets** | The limit resets your plan grants, how many are left and until when |
 | **Activity** | Where the week's usage went |
-| **Settings** (the gear) | General, Appearance, Updates and About, each its own tab |
+| **Settings** (the gear) | General, Updates and About, with an arrow back |
 
 <table>
 <tr>
 <td align="center" width="50%"><img src="assets/screenshots/meter.svg" width="300" alt="The Usage tab with matching gauges for the session, the week and the Fable week"><br><b>Usage</b><br>Every limit, with its reset time</td>
-<td align="center" width="50%"><img src="assets/screenshots/settings.svg" width="300" alt="Settings › General: refresh interval, always on top and the breakdown beside the tray and logon options"><br><b>Settings</b><br>Refresh interval, on top, tray and logon</td>
+<td align="center" width="50%"><img src="assets/screenshots/settings.svg" width="300" alt="Settings › General: refresh interval, theme and language, then switches for always on top, the breakdown, the tray and logon"><br><b>Settings</b><br>Refresh, theme, language, on top, tray and logon</td>
 </tr>
 <tr>
 <td align="center" width="50%"><img src="assets/screenshots/meter-es.svg" width="300" alt="The Usage tab in Spanish"><br><b>En español</b><br>The whole app is in English and Spanish</td>
@@ -71,7 +71,7 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 </tr>
 </table>
 
-The gauges turn amber from 75 % and red from 90 %, or sooner if the service itself flags a limit; the credits bar uses the 75 % and 90 % steps alone. When a refresh fails, the last figures stay on screen with the time they came in, and a line says what went wrong and what to do.
+The gauges turn amber from 75 % and red from 90 %, or sooner if the service itself flags a limit; the credits bar uses the 75 % and 90 % steps alone. When a refresh fails, the last figures stay on screen with the time they came in, and a bar at the top says what went wrong and what to do; the window grows to make room for it.
 
 ---
 
@@ -79,7 +79,7 @@ The gauges turn amber from 75 % and red from 90 %, or sooner if the service itse
 
 1. You log on. Burnwarden starts in the tray (if you switched **Start at logon** on) and fetches your usage within a second.
 2. Mid-morning you hover the tray icon: *Session 24.7% · Week 44.1%*. Plenty left.
-3. After a long Claude Code run you click the icon. The session gauge is amber at 78 %, its pace arc runs on to the end in amber with **Runs out in …** under it, and it says **Resets in 1 h 49 min**, so you leave the big refactor for after lunch.
+3. After a long Claude Code run you click the icon. The session gauge is amber at 78 %, and under it **Resets in 1 h 49 min** and, in amber, **Runs out in 40 min**, so you leave the big refactor for after lunch.
 4. Your extra-usage credits read **0.00 EUR of 17.00 EUR this month**, switched off, so you know nothing is being charged.
 5. You close the window. With **Keep running in the tray when I close the window** on, it keeps counting in the background.
 

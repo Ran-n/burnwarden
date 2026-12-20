@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/15 12:24:56.286753
++ Revised: 	2026/12/20 01:09:48.206501
 */
 
 //! What the app needs from Windows: the logon entry, the installed-app record, replacing the
@@ -37,5 +37,6 @@ pub use replace::{replace_program, schedule_removal};
 pub use running_mark::{RUNNING_MUTEX, RunningMark, folder_mutex_name};
 pub use swap::{ASIDE, STAGED, StdOps, SwapOps, sibling, swap_in};
 pub use window::{
-    Stacking, hide_window, move_to_main_screen, move_window, request_close, set_stacking, show_hidden, show_window,
+    Stacking, WindowSpan, hide_window, is_being_dragged, move_to_main_screen, move_window, request_close, set_stacking,
+    set_window_span, show_hidden, show_window, window_span,
 };

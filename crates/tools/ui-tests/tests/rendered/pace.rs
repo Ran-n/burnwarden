@@ -1,12 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 09:01:22.750845
-+ Revised: 	2026/12/15 20:03:11.667414
++ Revised: 	2026/12/20 01:09:48.384521
 */
 
 //! A limit whose pace runs out before it resets, on an app of its own whose clock is set early in
-//! the session: its gauge's faint arc turns amber to the end, with "Runs out in …" under it in the
-//! warning colour (its pixels are what the case looks for; the baseline holds the arc).
+//! the session: "Runs out in …" goes under its gauge in the warning colour.
 
 use serde_json::json;
 use ui_tests::layout::Colors;

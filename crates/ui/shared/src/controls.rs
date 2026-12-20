@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.357269
-+ Revised: 	2026/12/10 08:01:56.906982
++ Revised: 	2026/12/20 01:09:48.945935
 */
 
 //! Small building blocks used by several screens.
@@ -28,11 +28,17 @@ pub fn panel(cx: &App) -> Div {
         .border_color(theme.border)
 }
 
-/// Panels side by side, each at least `basis` pixels wide and sharing the room; the next one
-/// wraps under the row when the window is too narrow for it.
+/// Panels side by side, all as tall as the tallest, each at least `basis` pixels wide and sharing
+/// the room; the next one wraps under the row when the window is too narrow for it.
 pub fn side_by_side(panels: impl IntoIterator<Item = AnyElement>, basis: f32) -> AnyElement {
-    let column = |panel| div().flex_grow(1.).flex_basis(px(basis)).min_w_0().child(panel);
+    let column = |panel| div().flex_grow(1.).flex_basis(px(basis)).min_w_0().flex().child(panel);
     div().flex().flex_wrap().gap_2().children(panels.into_iter().map(column)).into_any_element()
+}
+
+/// A bar at the top of the window for something wrong, in the theme's danger colour.
+pub fn problem_bar(cx: &App) -> Div {
+    let theme = cx.theme();
+    div().px_3().py_1p5().text_xs().bg(theme.danger).text_color(theme.danger_foreground)
 }
 
 /// A quiet centred message for panels with nothing to show yet.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.500084
-+ Revised: 	2026/12/20 00:23:17.272227
++ Revised: 	2026/12/20 01:09:48.075791
 */
 
 //! Extra-usage credits: money in the service's minor units (cents), never floating point until shown.
@@ -73,6 +73,11 @@ pub struct Credits {
 }
 
 impl Credits {
+    /// Whether requests go on being answered from the credits once a plan limit is used up.
+    pub fn can_be_spent(&self) -> bool {
+        self.is_enabled && self.monthly_limit.as_ref().is_none_or(|limit| self.used.minor < limit.minor)
+    }
+
     /// Share of the cap used, 0–100; `None` without a cap.
     pub fn percent_used(&self) -> Option<f64> {
         let limit = self.monthly_limit.as_ref().filter(|limit| limit.minor > 0)?;
@@ -97,6 +102,16 @@ mod tests {
         assert_eq!(euros(-250).formatted('.', COMMA), "-2.50 EUR");
         assert_eq!(Money { minor: 300, currency: "JPY".to_owned(), exponent: 0 }.formatted('.', COMMA), "300 JPY");
         assert_eq!(Money { minor: 3000, currency: "JPY".to_owned(), exponent: 0 }.formatted('.', COMMA), "3,000 JPY");
+    }
+
+    #[test]
+    fn credits_are_spent_only_while_on_and_under_the_cap() {
+        let credits =
+            Credits { is_enabled: true, monthly_limit: Some(euros(1700)), used: euros(425), disabled_reason: None };
+        assert!(credits.can_be_spent());
+        assert!(Credits { monthly_limit: None, ..credits.clone() }.can_be_spent());
+        assert!(!Credits { used: euros(1700), ..credits.clone() }.can_be_spent());
+        assert!(!Credits { is_enabled: false, ..credits }.can_be_spent());
     }
 
     #[test]

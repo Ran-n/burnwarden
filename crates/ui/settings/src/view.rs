@@ -1,38 +1,31 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/20 00:23:21.863422
++ Revised: 	2026/12/20 01:09:48.908873
 */
 
-//! The settings page's entity: its own tabs, General and Appearance (each two panels side by side
-//! that stack when narrow), Updates, and About with its Credits page.
+//! The settings page's entity: the section of the tab chosen in the window's header (General,
+//! Updates, or About with its Credits page), each drawn to fit the smallest window.
 
-use gpui_kit::component::Selectable;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{ActiveTheme, Sizable};
 use gpui_kit::{
-    AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
-    Styled, Subscription, Window, div,
+    AnyElement, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, Subscription, Window, div,
 };
 use session::Session;
 use settings::{Language, SettingsTab};
-use ui::{Text, panel, section_title, side_by_side, tr};
+use ui::{Text, tr};
 use updates_ui::Updater;
 
 use crate::{about, appearance, credits, meter, system};
 
-/// Narrowest a column gets before the second one moves under the first.
-const COLUMN_BASIS: f32 = 230.;
-
-/// The tabs inside Settings, left to right.
-const TABS: [(SettingsTab, Text); 4] = [
+/// The tabs of Settings, left to right, as the header shows them. Credits is a page of About's.
+pub const TABS: [(SettingsTab, Text); 3] = [
     (SettingsTab::General, Text::SettingsGeneral),
-    (SettingsTab::Appearance, Text::SectionAppearance),
     (SettingsTab::Updates, Text::SectionUpdates),
     (SettingsTab::About, Text::SectionAbout),
 ];
 
-/// The Settings page: its tabs and the section of the chosen tab.
+/// The Settings page: the section of the chosen tab.
 pub struct SettingsView {
     pub(crate) session: Entity<Session>,
     pub(crate) updater: Entity<Updater>,
@@ -46,48 +39,25 @@ impl SettingsView {
         Self { session, updater, _subscriptions: subscriptions }
     }
 
-    fn tab_bar(&self, language: Language, current: SettingsTab, cx: &mut Context<Self>) -> AnyElement {
-        let buttons = TABS.map(|(tab, text)| {
-            let session = self.session.clone();
-            Button::new(("settings-tab", tab as usize))
-                .ghost()
-                .small()
-                .label(tr(language, text))
-                // Credits is a page of About's.
-                .selected(tab == current || (tab == SettingsTab::About && current == SettingsTab::Credits))
-                .on_click(move |_, _, cx| {
-                    session
-                        .update(cx, |session, cx| session.update_settings(|settings| settings.settings_tab = tab, cx));
-                })
-        });
+    /// The choices, one a line, then the switches.
+    fn general(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
         div()
             .flex()
-            .gap_1()
-            .px_2()
-            .py_1()
-            .border_b_1()
-            .border_color(cx.theme().border)
-            .children(buttons)
+            .flex_col()
+            .gap_2()
+            .text_sm()
+            .child(row(language, Text::RefreshEvery, meter::refresh(self, cx)))
+            .child(row(language, Text::Theme, appearance::theme(self, language, cx)))
+            .child(row(language, Text::SectionLanguage, appearance::language(self, language, cx)))
+            .children(meter::switches(self, language, cx))
+            .children(system::switches(self, language, cx))
             .into_any_element()
-    }
-
-    /// Usage beside system.
-    fn general(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
-        let usage = section(language, Text::SectionMeter, meter::render(self, language, cx), cx);
-        let system = section(language, Text::SectionSystem, system::render(self, language, cx), cx);
-        side_by_side([usage, system], COLUMN_BASIS)
-    }
-
-    /// Theme beside language.
-    fn appearance(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
-        let theme = section(language, Text::SectionAppearance, appearance::theme(self, language, cx), cx);
-        let languages = section(language, Text::SectionLanguage, appearance::language(self, language, cx), cx);
-        side_by_side([theme, languages], COLUMN_BASIS)
     }
 }
 
-fn section(language: Language, title: Text, body: AnyElement, cx: &mut Context<SettingsView>) -> AnyElement {
-    panel(cx).child(section_title(tr(language, title), cx)).child(body).into_any_element()
+/// What a choice is for on the left, the choice on the right.
+fn row(language: Language, label: Text, choice: AnyElement) -> Div {
+    div().flex().items_center().justify_between().gap_3().child(tr(language, label)).child(choice)
 }
 
 impl Render for SettingsView {
@@ -96,23 +66,14 @@ impl Render for SettingsView {
             let session = self.session.read(cx);
             (session.language(), session.settings().settings_tab)
         };
-        let tab_bar = self.tab_bar(language, tab, cx);
-        let page = div().size_full().flex().flex_col().child(tab_bar);
         let body = match tab {
             // Its long list scrolls by itself.
-            SettingsTab::Credits => {
-                return page.child(div().flex_1().min_h_0().child(credits::render(&self.session, language, cx)));
-            }
+            SettingsTab::Credits => return div().size_full().child(credits::render(language, cx)),
             SettingsTab::General => self.general(language, cx),
-            SettingsTab::Appearance => self.appearance(language, cx),
-            SettingsTab::Updates => {
-                section(language, Text::SectionUpdates, updates_ui::section(&self.updater, language, cx), cx)
-            }
-            SettingsTab::About => {
-                let about = about::render(&self.session, self.updater.read(cx).build(), window, cx);
-                section(language, Text::SectionAbout, about, cx)
-            }
+            SettingsTab::Updates => updates_ui::section(&self.updater, language, cx),
+            SettingsTab::About => about::render(&self.session, self.updater.read(cx).build(), window, cx),
         };
-        page.child(div().id("settings").flex_1().min_h_0().overflow_y_scroll().child(div().p_2().child(body)))
+        // Everything fits the smallest window; it scrolls only where text is drawn larger.
+        div().size_full().child(div().id("settings").size_full().overflow_y_scroll().child(div().p_3().child(body)))
     }
 }
