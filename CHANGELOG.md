@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/20 01:30:54.466303
++ Revised: 	2026/12/20 02:22:16.060726
 -->
 
 # Changelog
@@ -49,7 +49,7 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 - Fixed an empty `CLAUDE_CONFIG_DIR` being taken for a folder
 - Fixed the path of the program, which holds the user's name, reaching the log when an update couldn't be started
 - Fixed the build command in the UI tests' instructions, which named the package `Burnwarden` instead of `burnwarden`
-- Fixed the rendered UI tests failing on a busy computer, where a resize takes longer than they waited, and when the screen is locked during a run
+- Fixed the rendered UI tests failing on a busy computer, where a resize or the end of the app takes longer than they waited, and when the screen is locked during a run
 - Fixed the real-input tray test failing when Windows keeps the icon among the hidden icons: it now opens them, as a person would
 
 ## [0.4.0] - 2026-12-16

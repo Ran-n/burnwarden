@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/20 01:30:53.866787
++ Revised: 	2026/12/20 01:53:43.104939
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -18,7 +18,9 @@ use crate::fresh::ensure_fresh_binary;
 use crate::image::Image;
 
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
-const QUIT_TIMEOUT: Duration = Duration::from_secs(15);
+/// Long enough for a computer busy with a build, where everything takes ten times longer; an app that
+/// really hangs is still caught.
+const QUIT_TIMEOUT: Duration = Duration::from_secs(60);
 
 /// The file in the app's home that takes its error output.
 const STDERR_FILE: &str = "stderr.log";
