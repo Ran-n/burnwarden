@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/20 02:22:16.060726
++ Revised: 	2026/12/20 22:36:02.404874
 -->
 
 # Changelog
@@ -17,6 +17,7 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 - Added a live countdown that takes the Usage tab over when the session or the week is used up: it runs to the second until you can go on, says which limit it is, when you're back and, when extra-usage credits are on, how much of them is used, and fades the limits that don't matter until then
 - Added room for warnings and update offers: they show as a bar at the top and the window grows by the bar's height, then shrinks back when it goes, so nothing is covered; the size it remembers stays yours
 - Added a Credits page, opened from About, with every library the app is built from and its license to read there
+- Added a way to run the real-mouse UI tests on GitHub, for when the computer is locked or busy
 
 ### Changed
 

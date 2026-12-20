@@ -1,13 +1,14 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/20 00:23:13.686741
+#+ Revised: 	2026/12/20 22:36:52.491272
 # ------------------------------------------------------------------------------
 
 # On every push to main and every pull request (and before every release, called by release.yml): formatting,
 # Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
 # targets), and the whole unit and integration test suite. The rendered UI tests need a real
-# desktop session and run on the maintainer's machine before each release (docs/development.md).
+# desktop session and run on the maintainer's machine before each release (docs/development.md); the
+# real-input ones can also run on demand on GitHub (desktop-real.yml).
 name: ci
 
 on:

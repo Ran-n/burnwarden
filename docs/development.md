@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/20 01:09:49.314243
++ Revised: 	2026/12/20 22:36:41.458871
 -->
 
 # Burnwarden development guide
@@ -114,6 +114,8 @@ A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `targ
 ```sh
 cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test desktop_real
 ```
+
+When the computer is locked or nobody can leave it alone, run the same on GitHub instead: `gh workflow run desktop-real.yml --ref main --repo Ran-n/burnwarden` (Actions → *desktop-real*, about 15 minutes). The hosted Windows runner signs in to an active console session with a taskbar, so the real pointer and the tray work there; all six cases passed on it on 2026-12-20, the tray icon included. A locked screen can't run them: Windows gives no cursor position and takes no input there.
 
 The tray case works wherever Windows puts the icon. A program at a new path can start on the taskbar and land among the hidden icons moments later, and Windows gives an icon there no place (`Shell_NotifyIconGetRect` fails, so the state's `tray_area` is null) until their flyout is open. The case then clicks the taskbar's *Show hidden icons* button, reads the place again before every press (the flyout closes when another window takes the focus), and closes the flyout when it ends. It fails as *unverified* where the icon is in neither place. The flyout's window names are Windows 10's; Windows 11's haven't been tried, so there the icon may have to be dragged onto the taskbar first.
 

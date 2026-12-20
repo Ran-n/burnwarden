@@ -1,0 +1,35 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/20 22:36:41.420413
+#+ Revised: 	2026/12/20 22:36:41.420413
+# ------------------------------------------------------------------------------
+
+# On demand: the real-input UI tests (tests/desktop_real) on a hosted Windows runner. Its runner
+# signs in to an active console session with a taskbar, so real mouse moves, clicks and the tray
+# work there, for when the maintainer's own desktop is locked or away (docs/development.md).
+name: desktop-real
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  desktop-real:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build
+        run: cargo build --locked -p burnwarden
+      - name: Real-input tests
+        run: cargo test --locked -p burnwarden-ui-tests --test desktop_real
