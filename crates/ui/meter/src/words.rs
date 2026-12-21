@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/20 01:09:48.621229
++ Revised: 	2026/12/21 13:39:33.736226
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -87,7 +87,7 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
     }
 }
 
-/// The tray tooltip: `Burnwarden — Session 25 % · Week 45 %`, or the name alone before figures arrive.
+/// The tray tooltip: `BurnWarden — Session 25 % · Week 45 %`, or the name alone before figures arrive.
 pub fn tray_summary(language: Language, report: Option<&UsageReport>) -> String {
     let name = tr(language, Text::AppName);
     let Some(report) = report else { return name.to_owned() };
@@ -194,8 +194,8 @@ mod tests {
             limits: vec![limit(LimitKind::Session, 24.7), limit(LimitKind::Weekly, 44.1)],
             ..UsageReport::default()
         };
-        assert_eq!(tray_summary(EN, Some(&report)), "Burnwarden — Session 24.7% · Week 44.1%");
-        assert_eq!(tray_summary(EN, Some(&UsageReport::default())), "Burnwarden — Session – · Week –");
-        assert_eq!(tray_summary(EN, None), "Burnwarden");
+        assert_eq!(tray_summary(EN, Some(&report)), "BurnWarden — Session 24.7% · Week 44.1%");
+        assert_eq!(tray_summary(EN, Some(&UsageReport::default())), "BurnWarden — Session – · Week –");
+        assert_eq!(tray_summary(EN, None), "BurnWarden");
     }
 }

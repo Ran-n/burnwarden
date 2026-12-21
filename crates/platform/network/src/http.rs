@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.399433
-+ Revised: 	2026/12/15 20:03:10.747296
++ Revised: 	2026/12/21 13:39:33.504034
 */
 
 //! A small HTTP client for callers that need headers, size caps, streaming and named failures.
@@ -88,7 +88,7 @@ const MAX_REDIRECTS: u32 = 10;
 
 impl UreqHttp {
     pub fn new(options: &HttpOptions) -> Self {
-        // ureq 3 reads HTTPS_PROXY / ALL_PROXY from the environment by default; Burnwarden
+        // ureq 3 reads HTTPS_PROXY / ALL_PROXY from the environment by default; BurnWarden
         // connects directly, so the proxy is switched off explicitly (`None`).
         let config = Agent::config_builder()
             .proxy(None)

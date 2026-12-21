@@ -1,10 +1,10 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/15 20:03:12.948604
+;+ Revised: 	2026/12/21 13:39:34.351609
 ; ------------------------------------------------------------------------------
 
-; Burnwarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
+; BurnWarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
 ; in-app updater can replace the program. Built by build-installer.ps1, which passes
 ; /DAppVersion, /DSourceExe and /DOutputDir.
 
@@ -25,7 +25,7 @@
   #define AppGuid "EFEE1958-81B0-4EFF-A902-A4AD91C02B5E"
 #endif
 #ifndef AppDisplayName
-  #define AppDisplayName "Burnwarden"
+  #define AppDisplayName "BurnWarden"
 #endif
 ; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs; the mutex checked is
 ; this name, a colon and the install folder (folder_mutex_name there).
@@ -46,7 +46,7 @@
 AppId={{{#AppGuid}}
 AppName={#AppDisplayName}
 AppVersion={#AppVersion}
-; The plain name: "Burnwarden version X" would go stale after an in-app update.
+; The plain name: "BurnWarden version X" would go stale after an in-app update.
 AppVerName={#AppDisplayName}
 AppPublisher=Breren
 AppPublisherURL=https://github.com/Ran-n/burnwarden
@@ -90,7 +90,7 @@ Name: "{autoprograms}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"
 Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,Burnwarden}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,BurnWarden}"; Flags: nowait postinstall skipifsilent
 
 [InstallDelete]
 ; Over an install of claudemeter (0.3.1 or older, or a copy that updated itself from one): its
@@ -111,8 +111,8 @@ Type: files; Name: "{app}\burnwarden.exe.probe"
 ; settings and logs stay in the user's data folder.
 
 [CustomMessages]
-english.StillRunning=Burnwarden is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
-spanish.StillRunning=Burnwarden está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
+english.StillRunning=BurnWarden is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
+spanish.StillRunning=BurnWarden está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
 
 [Code]
 // The running mark of a copy in this install folder, as the app names it (folder_mutex_name in

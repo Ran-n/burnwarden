@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/20 00:23:13.941403
+#+ Revised: 	2026/12/21 13:39:32.746378
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -168,4 +168,4 @@ jobs:
           if [ ! -s notes.md ]; then
             echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "Burnwarden $VERSION" --notes-file notes.md --repo "$GITHUB_REPOSITORY"
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "BurnWarden $VERSION" --notes-file notes.md --repo "$GITHUB_REPOSITORY"

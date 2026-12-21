@@ -1,11 +1,11 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.503477
-+ Revised: 	2026/12/15 20:03:08.467810
++ Revised: 	2026/12/21 13:39:32.926728
 -->
 
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <!-- Burnwarden: a flame keeping watch, inside a lookout's lens. The eye's pale white (#fff1c2),
+  <!-- BurnWarden: a flame keeping watch, inside a lookout's lens. The eye's pale white (#fff1c2),
        centred at (128, 160) and used nowhere else, is the rendered tests' marker. -->
   <defs>
     <radialGradient id="lens" cx="0.5" cy="0.38" r="0.62">

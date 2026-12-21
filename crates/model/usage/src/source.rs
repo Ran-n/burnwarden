@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.703449
-+ Revised: 	2026/12/15 20:03:10.297648
++ Revised: 	2026/12/21 13:39:33.445538
 */
 
 //! Where usage comes from (Strategy), so the session and the tests can use a fake.
@@ -21,11 +21,11 @@ pub enum UsageError {
     /// permission, such as a token for running Claude Code elsewhere.
     #[error("Claude Code's sign-in isn't allowed to read usage; sign in again in Claude Code")]
     SignInRefused,
-    #[error("the usage service asked to slow down; Burnwarden will try again later")]
+    #[error("the usage service asked to slow down; BurnWarden will try again later")]
     RateLimited,
     #[error("the usage service couldn't be reached: {0}")]
     Unreachable(network::HttpError),
-    #[error("the usage service answered in a way Burnwarden doesn't understand: {0}")]
+    #[error("the usage service answered in a way BurnWarden doesn't understand: {0}")]
     Unreadable(String),
     /// The sign-in file exists but can't be read or parsed (not the service's fault).
     #[error("Claude Code's sign-in file couldn't be read: {0}")]

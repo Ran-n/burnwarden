@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/15 20:03:08.264610
-+ Revised: 	2026/12/20 00:23:15.264500
++ Revised: 	2026/12/21 13:39:33.106578
 */
 
 //! The folders of claudemeter, the app's name up to 0.3.1: on the first start under the new name
@@ -112,7 +112,7 @@ pub fn log(adopted: &[Adopted]) {
         match fate {
             Adopted::Nothing => {}
             Adopted::Moved { from, parent_left } => {
-                tracing::info!(target: "burnwarden", folder = %folder_name(from), "claudemeter's folder moved to Burnwarden's");
+                tracing::info!(target: "burnwarden", folder = %folder_name(from), "claudemeter's folder moved to BurnWarden's");
                 if let Some(error) = parent_left {
                     tracing::warn!(target: "burnwarden", %error, "claudemeter's emptied folder couldn't be removed");
                 }

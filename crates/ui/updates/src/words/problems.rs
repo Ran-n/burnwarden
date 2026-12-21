@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/15 20:03:12.383230
++ Revised: 	2026/12/21 13:39:34.017990
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -86,7 +86,7 @@ mod tests {
         };
         assert_eq!(
             problem_line(Language::English, &problem, "x"),
-            "The download of Burnwarden 1.2.0 didn't match its checksum, so it wasn't installed."
+            "The download of BurnWarden 1.2.0 didn't match its checksum, so it wasn't installed."
         );
     }
 

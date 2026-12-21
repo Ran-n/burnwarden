@@ -1,12 +1,12 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/20 23:13:41.833457
++ Revised: 	2026/12/21 13:39:32.804434
 -->
 
 # Changelog
 
-All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded here. The format follows
+All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
@@ -15,6 +15,7 @@ All notable changes to Burnwarden (called claudemeter up to 0.3.1) are recorded 
 ### Changed
 
 - Changed the release guide to say which old files Codeberg still holds
+- Changed how the name is written, from Burnwarden to BurnWarden, everywhere it shows: the window, the tray, the installer, Windows' list of apps and the docs
 
 ## [0.5.0] - 2026-12-20
 

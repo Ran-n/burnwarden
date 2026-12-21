@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/20 01:09:49.015877
++ Revised: 	2026/12/21 13:39:33.882182
 */
 
 //! Every text with its English and Spanish wording, one entry each.
 
 texts! {
-    AppName => "Burnwarden", "Burnwarden";
+    AppName => "BurnWarden", "BurnWarden";
     AppDescription => "Shows how much of your Claude plan you've used: the session, the week, each model, and your extra-usage credits.",
         "Muestra cuánto has usado de tu plan de Claude: la sesión, la semana, cada modelo y tus créditos de uso adicional.";
 
@@ -29,20 +29,20 @@ texts! {
     SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.";
     SettingsDamaged => "The settings file was damaged, so the defaults are in use.",
         "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
-    StartFailed => "Burnwarden couldn't start. Its log has the details: %APPDATA%\\Breren\\Burnwarden\\data\\logs",
-        "Burnwarden no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\Burnwarden\\data\\logs";
-    WindowFailed => "Burnwarden couldn't open its window; it stays in the tray. Its log has the details: %APPDATA%\\Breren\\Burnwarden\\data\\logs",
-        "Burnwarden no ha podido abrir su ventana; sigue en la bandeja. Su registro tiene los detalles: %APPDATA%\\Breren\\Burnwarden\\data\\logs";
-    NoHomeFolder => "Burnwarden couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
-        "Burnwarden no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
-    RelaunchFailed => "Burnwarden was updated, but the new version couldn't be started. Start Burnwarden again.",
-        "Burnwarden se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir Burnwarden.";
-    NotAnswering => "Burnwarden is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
-        "Burnwarden ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
-    LogsUnavailable => "Burnwarden couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
-        "Burnwarden no ha podido abrir su archivo de registro, así que esta vez no guarda registro. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.";
-    SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until Burnwarden restarts.",
-        "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que Burnwarden se reinicie.";
+    StartFailed => "BurnWarden couldn't start. Its log has the details: %APPDATA%\\Breren\\burnwarden\\data\\logs",
+        "BurnWarden no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\burnwarden\\data\\logs";
+    WindowFailed => "BurnWarden couldn't open its window; it stays in the tray. Its log has the details: %APPDATA%\\Breren\\burnwarden\\data\\logs",
+        "BurnWarden no ha podido abrir su ventana; sigue en la bandeja. Su registro tiene los detalles: %APPDATA%\\Breren\\burnwarden\\data\\logs";
+    NoHomeFolder => "BurnWarden couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
+        "BurnWarden no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
+    RelaunchFailed => "BurnWarden was updated, but the new version couldn't be started. Start BurnWarden again.",
+        "BurnWarden se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir BurnWarden.";
+    NotAnswering => "BurnWarden is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
+        "BurnWarden ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
+    LogsUnavailable => "BurnWarden couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
+        "BurnWarden no ha podido abrir su archivo de registro, así que esta vez no guarda registro. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.";
+    SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until BurnWarden restarts.",
+        "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que BurnWarden se reinicie.";
 
     // Tray
     TrayOpen => "Open {}", "Abrir {}";
@@ -98,16 +98,16 @@ texts! {
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
     ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
-    ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; Burnwarden picks it up by itself.",
-        "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; Burnwarden la recoge solo.";
-    ProblemSignInRefused => "Claude Code's sign-in isn't allowed to read usage. Sign in again in Claude Code with /login; Burnwarden picks it up by itself.",
-        "La sesión de Claude Code no tiene permiso para leer el uso. Vuelve a iniciar sesión en Claude Code con /login; Burnwarden la recoge solo.";
-    ProblemSignInUnreadable => "Burnwarden couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
-        "Burnwarden no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
-    ProblemRateLimited => "The usage service asked to slow down. Burnwarden will try again later.",
-        "El servicio de uso pidió ir más despacio. Burnwarden lo volverá a intentar más tarde.";
-    ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; Burnwarden keeps trying.",
-        "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; Burnwarden sigue intentándolo.";
+    ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; BurnWarden picks it up by itself.",
+        "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; BurnWarden la recoge solo.";
+    ProblemSignInRefused => "Claude Code's sign-in isn't allowed to read usage. Sign in again in Claude Code with /login; BurnWarden picks it up by itself.",
+        "La sesión de Claude Code no tiene permiso para leer el uso. Vuelve a iniciar sesión en Claude Code con /login; BurnWarden la recoge solo.";
+    ProblemSignInUnreadable => "BurnWarden couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
+        "BurnWarden no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
+    ProblemRateLimited => "The usage service asked to slow down. BurnWarden will try again later.",
+        "El servicio de uso pidió ir más despacio. BurnWarden lo volverá a intentar más tarde.";
+    ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; BurnWarden keeps trying.",
+        "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; BurnWarden sigue intentándolo.";
     ProblemUnreadable => "The usage service answered in a way this version doesn't understand. Check for an update in Settings.",
         "El servicio de uso respondió de una forma que esta versión no entiende. Busca una actualización en Ajustes.";
     DayAndTime => "{} at {}", "{} a las {}";
@@ -138,8 +138,8 @@ texts! {
     PublishedBy => "Published by", "Publicada por";
     License => "License:", "Licencia:";
     Credits => "Credits", "Créditos";
-    CreditsIntro => "Burnwarden is built with these libraries. Each license is here to read.",
-        "Burnwarden está hecha con estas bibliotecas. Cada licencia se puede leer aquí.";
+    CreditsIntro => "BurnWarden is built with these libraries. Each license is here to read.",
+        "BurnWarden está hecha con estas bibliotecas. Cada licencia se puede leer aquí.";
     BackToAbout => "Back to About", "Volver a Acerca de";
     NotAffiliated => "Unofficial: not made or endorsed by Anthropic, whose usage service may change. Claude is its trademark.",
         "No oficial: ni hecha ni respaldada por Anthropic, cuyo servicio de uso puede cambiar. Claude es una marca suya.";
@@ -159,33 +159,33 @@ texts! {
     UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
     UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
     UpdateLastChecked => "Last checked {}.", "Última comprobación: {}.";
-    UpdateUpToDate => "Burnwarden is up to date (checked {}).", "Burnwarden está al día (comprobado {}).";
-    UpdateAvailableLine => "Burnwarden {} is available (checked {}).", "Burnwarden {} está disponible (comprobado {}).";
-    UpdateSkippedLine => "Burnwarden {} is available; you chose to skip it (checked {}).",
-        "Burnwarden {} está disponible; elegiste saltártela (comprobado {}).";
+    UpdateUpToDate => "BurnWarden is up to date (checked {}).", "BurnWarden está al día (comprobado {}).";
+    UpdateAvailableLine => "BurnWarden {} is available (checked {}).", "BurnWarden {} está disponible (comprobado {}).";
+    UpdateSkippedLine => "BurnWarden {} is available; you chose to skip it (checked {}).",
+        "BurnWarden {} está disponible; elegiste saltártela (comprobado {}).";
     CheckedAt => "at {}", "a las {}";
     CheckedOn => "on {}", "el {}";
     CheckedNever => "never", "nunca";
-    UpdateNoBuild => "Burnwarden {} is out, but has no build for this system yet.",
-        "Ha salido Burnwarden {}, pero aún no hay versión para este sistema.";
+    UpdateNoBuild => "BurnWarden {} is out, but has no build for this system yet.",
+        "Ha salido BurnWarden {}, pero aún no hay versión para este sistema.";
     UpdateCheckFailed => "Couldn't check for updates: {}", "No se ha podido buscar actualizaciones: {}";
-    UpdateBanner => "Burnwarden {} is available.", "Burnwarden {} está disponible.";
+    UpdateBanner => "BurnWarden {} is available.", "BurnWarden {} está disponible.";
     UpdateAndRestart => "Update and restart", "Actualizar y reiniciar";
     UpdateSkip => "Skip this version", "Saltar esta versión";
     UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la versión {}";
     UpdateCancel => "Cancel", "Cancelar";
-    UpdateDownloadingPercent => "Downloading Burnwarden {}… {}%", "Descargando Burnwarden {}… {} %";
-    UpdateDownloadingSize => "Downloading Burnwarden {}… {} MiB", "Descargando Burnwarden {}… {} MiB";
-    UpdateInstalledRestarting => "Burnwarden {} is installed. Restarting…", "Burnwarden {} está instalada. Reiniciando…";
-    UpdateInstalling => "Installing Burnwarden {}…", "Instalando Burnwarden {}…";
-    UpdateChecksumRefused => "The download of Burnwarden {} didn't match its checksum, so it wasn't installed.",
-        "La descarga de Burnwarden {} no coincidía con su suma de comprobación, así que no se ha instalado.";
-    UpdateSignatureRefused => "The download of Burnwarden {} isn't signed with Burnwarden's release key, so it wasn't installed.",
-        "La descarga de Burnwarden {} no está firmada con la clave de publicación de Burnwarden, así que no se ha instalado.";
-    UpdateDownloadFailed => "Burnwarden {} couldn't be downloaded: {}. Try again, or download it from {}",
-        "No se ha podido descargar Burnwarden {}: {}. Vuelve a intentarlo o descárgala desde {}";
-    UpdateReplaceFailed => "Burnwarden couldn't replace itself at {}: {}. Download it from the release page instead: {}",
-        "Burnwarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
+    UpdateDownloadingPercent => "Downloading BurnWarden {}… {}%", "Descargando BurnWarden {}… {} %";
+    UpdateDownloadingSize => "Downloading BurnWarden {}… {} MiB", "Descargando BurnWarden {}… {} MiB";
+    UpdateInstalledRestarting => "BurnWarden {} is installed. Restarting…", "BurnWarden {} está instalada. Reiniciando…";
+    UpdateInstalling => "Installing BurnWarden {}…", "Instalando BurnWarden {}…";
+    UpdateChecksumRefused => "The download of BurnWarden {} didn't match its checksum, so it wasn't installed.",
+        "La descarga de BurnWarden {} no coincidía con su suma de comprobación, así que no se ha instalado.";
+    UpdateSignatureRefused => "The download of BurnWarden {} isn't signed with BurnWarden's release key, so it wasn't installed.",
+        "La descarga de BurnWarden {} no está firmada con la clave de publicación de BurnWarden, así que no se ha instalado.";
+    UpdateDownloadFailed => "BurnWarden {} couldn't be downloaded: {}. Try again, or download it from {}",
+        "No se ha podido descargar BurnWarden {}: {}. Vuelve a intentarlo o descárgala desde {}";
+    UpdateReplaceFailed => "BurnWarden couldn't replace itself at {}: {}. Download it from the release page instead: {}",
+        "BurnWarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
     ReasonTimeout => "the request timed out", "la petición tardó demasiado";
     ReasonHostNotFound => "the server couldn't be found", "no se ha encontrado el servidor";
     ReasonConnectionFailed => "the connection failed", "la conexión ha fallado";

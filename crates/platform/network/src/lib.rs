@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.445558
-+ Revised: 	2026/12/15 20:03:10.801108
++ Revised: 	2026/12/21 13:39:33.570857
 */
 
 //! Network access: plain HTTPS requests with failures named in words a user can read.
 //!
 //! Knows nothing about usage or releases; the model crates use it through [`HttpClient`].
-//! Proxies are not supported: Burnwarden connects directly (see `docs/design-decisions.md`).
+//! Proxies are not supported: BurnWarden connects directly (see `docs/design-decisions.md`).
 
 mod http;
 

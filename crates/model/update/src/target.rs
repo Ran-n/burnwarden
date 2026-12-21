@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.110701
-+ Revised: 	2026/12/15 20:03:10.145222
++ Revised: 	2026/12/21 13:39:33.332439
 */
 
 //! Which build this is, and the one definition of every release file's name.
@@ -13,7 +13,7 @@ use crate::debug;
 /// The program's file name stem and the prefix of every release file.
 pub const APP: &str = "burnwarden";
 /// The name shown to people.
-pub const APP_DISPLAY: &str = "Burnwarden";
+pub const APP_DISPLAY: &str = "BurnWarden";
 /// The name every release up to 0.3.1 went by (the app was claudemeter). Copies of those know
 /// only it: they ask `Ran-n/claudemeter` (the forges redirect it) for files named after it.
 pub const LEGACY_APP: &str = "claudemeter";
@@ -28,7 +28,7 @@ pub enum Target {
 }
 
 impl Target {
-    /// Every supported target; the release workflow builds each. Burnwarden supports Windows
+    /// Every supported target; the release workflow builds each. BurnWarden supports Windows
     /// only: it reads Claude Code's sign-in where Windows keeps it (see `docs/design-decisions.md`).
     pub const ALL: [Target; 1] = [Target::WindowsX86_64];
 

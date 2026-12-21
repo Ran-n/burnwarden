@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:39.272800
-+ Revised: 	2026/12/20 01:09:47.945923
++ Revised: 	2026/12/21 13:39:33.220728
 */
 
 //! Where and how big the window opens, and the test driver's cloaked window. The window's life
@@ -68,7 +68,7 @@ pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility
         window_min_size: Some(size(px(MIN_SIZE.0), px(MIN_SIZE.1))),
         // The header is the title bar: it drags the window and holds the close button.
         titlebar: Some(TitlebarOptions {
-            title: Some("Burnwarden".into()),
+            title: Some("BurnWarden".into()),
             appears_transparent: true,
             ..Default::default()
         }),

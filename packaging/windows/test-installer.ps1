@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/15 20:17:41.821606
++ Revised: 	2026/12/21 13:39:34.486614
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -13,7 +13,7 @@
 #
 # Installs into a scratch folder under target\ and fails if the uninstaller leaves files, shortcuts
 # or the installed-app record behind. Your own start-at-logon entry, if any, is put back afterwards.
-# The running copy uses a scratch home. With Burnwarden really installed (and running or not), it
+# The running copy uses a scratch home. With BurnWarden really installed (and running or not), it
 # builds and tests the installer test's own copy of the installer instead, from the same program
 # (target\release\burnwarden.exe): another id, name and shortcuts, so your installation is never
 # touched; -Previous is skipped then, since an older release's installer has the real identity.
@@ -32,7 +32,7 @@ $scratch = Join-Path $buildRoot 'installer-test'
 $realShortcuts = ((Get-Shortcuts).Values + (Get-Shortcuts $LegacyName).Values) | Where-Object { Test-Path $_ }
 $besideReal = (Test-Path $UninstallKey) -or [bool]$realShortcuts
 if ($besideReal) {
-    Write-Output "Burnwarden is installed here: testing the installer test's own build ('$TestAppDisplayName') beside it"
+    Write-Output "BurnWarden is installed here: testing the installer test's own build ('$TestAppDisplayName') beside it"
     $testBuild = Join-Path $buildRoot 'installer-test-build'
     $Installer = (& (Join-Path $PSScriptRoot 'build-installer.ps1') -OutputDir $testBuild -TestIdentity | Select-Object -Last 1)
     $displayName = $TestAppDisplayName
@@ -280,7 +280,7 @@ try {
     Write-Output 'uninstall leaves a portable copy''s logon entry: ok'
 
     # claudemeter's program (a stand-in: this program under the old name) running in the folder:
-    # Setup closes it and removes it. Its shortcuts and logon entry too, unless Burnwarden or
+    # Setup closes it and removes it. Its shortcuts and logon entry too, unless BurnWarden or
     # claudemeter is really installed here, whose own would share those names.
     Invoke-Setup ($common + "/LOG=`"$scratch\legacy-install.log`"")
     Copy-Item $exePath $legacyExePath

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.906638
-+ Revised: 	2026/12/15 20:03:08.554998
++ Revised: 	2026/12/21 13:39:33.047435
 */
 
 //! The tray as this app uses it: its picture, its words, and its events brought to the UI thread.
@@ -77,7 +77,7 @@ mod tests {
     fn the_menu_has_words_in_every_language() {
         for language in Language::ALL {
             let labels = labels(language, String::new());
-            assert!(labels.open.contains("Burnwarden") && !labels.open.contains("{}"), "{labels:?}");
+            assert!(labels.open.contains("BurnWarden") && !labels.open.contains("{}"), "{labels:?}");
             assert!(!labels.action.is_empty() && !labels.quit.is_empty());
         }
     }

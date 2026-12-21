@@ -1,14 +1,14 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/20 23:13:41.767193
++ Revised: 	2026/12/21 13:39:34.167318
 -->
 
-# Burnwarden development guide
+# BurnWarden development guide
 
 [README](../README.md) · [User guide](user-guide.md) · **Development guide** · [Design decisions](design-decisions.md)
 
-How Burnwarden is laid out, built, tested and released. New here? Read [Repository layout](#repository-layout), then run the commands in [Build and test](#build-and-test).
+How BurnWarden is laid out, built, tested and released. New here? Read [Repository layout](#repository-layout), then run the commands in [Build and test](#build-and-test).
 
 [Clone](#clone) · [Repository layout](#repository-layout) · [Build and test](#build-and-test) · [Rendered UI tests](#rendered-ui-tests) · [App icon](#app-icon) · [Releases](#releases)
 
@@ -115,7 +115,7 @@ A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `targ
 cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test desktop_real
 ```
 
-When the computer is locked or nobody can leave it alone, run the same on GitHub instead: `gh workflow run desktop-real.yml --ref main --repo Ran-n/burnwarden` (Actions → *desktop-real*, about 15 minutes). The hosted Windows runner signs in to an active console session with a taskbar, so the real pointer and the tray work there; all six cases passed on it on 2026-12-20, the tray icon included. A locked screen can't run them: Windows gives no cursor position and takes no input there.
+When the computer is locked or nobody can leave it alone, run the same on GitHub instead: `gh workflow run desktop-real.yml --ref main --repo Ran-n/burnwarden` (Actions → *desktop-real*, about 5 minutes). The hosted Windows runner signs in to an active console session with a taskbar, so the real pointer and the tray work there; all six cases passed on it on 2026-12-20, the tray icon included. A locked screen can't run them: Windows gives no cursor position and takes no input there.
 
 The tray case works wherever Windows puts the icon. A program at a new path can start on the taskbar and land among the hidden icons moments later, and Windows gives an icon there no place (`Shell_NotifyIconGetRect` fails, so the state's `tray_area` is null) until their flyout is open. The case then clicks the taskbar's *Show hidden icons* button, reads the place again before every press (the flyout closes when another window takes the focus), and closes the flyout when it ends. It fails as *unverified* where the icon is in neither place. The flyout's window names are Windows 10's; Windows 11's haven't been tried, so there the icon may have to be dragged onto the taskbar first.
 
@@ -131,7 +131,7 @@ The driver (`crates/app/burnwarden/src/driver.rs`) exists only in debug builds s
 
 ## Releases
 
-Burnwarden supports Windows only, so each release has two programs, each with a `.b3` checksum and a `.minisig` signature, and, until 2027-06-15 (`update::BRIDGE_UNTIL`), the same two programs again under claudemeter's name, the app's name up to 0.3.1, each with its own `.b3` and `.minisig`: 12 files. Copies of claudemeter ask only for that name; see design decisions, D18. Dropping the bridge copies is the user's call: ask first.
+BurnWarden supports Windows only, so each release has two programs, each with a `.b3` checksum and a `.minisig` signature, and, until 2027-06-15 (`update::BRIDGE_UNTIL`), the same two programs again under claudemeter's name, the app's name up to 0.3.1, each with its own `.b3` and `.minisig`: 12 files. Copies of claudemeter ask only for that name; see design decisions, D18. Dropping the bridge copies is the user's call: ask first.
 
 | Runner | Target | Portable | Installer |
 | --- | --- | --- | --- |
@@ -148,13 +148,15 @@ powershell -File packaging\windows\test-installer.ps1       # install, reinstall
 powershell -File packaging\windows\test-installer.ps1 -Previous <older setup.exe>   # also: upgrade that release in place
 ```
 
-The test script installs into a scratch folder under `target/` and deletes nothing outside `target/`; your own start-at-logon entry is put back. Without Burnwarden installed it tests the given installer, with the real installed-app record and shortcuts while it runs, and removes them. With Burnwarden installed (running or not), it builds its own copy of the installer from the same program (`build-installer.ps1 -TestIdentity`: another id, and the name *Burnwarden installer test* for the record and shortcuts) and tests that, so your installation is never touched; the running mark is per folder, so neither your copy nor the rendered tests' hold up its uninstall. It also starts the installed program on a scratch home (in the tray, with its window open, and with its window closed to the tray), to check that Setup closes a running copy cleanly in each, and that Uninstall refuses until it quits. With `-Previous <older setup>` it also installs that release, starts it with its window open, and checks that this one upgrades it in place; that step is skipped beside a real installation, since the older installer has the real identity. The takeover of claudemeter (D18) is also checked without an older installer: a stand-in, this program copied to `claudemeter.exe` in the install folder, runs while Setup closes and removes it; its shortcuts and logon entry are included only when nothing is really installed, since yours could share those names. The installed program is a release build, so it asks the real usage service with your sign-in.
+The test script installs into a scratch folder under `target/` and deletes nothing outside `target/`; your own start-at-logon entry is put back. Without BurnWarden installed it tests the given installer, with the real installed-app record and shortcuts while it runs, and removes them. With BurnWarden installed (running or not), it builds its own copy of the installer from the same program (`build-installer.ps1 -TestIdentity`: another id, and the name *BurnWarden installer test* for the record and shortcuts) and tests that, so your installation is never touched; the running mark is per folder, so neither your copy nor the rendered tests' hold up its uninstall. It also starts the installed program on a scratch home (in the tray, with its window open, and with its window closed to the tray), to check that Setup closes a running copy cleanly in each, and that Uninstall refuses until it quits. With `-Previous <older setup>` it also installs that release, starts it with its window open, and checks that this one upgrades it in place; that step is skipped beside a real installation, since the older installer has the real identity. The takeover of claudemeter (D18) is also checked without an older installer: a stand-in, this program copied to `claudemeter.exe` in the install folder, runs while Setup closes and removes it; its shortcuts and logon entry are included only when nothing is really installed, since yours could share those names. The installed program is a release build, so it asks the real usage service with your sign-in.
 
 **Steps:**
 
 1. Run every test group (`cargo test --workspace`, the rendered tests, the real-input tests and `test-installer.ps1`), update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
 2. The `release` workflow checks the tag against `Cargo.toml` and that `CHANGELOG.md` has its section, runs the `ci` checks (format, Clippy, tests), builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 8: the two programs and their bridge copies, each with its `.b3`).
-3. Download the draft's files; `b3sum --check` each `.b3` and `gh attestation verify <file> --repo Ran-n/burnwarden` each program. Sign nothing that fails either check.
+3. Download the draft's files; `b3sum --check` each `.b3` and `gh attestation verify <file> --repo Ran-n/burnwarden` each program (it prints nothing when its output isn't a terminal: go by the exit code, 0 is verified). Sign nothing that fails either check.
+
+   Then look at the draft as a user would, before publishing it: install the setup, start the installed and the portable program from cold while capturing the screen many times a second, and check that no blank or default window shows first and that the icon is right on the program, the window's taskbar button and the tray, in light and dark. With the computer locked, a throwaway workflow on a trial branch can do it on GitHub's `windows-2022` runner, as was done for 0.5.0: `gh release download` sees a draft only with `contents: write`; `CopyFromScreen` captures the desktop; upload the captures as an artifact, then delete the branch. No one is signed in to Claude Code there, so the red *isn't signed in* bar is expected. The 0.5.0 look covered the light scheme only.
 4. From the tag's checkout, sign all four programs, the bridge copies included (not the `.b3` files), then check them. A bridge copy's signature states its own (old) name, which is what claudemeter's copies check:
 
    ```sh

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:38.770852
-+ Revised: 	2026/12/15 20:03:09.039380
++ Revised: 	2026/12/21 13:39:33.165113
 */
 
 //! Failures before any window, told to the user: a release build has no console, so a message
@@ -23,6 +23,6 @@ pub fn tell_user_in(language: Language, text: Text) {
     let message = tr(language, text);
     eprintln!("{message}");
     if !driver::is_active() {
-        desktop::show_error_box("Burnwarden", message);
+        desktop::show_error_box("BurnWarden", message);
     }
 }

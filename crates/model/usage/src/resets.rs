@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:47:12.040032
-+ Revised: 	2026/12/20 00:23:17.760324
++ Revised: 	2026/12/21 13:39:33.389426
 */
 
 //! Limit resets the plan grants (`cedar_ember` in the usage answer): each wipes the usage of some
-//! limits once, on request, until it ends. Burnwarden only shows them; it never uses one.
+//! limits once, on request, until it ends. BurnWarden only shows them; it never uses one.
 
 use chrono::{DateTime, Utc};
 

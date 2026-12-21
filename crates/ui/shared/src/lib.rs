@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.507933
-+ Revised: 	2026/12/20 01:09:49.053094
++ Revised: 	2026/12/21 13:39:33.949682
 */
 
-//! What every screen of Burnwarden shares: words, formats, theme and small controls.
+//! What every screen of BurnWarden shares: words, formats, theme and small controls.
 
 mod assets;
 mod controls;

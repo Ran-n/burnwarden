@@ -1,14 +1,14 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/20 01:09:47.827243
++ Revised: 	2026/12/21 13:39:32.861633
 -->
 
 <div align="center">
 
-<img src="assets/icon/burnwarden.svg" width="160" alt="Burnwarden's icon: an ember flame with a watchful eye, inside a dark round lens with an orange rim">
+<img src="assets/icon/burnwarden.svg" width="160" alt="BurnWarden's icon: an ember flame with a watchful eye, inside a dark round lens with an orange rim">
 
-# Burnwarden
+# BurnWarden
 
 ### Your Claude plan usage, always one glance away
 
@@ -25,20 +25,20 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="460" alt="Burnwarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the account and its plan, Max 5×, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
+<img src="assets/screenshots/meter.svg" width="460" alt="BurnWarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the account and its plan, Max 5×, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
 [Why](#why-burnwarden) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-burnwarden) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
 </div>
 
 > [!NOTE]
-> Early days: Burnwarden works and is tested on Windows, but it reads a usage service Anthropic doesn't document, so a change on their side can break it until an update follows. See the [changelog](CHANGELOG.md) for what each version brings.
+> Early days: BurnWarden works and is tested on Windows, but it reads a usage service Anthropic doesn't document, so a change on their side can break it until an update follows. See the [changelog](CHANGELOG.md) for what each version brings.
 
 ---
 
-## Why Burnwarden?
+## Why BurnWarden?
 
-Your plan's limits live on a web page you have to open, sign in to and refresh. Burnwarden shows the same figures in a small window and in the tray, and keeps them current by itself.
+Your plan's limits live on a web page you have to open, sign in to and refresh. BurnWarden shows the same figures in a small window and in the tray, and keeps them current by itself.
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
 - **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on.
@@ -75,9 +75,9 @@ The gauges turn amber from 75 % and red from 90 %, or sooner if the service itse
 
 ---
 
-## A day with Burnwarden
+## A day with BurnWarden
 
-1. You log on. Burnwarden starts in the tray (if you switched **Start at logon** on) and fetches your usage within a second.
+1. You log on. BurnWarden starts in the tray (if you switched **Start at logon** on) and fetches your usage within a second.
 2. Mid-morning you hover the tray icon: *Session 24.7% · Week 44.1%*. Plenty left.
 3. After a long Claude Code run you click the icon. The session gauge is amber at 78 %, and under it **Resets in 1 h 49 min** and, in amber, **Runs out in 40 min**, so you leave the big refactor for after lunch.
 4. Your extra-usage credits read **0.00 EUR of 17.00 EUR this month**, switched off, so you know nothing is being charged.
@@ -96,10 +96,10 @@ Get it from the [latest release](https://github.com/Ran-n/burnwarden/releases/la
 
 Until mid-2027 each release also lists the same two programs under `claudemeter-…` names, the app's name up to 0.3.1: they are there for copies of claudemeter to update themselves, and you don't need them.
 
-Burnwarden updates itself: it checks GitHub and GitLab, and installs an update only after checking its signature. Your settings survive updates and uninstalling.
+BurnWarden updates itself: it checks GitHub and GitLab, and installs an update only after checking its signature. Your settings survive updates and uninstalling.
 
 > [!NOTE]
-> Windows: the program isn't code-signed for Windows, so SmartScreen may warn the first time. Choose **More info › Run anyway**. Every download is signed with Burnwarden's own release key; see below.
+> Windows: the program isn't code-signed for Windows, so SmartScreen may warn the first time. Choose **More info › Run anyway**. Every download is signed with BurnWarden's own release key; see below.
 
 <details>
 <summary>Check that a download is genuine</summary>
@@ -125,9 +125,9 @@ RWQk7QaKRWCFnkh4t4RNvVlyR0P6+/q9wyROqAS3vio2mPWT+ZLUg76D
 
 ## Getting started
 
-1. Install [Claude Code](https://code.claude.com) and sign in to it with your Claude account (run `claude` once and follow the sign-in). Burnwarden uses that sign-in.
+1. Install [Claude Code](https://code.claude.com) and sign in to it with your Claude account (run `claude` once and follow the sign-in). BurnWarden uses that sign-in.
 2. Download and run the installer from the table above.
-3. Open **Burnwarden** from the Start menu. Your usage appears within a second.
+3. Open **BurnWarden** from the Start menu. Your usage appears within a second.
 4. In **Settings**, pick how often to refresh, and switch on **Start at logon** and **Keep running in the tray when I close the window** if you want it always there.
 
 The [user guide](docs/user-guide.md) explains every figure and setting, and what to do when something goes wrong.
@@ -136,10 +136,10 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 
 ## Privacy and your data
 
-- **No account of its own, no telemetry.** Burnwarden talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
+- **No account of its own, no telemetry.** BurnWarden talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
 - **What it keeps.** Your settings in `%APPDATA%\Breren\burnwarden\config\settings.json`, a log (one file a day, the last 14) in `%APPDATA%\Breren\burnwarden\data\logs`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\burnwarden\cache\updates`. Your usage figures stay in memory and are gone when it quits.
-- **What Anthropic sees.** The same requests Claude Code makes for `/usage`, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). Burnwarden only reads: it never uses a reset or changes anything on your account.
+- **What Anthropic sees.** The same requests Claude Code makes for `/usage`, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads: it never uses a reset or changes anything on your account.
 
 ---
 
@@ -147,7 +147,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 
 <details><summary><b>Wasn't this called claudemeter?</b></summary>
 
-Yes, up to 0.3.1. A copy of claudemeter updates itself to Burnwarden as any update comes, and keeps your settings, logs and start-at-logon choice; an installed one can also be upgraded with the new installer. Old download links keep working: the repositories moved, and their old addresses lead here.
+Yes, up to 0.3.1. A copy of claudemeter updates itself to BurnWarden as any update comes, and keeps your settings, logs and start-at-logon choice; an installed one can also be upgraded with the new installer. Old download links keep working: the repositories moved, and their old addresses lead here.
 </details>
 
 <details><summary><b>Is it free?</b></summary>
@@ -157,7 +157,7 @@ Yes, for personal and other non-commercial use. Commercial use shares revenue wi
 
 <details><summary><b>Do I need an account or a key?</b></summary>
 
-You need a Claude plan and Claude Code signed in on the same computer. Burnwarden has no account of its own.
+You need a Claude plan and Claude Code signed in on the same computer. BurnWarden has no account of its own.
 </details>
 
 <details><summary><b>Which plans does it work with?</b></summary>
@@ -182,7 +182,7 @@ It checks for updates by itself and offers them in a bar at the top; **Settings 
 
 <details><summary><b>It says Claude Code's sign-in has expired. What now?</b></summary>
 
-Open Claude Code (run `claude` and send any message); it renews its sign-in, and Burnwarden picks it up on its next refresh. More in the user guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
+Open Claude Code (run `claude` and send any message); it renews its sign-in, and BurnWarden picks it up on its next refresh. More in the user guide's [Troubleshooting](docs/user-guide.md#troubleshooting).
 </details>
 
 <details><summary><b>What does the name mean?</b></summary>
@@ -229,7 +229,7 @@ Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 |---|---|
 | [User guide](docs/user-guide.md) | Every figure and setting, and troubleshooting |
 | [Development guide](docs/development.md) | Layout, building, tests, releases and signing |
-| [Design decisions](docs/design-decisions.md) | Why Burnwarden is built the way it is |
+| [Design decisions](docs/design-decisions.md) | Why BurnWarden is built the way it is |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to report problems and send changes |
 | [CHANGELOG.md](CHANGELOG.md) | What changed in each version |
 | [CONTRIBUTORS](CONTRIBUTORS) | Who made it, and the revenue shares |

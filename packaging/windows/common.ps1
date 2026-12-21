@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.836861
-+ Revised: 	2026/12/15 20:03:12.974120
++ Revised: 	2026/12/21 13:39:34.422661
 #>
 
 # Shared by build-installer.ps1 and test-installer.ps1.
@@ -9,13 +9,13 @@
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 # Must equal AppGuid in burnwarden.iss and APP_ID in crates/model/update/src/registration.rs.
 $AppGuid = 'EFEE1958-81B0-4EFF-A902-A4AD91C02B5E'
-$AppDisplayName = 'Burnwarden'
+$AppDisplayName = 'BurnWarden'
 # The app's name up to 0.3.1 (LegacyName in burnwarden.iss): an older release installs under it.
 $LegacyName = 'claudemeter'
-# The identity the installer test gives its own build when Burnwarden is really installed, so the
+# The identity the installer test gives its own build when BurnWarden is really installed, so the
 # two never share a record, shortcuts or a name (burnwarden.iss takes them as /D defines).
 $TestAppGuid = '6C1D3B5E-2F47-4A8B-9E21-7D0C4F8A3B96'
-$TestAppDisplayName = 'Burnwarden installer test'
+$TestAppDisplayName = 'BurnWarden installer test'
 
 function Get-UninstallKey([string]$guid = $AppGuid) {
     "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$guid}_is1"

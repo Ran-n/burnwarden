@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.539053
-+ Revised: 	2026/12/20 00:23:18.431866
++ Revised: 	2026/12/21 13:39:33.653204
 */
 
 //! Claude Code's sign-in, as it stores it: `<config>/.credentials.json`, where `<config>` is
-//! `$CLAUDE_CONFIG_DIR` or `~/.claude`. Burnwarden only ever reads this file: it never writes
+//! `$CLAUDE_CONFIG_DIR` or `~/.claude`. BurnWarden only ever reads this file: it never writes
 //! it and never renews the token itself, because renewing could sign Claude Code out (a renewal
 //! token may only be usable once). When the token has expired, Claude Code renews it on its
-//! next use and Burnwarden picks the new one up on its next read.
+//! next use and BurnWarden picks the new one up on its next read.
 //!
 //! Does not own the HTTP requests (the `usage` model crate) or the path override for tests,
 //! which the composition root passes in.

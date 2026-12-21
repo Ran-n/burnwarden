@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/15 20:03:09.944474
++ Revised: 	2026/12/21 13:39:33.277190
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -129,7 +129,7 @@ mod tests {
         assert_eq!(
             record.writes.borrow()[0],
             RecordValues {
-                display_name: "Burnwarden".to_owned(),
+                display_name: "BurnWarden".to_owned(),
                 display_version: "0.2.0".to_owned(),
                 major: 0,
                 minor: 2
