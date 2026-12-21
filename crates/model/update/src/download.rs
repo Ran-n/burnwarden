@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/15 20:03:09.505247
++ Revised: 	2026/12/21 17:10:51.531578
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -89,6 +89,9 @@ pub struct VerifiedFile {
     pub(crate) blake3: String,
     /// The `.minisig` text as downloaded; the administrator's copy re-checks it beside the download.
     pub(crate) signature: String,
+    pub(crate) version: semver::Version,
+    /// The release's page, where it can be downloaded by hand.
+    pub(crate) page: String,
 }
 
 impl VerifiedFile {
@@ -135,7 +138,13 @@ pub fn download(
             return Err(DownloadError::ChecksumMismatch);
         }
         accept_file(&checked.signature, &checked.key, &digests.blake2b)?;
-        Ok(VerifiedFile { file, blake3: digests.blake3_hex(), signature: checked.text.clone() })
+        Ok(VerifiedFile {
+            file,
+            blake3: digests.blake3_hex(),
+            signature: checked.text.clone(),
+            version: version.clone(),
+            page: job.offer.release.page.clone(),
+        })
     });
     match &result {
         Ok(_) => tracing::info!(target: LOG, %version, "download verified"),

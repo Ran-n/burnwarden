@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/21 13:39:34.167318
++ Revised: 	2026/12/21 17:10:52.220869
 -->
 
 # BurnWarden development guide
@@ -144,11 +144,11 @@ The names come from one function (`update::asset_name`, and `update::bridge_asse
 ```powershell
 $env:BURNWARDEN_RELEASE_TARGET = 'windows-x86_64'; cargo build --release -p burnwarden
 powershell -File packaging\windows\build-installer.ps1      # → dist\…-setup.exe
-powershell -File packaging\windows\test-installer.ps1       # install, reinstall, over a running copy, uninstall; checks each
+powershell -File packaging\windows\test-installer.ps1       # install, reinstall, over a running copy, the app's own update, uninstall; checks each
 powershell -File packaging\windows\test-installer.ps1 -Previous <older setup.exe>   # also: upgrade that release in place
 ```
 
-The test script installs into a scratch folder under `target/` and deletes nothing outside `target/`; your own start-at-logon entry is put back. Without BurnWarden installed it tests the given installer, with the real installed-app record and shortcuts while it runs, and removes them. With BurnWarden installed (running or not), it builds its own copy of the installer from the same program (`build-installer.ps1 -TestIdentity`: another id, and the name *BurnWarden installer test* for the record and shortcuts) and tests that, so your installation is never touched; the running mark is per folder, so neither your copy nor the rendered tests' hold up its uninstall. It also starts the installed program on a scratch home (in the tray, with its window open, and with its window closed to the tray), to check that Setup closes a running copy cleanly in each, and that Uninstall refuses until it quits. With `-Previous <older setup>` it also installs that release, starts it with its window open, and checks that this one upgrades it in place; that step is skipped beside a real installation, since the older installer has the real identity. The takeover of claudemeter (D18) is also checked without an older installer: a stand-in, this program copied to `claudemeter.exe` in the install folder, runs while Setup closes and removes it; its shortcuts and logon entry are included only when nothing is really installed, since yours could share those names. The installed program is a release build, so it asks the real usage service with your sign-in.
+The test script installs into a scratch folder under `target/` and deletes nothing outside `target/`; your own start-at-logon entry is put back. Without BurnWarden installed it tests the given installer, with the real installed-app record and shortcuts while it runs, and removes them. With BurnWarden installed (running or not), it builds its own copy of the installer from the same program (`build-installer.ps1 -TestIdentity`: another id, and the name *BurnWarden installer test* for the record and shortcuts) and tests that, so your installation is never touched; the running mark is per folder, so neither your copy nor the rendered tests' hold up its uninstall. It also starts the installed program on a scratch home (in the tray, with its window open, and with its window closed to the tray), to check that Setup closes a running copy cleanly in each, and that Uninstall refuses until it quits. It runs Setup the way the app's own update does (D15): with the copy running, Setup must wait until it ends, then install, delete the note, give the shortcuts their spelling back (the test renames them to lower case first) and reopen the app in the tray; with `/WAITQUIT=2` and a copy that stays open, Setup must stop, keep the note and leave the copy running. A failed run keeps Setup's logs in `target/installer-test-logs`. With `-Previous <older setup>` it also installs that release, starts it with its window open, and checks that this one upgrades it in place; that step is skipped beside a real installation, since the older installer has the real identity. The takeover of claudemeter (D18) is also checked without an older installer: a stand-in, this program copied to `claudemeter.exe` in the install folder, runs while Setup closes and removes it; its shortcuts and logon entry are included only when nothing is really installed, since yours could share those names. The installed program is a release build, so it asks the real usage service with your sign-in.
 
 **Steps:**
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:58:00.215878
-+ Revised: 	2026/12/15 20:03:09.423243
++ Revised: 	2026/12/21 17:10:51.297035
 */
 
 //! The sources' answers folded into one picture: the newest installable offer, the newest offered version, and why each failed source failed.
@@ -25,17 +25,19 @@ pub(super) struct Tally {
     pub(super) newest_offered: Option<Version>,
     pub(super) reasons: Vec<(String, ReleaseError)>,
     target: Target,
+    form: Form,
     current: Version,
 }
 
 impl Tally {
-    pub(super) fn new(target: Target, current: &Version) -> Self {
+    pub(super) fn new(target: Target, form: Form, current: &Version) -> Self {
         Self {
             answered: false,
             complete: None,
             newest_offered: None,
             reasons: Vec::new(),
             target,
+            form,
             current: current.clone(),
         }
     }
@@ -61,7 +63,7 @@ impl Tally {
             self.newest_offered = Some(release.version.clone());
         }
         // Strictly newer, so on a tie the earlier source's files stay.
-        if let Some(offer) = offer_for(release, self.target)
+        if let Some(offer) = offer_for(release, self.target, self.form)
             && self.complete.as_ref().is_none_or(|best| offer.release.version > best.release.version)
         {
             self.complete = Some(offer);
@@ -69,9 +71,9 @@ impl Tally {
     }
 }
 
-/// The release with this target's program, checksum and signature; `None` when any is missing.
-fn offer_for(release: Release, target: Target) -> Option<Offer> {
-    let name = asset_name(&release.version, target, Form::Portable);
+/// The release with this target's file in `form`, its checksum and signature; `None` when any is missing.
+pub(super) fn offer_for(release: Release, target: Target, form: Form) -> Option<Offer> {
+    let name = asset_name(&release.version, target, form);
     let found = |name: &str| release.asset(name).cloned();
     let (binary, checksum, signature) = (found(&name)?, found(&checksum_name(&name))?, found(&signature_name(&name))?);
     Some(Offer { release, binary, checksum, signature })

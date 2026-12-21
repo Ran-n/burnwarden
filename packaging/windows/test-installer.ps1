@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/21 13:39:34.486614
++ Revised: 	2026/12/21 17:10:52.424032
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -88,6 +88,27 @@ function Remove-Scratch {
 function Invoke-Setup([string[]]$arguments, [string]$setup = $Installer) {
     $process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
     Assert-That ($process.ExitCode -eq 0) "setup exited with $($process.ExitCode)"
+}
+
+# Starts Setup the way the app's own update does (crates/model/update/src/install/setup.rs), on the
+# scratch home, so the copy it reopens is the test's. Waits $wait seconds for the copy to close.
+function Start-Update([int]$wait) {
+    $arguments = $silent + @("`"/DIR=$installDir`"", "`"/LOG=$updates\setup.log`"", "`"/PENDING=$note`"", "/WAITQUIT=$wait", '/REOPEN=tray')
+    $previous = $env:BURNWARDEN_HOME
+    $env:BURNWARDEN_HOME = Join-Path $scratch 'home'
+    try { Start-Process -FilePath $Installer -ArgumentList $arguments -PassThru }
+    finally { $env:BURNWARDEN_HOME = $previous }
+}
+
+# The copy Setup reopened: running from the install folder, in the tray.
+function Wait-Reopened {
+    $deadline = (Get-Date).AddSeconds(20)
+    while (-not (Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (Test-RunningMark) 'setup didn''t reopen the app'
+    $reopened = @(Get-CimInstance Win32_Process -Filter "Name = 'burnwarden.exe'" | Where-Object { $_.ExecutablePath -ieq $exePath })
+    Assert-That ($reopened.Count -eq 1) "$($reopened.Count) copies run from $installDir"
+    Assert-That ($reopened[0].CommandLine -match '--minimized') "the app came back with its window open: $($reopened[0].CommandLine)"
+    Get-Process -Id $reopened[0].ProcessId
 }
 
 function Invoke-Uninstall {
@@ -216,6 +237,7 @@ $common = $silent + @("/DIR=`"$installDir`"", '/TASKS=desktopicon')
 $savedRun = (Get-ItemProperty $runKey).'burnwarden'
 $savedLegacyRun = (Get-ItemProperty $runKey).$LegacyName
 $running = $null
+$passed = $false
 try {
     Invoke-Setup ($common + "/LOG=`"$scratch\install.log`"")
     Test-Installed
@@ -241,6 +263,50 @@ try {
         Test-Installed
         Write-Output "reinstall over a running copy ($shown): ok"
     }
+
+    # The app's own update: it starts Setup with these switches and closes. Setup waits for it to
+    # end, installs, renames shortcuts whose spelling differs only in case, deletes the note and
+    # reopens the app as it was. The paths have a space, quoted whole as the app's command line does.
+    $updates = Join-Path $scratch 'up dates'
+    New-Item -ItemType Directory -Force $updates | Out-Null
+    $note = Join-Path $updates 'burnwarden-setup-pending.txt'
+    foreach ($shortcut in $shortcuts.Values) {
+        $odd = Join-Path (Split-Path $shortcut) ((Split-Path $shortcut -Leaf).ToLowerInvariant())
+        [IO.File]::Move($shortcut, "$shortcut.tmp")
+        [IO.File]::Move("$shortcut.tmp", $odd)
+    }
+    $running = Start-Installed 'tray'
+    Set-Content -Path $note -Value 'pending'
+    $setup = Start-Update 60
+    Start-Sleep -Seconds 2
+    Assert-That (-not $setup.HasExited) 'setup didn''t wait for the closing copy'
+    Assert-That (-not $running.HasExited) 'setup closed the copy instead of waiting for it'
+    Stop-Installed $running
+    Assert-That ($setup.WaitForExit(120000)) 'the update''s setup didn''t finish'
+    Assert-That ($setup.ExitCode -eq 0) "the update's setup exited with $($setup.ExitCode)"
+    Assert-That (-not (Test-Path $note)) 'setup left the update''s note'
+    Test-Installed
+    foreach ($shortcut in $shortcuts.Values) {
+        # Listed, not asked for by path: only a listing gives the spelling on disk.
+        $onDisk = (Get-ChildItem (Split-Path $shortcut) -Filter (Split-Path $shortcut -Leaf)).Name
+        Assert-That ($onDisk -ceq (Split-Path $shortcut -Leaf)) "a shortcut kept its old spelling: $onDisk"
+    }
+    $running = Wait-Reopened
+    Write-Output 'the app''s own update: waits for it, renews the shortcuts, reopens it in the tray: ok'
+
+    # A copy that doesn't close in time: Setup stops before changing anything, the note stays (the
+    # app reads it as a failed update), and the copy runs on.
+    Set-Content -Path $note -Value 'pending'
+    $setup = Start-Update 2
+    Assert-That ($setup.WaitForExit(60000)) 'the update''s setup didn''t give up'
+    Assert-That ($setup.ExitCode -ne 0) 'setup went on although the copy was still running'
+    Assert-That (Test-Path $note) 'setup deleted the note of an update it didn''t finish'
+    Assert-That (-not $running.HasExited) 'setup closed the copy although it gave up'
+    Stop-Installed $running
+    $deadline = (Get-Date).AddSeconds(10)
+    while ((Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Remove-Item $note
+    Write-Output 'the app''s own update gives up on a copy that doesn''t close: ok'
 
     # Uninstall refuses while the program runs, and leaves everything in place.
     $running = Start-Installed
@@ -315,6 +381,7 @@ try {
         Assert-That ($records.Count -eq 1) "$($records.Count) installed-app records after the upgrade"
         Write-Output 'upgrade over the previous release: ok'
     }
+    $passed = $true
 }
 finally {
     Stop-Installed $running
@@ -331,6 +398,14 @@ finally {
     if ($null -ne $savedLegacyRun) { Set-ItemProperty -Path $runKey -Name $LegacyName -Value $savedLegacyRun }
     elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains $LegacyName) {
         Remove-ItemProperty -Path $runKey -Name $LegacyName
+    }
+    # A failure keeps Setup's logs, which the scratch folder would take with it.
+    if (-not $passed) {
+        $kept = Join-Path $buildRoot 'installer-test-logs'
+        New-Item -ItemType Directory -Force $kept | Out-Null
+        try { Get-ChildItem $scratch -Filter '*.log' -ErrorAction Stop | Copy-Item -Destination $kept -ErrorAction Stop }
+        catch { Write-Warning "Setup's logs couldn't be kept: $_" }
+        Write-Output "Setup's logs are kept in $kept"
     }
     # Said, not thrown: an error here would replace the failure that brought the test here.
     try { Remove-Scratch } catch { Write-Warning "the scratch folder couldn't be removed: $_" }

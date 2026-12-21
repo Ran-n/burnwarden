@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/21 13:39:34.351609
+;+ Revised: 	2026/12/21 17:10:52.355430
 ; ------------------------------------------------------------------------------
 
 ; BurnWarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
@@ -175,13 +175,90 @@ begin
     Log('claudemeter''s start-at-logon entry could not be removed.');
 end;
 
-procedure CurStepChanged(CurStep: TSetupStep);
+// A shortcut of this name whose spelling differs only in case (the name was written Burnwarden
+// up to 0.5.0) keeps its old spelling when Setup writes over it: Windows sees one file.
+procedure MatchShortcutName(const Folder: String);
+var
+  Found: TFindRec;
+  OldName: String;
 begin
+  if not FindFirst(AddBackslash(Folder) + '{#AppDisplayName}.lnk', Found) then
+    Exit;
+  OldName := Found.Name;
+  FindClose(Found);
+  // Pascal Script compares strings with case.
+  if (OldName <> '{#AppDisplayName}.lnk') and
+    not RenameFile(AddBackslash(Folder) + OldName, AddBackslash(Folder) + '{#AppDisplayName}.lnk') then
+    Log('A shortcut''s name could not be corrected: ' + OldName);
+end;
+
+// The app's own update runs Setup with these (crates/model/update/src/install/setup.rs):
+// /WAITQUIT=<seconds> waits for the closing copy to end, /PENDING=<note> names the note to delete
+// when Setup finishes, /REOPEN=window|tray starts the app again when Setup ends, finished or not.
+function SwitchValue(const Name: String): String;
+begin
+  Result := ExpandConstant('{param:' + Name + '|}');
+end;
+
+// Setup closes a running copy itself (CloseApplications), but one that is closing to update is
+// waited for, so it ends on its own and keeps its last settings.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Seconds, Waited: Integer;
+begin
+  Result := '';
+  Seconds := StrToIntDef(SwitchValue('WAITQUIT'), 0);
+  Waited := 0;
+  while (Waited < Seconds * 4) and CheckForMutexes(FolderMutexName()) do
+  begin
+    Sleep(250);
+    Waited := Waited + 1;
+  end;
+  if (Seconds > 0) and CheckForMutexes(FolderMutexName()) then
+    Result := 'The running copy did not close within ' + IntToStr(Seconds) + ' seconds.';
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Note: String;
+begin
+  if CurStep = ssDone then
+  begin
+    Note := SwitchValue('PENDING');
+    if (Note <> '') and FileExists(Note) and not DeleteFile(Note) then
+      Log('The update''s note could not be deleted: ' + Note);
+    Exit;
+  end;
   if CurStep <> ssPostInstall then
     Exit;
   RemoveLegacyShortcut(ExpandConstant('{autoprograms}\{#LegacyName}.lnk'));
   RemoveLegacyShortcut(ExpandConstant('{autodesktop}\{#LegacyName}.lnk'));
+  MatchShortcutName(ExpandConstant('{autoprograms}'));
+  MatchShortcutName(ExpandConstant('{autodesktop}'));
   MoveLegacyLogonEntry;
+end;
+
+// After the app's own update, finished or not, the app comes back as it was: from the folder it
+// was in (/DIR, which the update always passes), in the tray when it was there.
+procedure DeinitializeSetup();
+var
+  Reopen, ProgramPath, Arguments: String;
+  Code: Integer;
+begin
+  Reopen := SwitchValue('REOPEN');
+  if Reopen = '' then
+    Exit;
+  ProgramPath := AddBackslash(SwitchValue('DIR')) + 'burnwarden.exe';
+  if not FileExists(ProgramPath) then
+  begin
+    Log('The app could not be reopened: ' + ProgramPath + ' is missing.');
+    Exit;
+  end;
+  Arguments := '';
+  if Reopen = 'tray' then
+    Arguments := '--minimized';
+  if not Exec(ProgramPath, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('The app could not be reopened: ' + SysErrorMessage(Code));
 end;
 
 // Uninstall can't remove a running program, and Restart Manager only helps Setup: ask the user

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/15 20:03:09.909439
++ Revised: 	2026/12/21 17:10:51.652198
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -22,15 +22,18 @@ pub mod signature;
 mod source;
 mod target;
 
-pub use check::{CHECK_DEADLINE, Offer, Status, check, decide, is_offered};
+pub use check::{CHECK_DEADLINE, Offer, Status, Want, check, decide, is_offered, own_release};
 pub use download::{DownloadError, DownloadJob, Limits, Progress, VerifiedFile, Watch, download};
 pub use install::{
     DOWNLOAD_PREFIX, EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, HelperExit, HelperPorts, HelperReason, InstallError,
-    LEFTOVER_AGE, REPLACE_FLAG, Replacement, Replacer, Route, Scene, Staged, Trust, clean_leftovers, copy_has_hash,
-    download_folder, elevated_outcome, helper_arguments, install, replace_program_file, route, run_elevated_replace,
-    run_helper,
+    LEFTOVER_AGE, PENDING_NOTE, PendingSetup, REPLACE_FLAG, Reopen, Replacement, Replacer, Route, RunningCopy, Scene,
+    SetupRun, Staged, Trust, clean_leftovers, copy_has_hash, download_folder, elevated_outcome, helper_arguments,
+    install, replace_program_file, route, run_elevated_replace, run_helper, setup_log_name, staged_setup_name,
 };
-pub use registration::{APP_ID, InstallRecord, RecordValues, Registration, UNINSTALL_KEY, sync_registration};
+pub use registration::{
+    APP_ID, InstallRecord, RecordValues, Registration, UNINSTALL_KEY, is_behind_its_program, is_installed_copy,
+    sync_registration,
+};
 pub use release::{Asset, Release, ReleaseError, parse_github, parse_gitlab, parse_tag};
 pub use schedule::{CHECK_INTERVAL, FIRST_CHECK_DELAY, RETRY_INTERVAL, next_check_at};
 pub use source::{

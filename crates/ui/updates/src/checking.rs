@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/20 00:23:23.075218
++ Revised: 	2026/12/21 17:10:51.922142
 */
 
 //! The schedule and the check itself.
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use gpui_kit::Context;
 use semver::Version;
-use update::{Build, ReleaseError, Status, check, forge_sources, next_check_at};
+use update::{Build, ReleaseError, Status, Want, check, forge_sources, next_check_at};
 
 use crate::model::now;
 use crate::{Phase, Problem, Purpose, Updater, worker};
@@ -104,9 +104,10 @@ impl Updater {
             Err(error) => return self.finish_check(all_sources_failed(&ReleaseError::Http(error)), origin, cx),
         };
         let sources = forge_sources(http, &self.services.sources);
-        let (build, current) = (self.services.build, self.services.current.clone());
+        let want = Want { build: self.services.build, form: self.services.form };
+        let current = self.services.current.clone();
         let spawned = worker::spawn("burnwarden-update", move |sender| {
-            worker::tell(&sender, check(build, &current, skipped.as_ref(), &sources));
+            worker::tell(&sender, check(want, &current, skipped.as_ref(), &sources));
         });
         let receiver = match spawned {
             Ok((_, receiver)) => receiver,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.249024
-+ Revised: 	2026/12/15 08:29:58.068153
++ Revised: 	2026/12/21 17:10:51.801391
 */
 
 //! A wrong signature or a wrong checksum is refused with a plain sentence, and nothing is replaced.
@@ -13,7 +13,7 @@ use ui_tests::snapshot;
 use update::signature::SecretKey;
 use update::signature::hashes::{checksum_line, digest};
 
-use super::rig::{BINARY, Rig, new_program};
+use super::rig::{BINARY, NEW, Rig, new_program};
 use super::{Bar, find_banner, primary_button};
 use crate::Case;
 
@@ -21,6 +21,7 @@ pub fn cases() -> Vec<Case> {
     vec![
         ("update wrong signature refused".to_owned(), Box::new(|_| wrong_signature())),
         ("update wrong checksum refused".to_owned(), Box::new(|_| wrong_checksum())),
+        ("update installer stopped".to_owned(), Box::new(|_| installer_stopped())),
     ]
 }
 
@@ -49,6 +50,31 @@ fn wrong_signature() -> Result<(), String> {
     }
     rig.program_unchanged()?;
     rig.no_downloads_left()?;
+    app.quit().map(drop)
+}
+
+/// The installer an earlier run started on its way out stopped before it finished, so its note is
+/// still there: the next start says so in the banner, with the log, and the note is gone.
+fn installer_stopped() -> Result<(), String> {
+    let rig = Rig::new("update-installer-stopped")?;
+    std::fs::create_dir_all(&rig.downloads).map_err(|e| e.to_string())?;
+    let note = update::PendingSetup {
+        version: semver::Version::parse(NEW).map_err(|e| e.to_string())?,
+        page: "https://github.com/Ran-n/burnwarden/releases/tag/v9.9.9".to_owned(),
+        // A fixed path, so the picture is the same on every computer and shows no user name.
+        log: std::path::PathBuf::from(r"C:\cache\updates\burnwarden-update-setup-9.9.9.log"),
+    };
+    std::fs::write(rig.downloads.join(update::PENDING_NOTE), note.to_text()).map_err(|e| e.to_string())?;
+    let mut app = rig.launch()?;
+    app.wait_for(Duration::from_secs(20), |s| s["update"]["problem"].as_str().is_some_and(|p| p.contains("Setup")))?;
+    std::thread::sleep(Duration::from_millis(400));
+    app.expect_error("the installer stopped before it finished");
+    let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
+    snapshot::check("banner-installer-stopped-light", &image)?;
+    if rig.downloads.join(update::PENDING_NOTE).exists() {
+        return Err("the note was left for the next start".to_owned());
+    }
+    rig.program_unchanged()?;
     app.quit().map(drop)
 }
 

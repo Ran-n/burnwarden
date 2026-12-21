@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/21 13:39:33.277190
++ Revised: 	2026/12/21 17:10:51.740424
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -77,6 +77,25 @@ pub fn sync_registration(
 }
 
 /// Equal ignoring case and trailing separators (Windows paths).
+/// Whether the program in `program_folder` is the copy the installer put in place.
+pub fn is_installed_copy(record: &dyn InstallRecord, program_folder: &Path) -> Result<bool, String> {
+    Ok(record.installed_folder()?.is_some_and(|installed| same_folder(&installed, program_folder)))
+}
+
+/// Whether the installed copy runs a newer version than its record says: an updater that swapped
+/// only the program (every version up to 0.5.0) put it there, so the installer's other work
+/// (shortcuts, uninstaller) is still the old version's.
+pub fn is_behind_its_program(
+    record: &dyn InstallRecord,
+    program_folder: &Path,
+    running: &Version,
+) -> Result<bool, String> {
+    if !is_installed_copy(record, program_folder)? {
+        return Ok(false);
+    }
+    Ok(record.version()?.as_deref() != Some(running.to_string().as_str()))
+}
+
 fn same_folder(a: &Path, b: &Path) -> bool {
     let normal = |path: &Path| path.to_string_lossy().trim_end_matches(['\\', '/']).replace('/', "\\").to_lowercase();
     normal(a) == normal(b)
@@ -180,5 +199,23 @@ mod tests {
         let script = include_str!("../../../../packaging/windows/burnwarden.iss");
         let define = format!("#define LegacyName \"{}\"", crate::target::LEGACY_APP);
         assert!(script.contains(&define), "the .iss must have {define}");
+    }
+
+    #[test]
+    fn only_the_registered_folder_is_the_installed_copy() {
+        let record = Fake { folder: Some(PathBuf::from(RUNNING)), ..Fake::default() };
+        assert_eq!(is_installed_copy(&record, Path::new(RUNNING)), Ok(true));
+        assert_eq!(is_installed_copy(&record, Path::new(r"D:\tools")), Ok(false));
+        assert_eq!(is_installed_copy(&Fake::default(), Path::new(RUNNING)), Ok(false));
+    }
+
+    #[test]
+    fn a_record_at_another_version_is_behind_its_program() {
+        let record = Fake { folder: Some(PathBuf::from(RUNNING)), ..Fake::default() };
+        *record.version.borrow_mut() = Some("0.1.0".to_owned());
+        assert_eq!(is_behind_its_program(&record, Path::new(RUNNING), &Version::new(0, 2, 0)), Ok(true));
+        assert_eq!(is_behind_its_program(&record, Path::new(r"D:\tools"), &Version::new(0, 2, 0)), Ok(false));
+        *record.version.borrow_mut() = Some("0.2.0".to_owned());
+        assert_eq!(is_behind_its_program(&record, Path::new(RUNNING), &Version::new(0, 2, 0)), Ok(false));
     }
 }

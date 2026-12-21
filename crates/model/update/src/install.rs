@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/15 20:03:09.594271
++ Revised: 	2026/12/21 17:10:51.591858
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
 
+use semver::Version;
 use thiserror::Error;
 
 use crate::debug;
@@ -23,6 +24,7 @@ mod elevation;
 mod helper;
 mod reason;
 mod replacing;
+mod setup;
 
 pub use elevation::{
     EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, REPLACE_FLAG, Route, elevated_outcome, helper_arguments, route,
@@ -31,6 +33,7 @@ pub use elevation::{
 pub use helper::{HelperExit, HelperPorts, Scene, Trust, run_helper};
 pub use reason::HelperReason;
 pub use replacing::{Replacement, copy_has_hash, replace_program_file};
+pub use setup::{PENDING_NOTE, PendingSetup, Reopen, RunningCopy, SetupRun, setup_log_name, staged_setup_name};
 
 /// A verified download, as the replacement needs it: where it is, its BLAKE3 hash, and the
 /// `.minisig` text the administrator's copy checks.
@@ -38,6 +41,10 @@ pub trait Staged {
     fn path(&self) -> &Path;
     fn blake3(&self) -> &str;
     fn signature(&self) -> &str;
+    /// The version it is and its release page, when it came from a release.
+    fn release(&self) -> Option<(&Version, &str)> {
+        None
+    }
 }
 
 impl Staged for VerifiedFile {
@@ -52,6 +59,10 @@ impl Staged for VerifiedFile {
     fn signature(&self) -> &str {
         VerifiedFile::signature(self)
     }
+
+    fn release(&self) -> Option<(&Version, &str)> {
+        Some((&self.version, &self.page))
+    }
 }
 
 /// Every temporary download file starts with this.
@@ -65,6 +76,12 @@ pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
 /// Puts a verified download in place of the running program.
 pub trait Replacer: Send + Sync {
     fn replace(&self, file: &dyn Staged) -> Result<(), InstallError>;
+
+    /// Starts the new version once this copy has closed: the replaced program itself, unless the
+    /// replacement installs through a setup, which starts it when it ends.
+    fn restart(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
+        desktop::launch_detached(program, arguments)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -79,6 +96,9 @@ pub enum InstallError {
     /// The administrator's copy stopped with exit code 1; its note gives the code and the detail.
     #[error("the administrator step couldn't replace the program: {detail}")]
     Administrator { reason: Option<HelperReason>, detail: String },
+    /// The installer started on the way out stopped before it finished; its log says why.
+    #[error("the installer stopped before it finished; its log: {log}")]
+    Setup { log: PathBuf },
 }
 
 /// Steps 5–6: one last cancel check, then the swap. The download is deleted either way.

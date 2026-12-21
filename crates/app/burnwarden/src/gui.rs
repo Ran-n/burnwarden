@@ -1,12 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/15 20:03:08.847065
++ Revised: 	2026/12/21 17:10:51.117648
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, OnceLock};
 
@@ -15,7 +14,7 @@ use session::{Notice, Session};
 use settings::Language;
 use single_instance::Listener;
 use ui::Text;
-use updates_ui::Updater;
+use updates_ui::{QuitPlan, Updater};
 
 use crate::app_tray::TrayEvents;
 use crate::app_window::AppWindow;
@@ -55,7 +54,7 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCo
     }
     let checks = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
     let update_services = updating::services(paths, checks);
-    updating::start_up_chores(&update_services);
+    updating::start_up_chores(&update_services, start, checks);
     let told = Told::default();
     let launch = Launch { wiring, update_services, listener, events, start, told: told.clone(), log_file };
     gpui_kit::application().with_assets(ui::AppAssets).run(move |cx| launch.open(cx));
@@ -184,7 +183,7 @@ impl Quitting {
         drop(self.listener.take());
         tracing::info!(target: "burnwarden", "quitting: single-instance lock released");
         let start = if is_hidden { StartMode::Tray } else { StartMode::Window };
-        self.relaunch(plan.relaunch, start, cx);
+        self.relaunch(&plan, start, cx);
         tracing::info!(target: "burnwarden", "stopped");
         // Last: on a Windows shutdown or an installer's close, GPUI ends the process right after
         // this, and only a closed log keeps its last lines.
@@ -193,14 +192,14 @@ impl Quitting {
 
     /// Starts the installed update; one that couldn't start is noted for `run` to tell once GPUI
     /// has finished: this copy is closing, and without a word the app would just be gone.
-    fn relaunch(&self, program: Option<PathBuf>, start: StartMode, cx: &App) {
-        let Some(program) = program else { return };
+    fn relaunch(&self, plan: &QuitPlan, start: StartMode, cx: &App) {
+        let Some(program) = &plan.relaunch else { return };
         // The test driver reports what would start instead of starting it.
         if driver::is_active() {
             println!("@@{}", serde_json::json!({ "relaunch": program }));
             return;
         }
-        if updating::relaunch(&program, start) {
+        if updating::relaunch(&*plan.replacer, program, start) {
             return;
         }
         if self.relaunch_failed.set(self.session.read(cx).language()).is_err() {

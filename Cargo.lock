@@ -799,6 +799,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 name = "burnwarden"
 version = "0.5.0"
 dependencies = [
+ "blake3",
  "burnwarden-desktop",
  "burnwarden-network",
  "burnwarden-settings",

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/21 13:39:34.017990
++ Revised: 	2026/12/21 17:10:52.097125
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -59,10 +59,14 @@ pub(crate) fn problem_line(language: Language, problem: &Problem, program: &str)
         Problem::Download { version: v, page, error } => {
             tr_with(language, Text::UpdateDownloadFailed, &[&version(v), &download_reason(language, error), page])
         }
+        Problem::Install { version: v, page, error: InstallError::Setup { log } } => {
+            tr_with(language, Text::UpdateSetupFailed, &[&version(v), &log.display().to_string(), page])
+        }
         Problem::Install { page, error, .. } => {
             let why = match error {
                 InstallError::Administrator { reason: Some(reason), .. } => helper_reason(language, *reason),
-                InstallError::Replace(_) | InstallError::Administrator { .. } => {
+                // The installer's failure has its own sentence, above.
+                InstallError::Replace(_) | InstallError::Administrator { .. } | InstallError::Setup { .. } => {
                     tr(language, Text::ReasonReplace).to_owned()
                 }
                 InstallError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
@@ -115,6 +119,26 @@ mod tests {
         assert!(!english.contains("saved"), "{english}");
         let spanish = problem_line(Language::Spanish, &problem, "x");
         assert!(spanish.contains("la descarga se detuvo de forma inesperada"), "{spanish}");
+    }
+
+    #[test]
+    fn a_stopped_installer_names_the_version_its_log_and_the_page() {
+        let problem = Problem::Install {
+            version: Version::new(1, 2, 0),
+            page: "https://example.invalid/v1.2.0".to_owned(),
+            error: InstallError::Setup { log: std::path::PathBuf::from(r"C:\cache\setup.log") },
+        };
+        assert_eq!(
+            problem_line(Language::English, &problem, "x"),
+            "BurnWarden 1.2.0 couldn't be installed: its installer stopped before it finished (its log: \
+             C:\\cache\\setup.log). Download it from the release page instead: https://example.invalid/v1.2.0"
+        );
+        let spanish = problem_line(Language::Spanish, &problem, "x");
+        assert!(spanish.starts_with("No se ha podido instalar BurnWarden 1.2.0"), "{spanish}");
+        assert!(
+            spanish.contains(r"C:\cache\setup.log") && spanish.contains("https://example.invalid/v1.2.0"),
+            "{spanish}"
+        );
     }
 
     #[test]

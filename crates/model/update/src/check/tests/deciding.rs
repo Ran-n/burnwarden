@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.189001
-+ Revised: 	2026/12/15 20:03:09.451912
++ Revised: 	2026/12/21 17:10:51.475971
 */
 
 use proptest::prelude::*;
@@ -9,7 +9,7 @@ use proptest::prelude::*;
 use super::*;
 
 fn decide_one(current: &str, answer: Result<Release, ReleaseError>) -> Status {
-    decide(Build::Release(TARGET), &version(current), None, vec![("GitHub".to_owned(), answer)])
+    decide(PORTABLE, &version(current), None, vec![("GitHub".to_owned(), answer)])
 }
 
 #[test]
@@ -18,6 +18,23 @@ fn newer_is_available_with_its_three_files() {
     assert_eq!(offer.binary.name, "burnwarden-1.1.0-windows-x86_64-portable.exe");
     assert_eq!(offer.checksum.name, "burnwarden-1.1.0-windows-x86_64-portable.exe.b3");
     assert_eq!(offer.signature.name, "burnwarden-1.1.0-windows-x86_64-portable.exe.minisig");
+}
+
+#[test]
+fn an_installed_copy_is_offered_the_setup() {
+    let answers = vec![("GitHub".to_owned(), Ok(release("1.1.0", "gh", &[])))];
+    let Status::Available(offer) = decide(SETUP, &version("1.0.0"), None, answers) else { panic!() };
+    assert_eq!(offer.binary.name, "burnwarden-1.1.0-windows-x86_64-setup.exe");
+    assert_eq!(offer.checksum.name, "burnwarden-1.1.0-windows-x86_64-setup.exe.b3");
+    assert_eq!(offer.signature.name, "burnwarden-1.1.0-windows-x86_64-setup.exe.minisig");
+}
+
+#[test]
+fn an_installed_copy_without_a_setup_gets_no_build() {
+    let mut answer = release("1.1.0", "gh", &[]);
+    answer.assets.retain(|asset| !asset.name.contains("-setup."));
+    let answers = vec![("GitHub".to_owned(), Ok(answer))];
+    assert_eq!(decide(SETUP, &version("1.0.0"), None, answers), Status::NoBuild(version("1.1.0")));
 }
 
 #[test]
@@ -46,12 +63,7 @@ fn an_older_format_signature_alone_is_no_build() {
 fn skipped_until_a_newer_one() {
     let skip = version("1.1.0");
     let decide_skipping = |text| {
-        decide(
-            Build::Release(TARGET),
-            &version("1.0.0"),
-            Some(&skip),
-            vec![("GitHub".to_owned(), Ok(release(text, "gh", &[])))],
-        )
+        decide(PORTABLE, &version("1.0.0"), Some(&skip), vec![("GitHub".to_owned(), Ok(release(text, "gh", &[])))])
     };
     assert_eq!(decide_skipping("1.1.0"), Status::Skipped(version("1.1.0")));
     assert!(matches!(decide_skipping("1.1.1"), Status::Available(_)));
@@ -93,14 +105,14 @@ fn one_source_down_either_way() {
         vec![("GitHub".to_owned(), down()), ("GitLab".to_owned(), Ok(release("1.1.0", "gl", &[])))],
         vec![("GitHub".to_owned(), Ok(release("1.1.0", "gh", &[]))), ("GitLab".to_owned(), down())],
     ] {
-        assert!(matches!(decide(Build::Release(TARGET), &version("1.0.0"), None, answers), Status::Available(_)));
+        assert!(matches!(decide(PORTABLE, &version("1.0.0"), None, answers), Status::Available(_)));
     }
 }
 
 #[test]
 fn the_newest_wins_and_a_tie_goes_to_the_first() {
     let newest = decide(
-        Build::Release(TARGET),
+        PORTABLE,
         &version("1.0.0"),
         None,
         vec![
@@ -113,7 +125,7 @@ fn the_newest_wins_and_a_tie_goes_to_the_first() {
     assert!(offer.binary.url.starts_with("https://gl/"));
 
     let tie = decide(
-        Build::Release(TARGET),
+        PORTABLE,
         &version("1.0.0"),
         None,
         vec![
@@ -128,7 +140,7 @@ fn the_newest_wins_and_a_tie_goes_to_the_first() {
 #[test]
 fn both_down_reports_both_reasons_in_order() {
     let status = decide(
-        Build::Release(TARGET),
+        PORTABLE,
         &version("1.0.0"),
         None,
         vec![
@@ -151,7 +163,7 @@ fn a_newer_release_without_files_does_not_hide_an_older_installable_one() {
         ("GitHub".to_owned(), Ok(release("1.2.0", "gh", &["portable.exe"]))),
         ("GitLab".to_owned(), Ok(release("1.1.0", "gl", &[]))),
     ];
-    let Status::Available(offer) = decide(Build::Release(TARGET), &version("1.0.0"), None, answers) else {
+    let Status::Available(offer) = decide(PORTABLE, &version("1.0.0"), None, answers) else {
         panic!("the older complete release should be offered")
     };
     assert_eq!(offer.release.version, version("1.1.0"));
@@ -163,7 +175,7 @@ fn a_stable_release_is_offered_past_a_newer_pre_release_on_another_forge() {
         ("GitHub".to_owned(), Ok(release("1.1.0-rc.1", "gh", &[]))),
         ("GitLab".to_owned(), Ok(release("1.0.5", "gl", &[]))),
     ];
-    let Status::Available(offer) = decide(Build::Release(TARGET), &version("1.0.0"), None, answers) else {
+    let Status::Available(offer) = decide(PORTABLE, &version("1.0.0"), None, answers) else {
         panic!("the stable release should be offered")
     };
     assert_eq!(offer.release.version, version("1.0.5"));

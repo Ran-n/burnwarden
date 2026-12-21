@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/15 20:03:12.323073
++ Revised: 	2026/12/21 17:10:51.980724
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -68,6 +68,8 @@ pub struct QuitPlan {
     pub wait: Duration,
     /// The program to start if the install under way finishes during the wait.
     pub relaunch_if_installed: Option<(Arc<AtomicBool>, std::path::PathBuf)>,
+    /// What starts the new version: the program itself, or the setup that installs it.
+    pub replacer: Arc<dyn update::Replacer>,
 }
 
 /// How long quitting waits for a cancelled download to stop.
@@ -112,13 +114,18 @@ impl Updater {
     pub fn new(services: UpdateServices, session: Entity<Session>, cx: &mut Context<Self>) -> Self {
         let earliest = now().saturating_add(update::FIRST_CHECK_DELAY.as_secs() as i64);
         let status = (services.build == update::Build::Source).then_some(Status::SourceBuild);
+        let problem = services.failed_setup.clone().map(|failed| Problem::Install {
+            version: failed.version,
+            page: failed.page,
+            error: InstallError::Setup { log: failed.log },
+        });
         let mut updater = Self {
             services,
             session: session.clone(),
             status,
             checking: false,
             phase: Phase::Idle,
-            problem: None,
+            problem,
             dismissed: None,
             failed_at: None,
             earliest,
@@ -195,6 +202,7 @@ impl Updater {
             relaunch,
             wait: quit_wait(&self.phase),
             relaunch_if_installed,
+            replacer: self.services.replacer.clone(),
         }
     }
 }
@@ -240,6 +248,15 @@ mod tests {
         Phase::Downloading { version: semver::Version::new(9, 0, 0), progress: None, stage }
     }
 
+    /// Never asked to replace anything here.
+    struct NoReplace;
+
+    impl update::Replacer for NoReplace {
+        fn replace(&self, _: &dyn update::Staged) -> Result<(), InstallError> {
+            Err(InstallError::Replace("not in this test".to_owned()))
+        }
+    }
+
     /// A quit plan whose install flag is `flag`, with a thread that has already ended.
     fn plan_for(flag: Arc<AtomicBool>) -> QuitPlan {
         let thread = std::thread::spawn(|| {});
@@ -248,6 +265,7 @@ mod tests {
             relaunch: None,
             wait: QUIT_WAIT,
             relaunch_if_installed: Some((flag, std::path::PathBuf::from("burnwarden.exe"))),
+            replacer: Arc::new(NoReplace),
         }
     }
 

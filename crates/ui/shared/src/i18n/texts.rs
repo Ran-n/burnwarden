@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/21 13:39:33.882182
++ Revised: 	2026/12/21 17:10:51.861153
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -186,6 +186,8 @@ texts! {
         "No se ha podido descargar BurnWarden {}: {}. Vuelve a intentarlo o descárgala desde {}";
     UpdateReplaceFailed => "BurnWarden couldn't replace itself at {}: {}. Download it from the release page instead: {}",
         "BurnWarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
+    UpdateSetupFailed => "BurnWarden {} couldn't be installed: its installer stopped before it finished (its log: {}). Download it from the release page instead: {}",
+        "No se ha podido instalar BurnWarden {}: su instalador se detuvo antes de terminar (su registro: {}). Descárgala desde la página de la versión: {}";
     ReasonTimeout => "the request timed out", "la petición tardó demasiado";
     ReasonHostNotFound => "the server couldn't be found", "no se ha encontrado el servidor";
     ReasonConnectionFailed => "the connection failed", "la conexión ha fallado";

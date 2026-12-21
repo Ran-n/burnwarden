@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/21 13:39:32.804434
++ Revised: 	2026/12/21 17:10:50.966462
 -->
 
 # Changelog
@@ -12,10 +12,17 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+### Added
+
+- Added a message when the installer an update started stops part-way, with its log and the release page, in English and Spanish
+
 ### Changed
 
 - Changed the release guide to say which old files Codeberg still holds
 - Changed how the name is written, from Burnwarden to BurnWarden, everywhere it shows: the window, the tray, the installer, Windows' list of apps and the docs
+- Changed how an installed copy updates: it runs the new version's installer without a window as it restarts, so its shortcuts, uninstaller and entry in Windows' list of apps are renewed with the program, and it comes back as it was; a portable copy still replaces its program
+- Changed the first start after an in-app update made by 0.5.0 or older: an installed copy runs its own version's installer once, so the shortcuts and uninstaller the old updater left behind are renewed
+- Changed the installer test to keep Setup's logs when it fails, and to cover the app's own update: waiting for the closing copy, a shortcut spelled in another case, reopening in the tray, and giving up on a copy that doesn't close
 
 ## [0.5.0] - 2026-12-20
 

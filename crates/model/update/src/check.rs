@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.279300
-+ Revised: 	2026/12/15 20:03:09.394564
++ Revised: 	2026/12/21 17:10:51.239489
 */
 
 //! Asking every source at once and deciding what, if anything, to offer.
@@ -15,7 +15,7 @@ use semver::Version;
 
 use crate::release::{Asset, Release, ReleaseError};
 use crate::source::ReleaseSource;
-use crate::target::Build;
+use crate::target::{Build, Form};
 
 mod tally;
 
@@ -23,6 +23,21 @@ use tally::Tally;
 
 /// A source that hasn't answered by then counts as failed (its own HTTP timeouts end it sooner).
 pub const CHECK_DEADLINE: Duration = Duration::from_secs(90);
+
+/// What a check looks for: this build's files, in the form this copy installs from: the setup
+/// for a copy the installer put in place (so its shortcuts and uninstaller are renewed too), the
+/// portable program otherwise.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Want {
+    pub build: Build,
+    pub form: Form,
+}
+
+impl Want {
+    pub fn portable(build: Build) -> Self {
+        Self { build, form: Form::Portable }
+    }
+}
 
 /// A release with this target's program, checksum and signature.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,13 +67,26 @@ pub fn is_offered(candidate: &Version, current: &Version) -> bool {
 }
 
 /// Asks every source at the same time; a slow one costs only its own wait.
-pub fn check(build: Build, current: &Version, skipped: Option<&Version>, sources: &[Arc<dyn ReleaseSource>]) -> Status {
-    if build == Build::Source {
+pub fn check(want: Want, current: &Version, skipped: Option<&Version>, sources: &[Arc<dyn ReleaseSource>]) -> Status {
+    if want.build == Build::Source {
         return Status::SourceBuild;
     }
     let answers = gather(sources, CHECK_DEADLINE);
     let named = sources.iter().map(|source| source.name().to_owned()).zip(answers).collect();
-    decide(build, current, skipped, named)
+    decide(want, current, skipped, named)
+}
+
+/// The running version's own release, in the form `want` asks for: what an installed copy that an
+/// older updater swapped needs to finish its update. `None` when it isn't there or no source answered.
+pub fn own_release(want: Want, current: &Version, sources: &[Arc<dyn ReleaseSource>]) -> Option<Offer> {
+    let Build::Release(target) = want.build else { return None };
+    gather(sources, CHECK_DEADLINE)
+        .into_iter()
+        .filter_map(|answer| {
+            answer.inspect_err(|error| tracing::debug!(target: "burnwarden::update", %error, "a source failed")).ok()
+        })
+        .filter(|release| release.version == *current)
+        .find_map(|release| tally::offer_for(release, target, want.form))
 }
 
 /// Each source's answer, in source order, waiting at most `deadline` for all of them. A source
@@ -116,13 +144,13 @@ fn wait_for(
 
 /// The decision over the sources' answers, in source order.
 pub fn decide(
-    build: Build,
+    want: Want,
     current: &Version,
     skipped: Option<&Version>,
     answers: Vec<(String, Result<Release, ReleaseError>)>,
 ) -> Status {
-    let Build::Release(target) = build else { return Status::SourceBuild };
-    let mut tally = Tally::new(target, current);
+    let Build::Release(target) = want.build else { return Status::SourceBuild };
+    let mut tally = Tally::new(target, want.form, current);
     for (name, answer) in answers {
         tally.add(name, answer);
     }

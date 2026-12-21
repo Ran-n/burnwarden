@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/21 13:39:34.266587
++ Revised: 	2026/12/21 17:10:52.290534
 -->
 
 # BurnWarden user guide
@@ -120,7 +120,13 @@ Everything you change, including the window's place and size, is remembered.
 
 BurnWarden looks for a new version on GitHub and GitLab. When one is out, a bar at the top offers
 **Update and restart**, **Skip this version** and ×. It downloads the update, checks its
-signature and checksum, replaces itself and restarts. If BurnWarden sits in a folder you can't
+signature and checksum, replaces itself and restarts. An installed copy downloads the new
+installer instead and runs it without a window as it closes: the program, the Start menu and
+desktop shortcuts, the uninstaller and the entry in Windows' list of apps are all renewed, and
+BurnWarden comes back as it was (in the tray if it was there) a few seconds later. If that
+installer stops part-way, BurnWarden comes back at the old version and the bar says so, with the
+installer's log. An installed copy that BurnWarden 0.5.0 or older updated in-app finishes the job
+once, at the first start of the new version: it closes and reopens by itself. If BurnWarden sits in a folder you can't
 write to (for example a copy someone put in `C:\Program Files`), Windows asks for an
 administrator's permission once for that update; saying no leaves the old version in place (where
 Windows is set to approve administrators without asking, no prompt shows; the log says
