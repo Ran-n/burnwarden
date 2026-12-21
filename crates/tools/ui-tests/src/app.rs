@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/20 01:53:43.104939
++ Revised: 	2026/12/21 17:40:54.060136
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -54,6 +54,13 @@ impl TestApp {
         Ok(app)
     }
 
+    /// Starts `program` (an installed copy of the debug program) the same way, and waits for its window.
+    pub fn launch_program(program: &Path, home: &Path, environment: &[(&str, String)]) -> Result<TestApp, String> {
+        let app = TestApp::start_program(program, home, environment, &[])?;
+        wait_for_window(app.child.id())?;
+        Ok(app)
+    }
+
     /// Starts the app as the logon entry does; whether a window opens is the test's to find out.
     pub fn launch_minimized(home: &Path, environment: &[(&str, String)]) -> Result<TestApp, String> {
         TestApp::start(home, environment, &["--minimized"])
@@ -80,7 +87,16 @@ impl TestApp {
 
     fn start(home: &Path, environment: &[(&str, String)], arguments: &[&str]) -> Result<TestApp, String> {
         ensure_fresh_binary()?;
-        let mut command = command(home);
+        TestApp::start_program(&app_binary(), home, environment, arguments)
+    }
+
+    fn start_program(
+        program: &Path,
+        home: &Path,
+        environment: &[(&str, String)],
+        arguments: &[&str],
+    ) -> Result<TestApp, String> {
+        let mut command = command_for(program, home);
         command
             .args(arguments)
             .stdin(Stdio::piped())
@@ -89,8 +105,7 @@ impl TestApp {
         for (name, value) in environment {
             command.env(name, value);
         }
-        let mut child =
-            command.spawn().map_err(|error| format!("couldn't start {}: {error}", app_binary().display()))?;
+        let mut child = command.spawn().map_err(|error| format!("couldn't start {}: {error}", program.display()))?;
         let stdin = child.stdin.take().ok_or("no stdin")?;
         let lines = read_lines(child.stdout.take().ok_or("no stdout")?);
         let mut app = TestApp { child, stdin, lines, stderr: home.join(STDERR_FILE), expected_errors: Vec::new() };
@@ -299,7 +314,11 @@ fn without_colours(line: &str) -> String {
 }
 
 fn command(home: &Path) -> Command {
-    let mut command = Command::new(app_binary());
+    command_for(&app_binary(), home)
+}
+
+fn command_for(program: &Path, home: &Path) -> Command {
+    let mut command = Command::new(program);
     command.env("BURNWARDEN_HOME", home).env("BURNWARDEN_UI_TEST", "1").env("LOG_LEVEL", "warn");
     command
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/21 17:10:51.652198
++ Revised: 	2026/12/21 17:40:53.951918
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -47,5 +47,5 @@ pub use target::{
 
 /// The debug-only overrides tests use; release builds ignore them all.
 pub mod overrides {
-    pub use crate::debug::{DIR_VAR, KEY_VAR, REPLACE_VAR, SOURCES_VAR, TARGET_VAR, value};
+    pub use crate::debug::{DIR_VAR, KEY_VAR, RECORD_VAR, REPLACE_VAR, SOURCES_VAR, TARGET_VAR, value};
 }

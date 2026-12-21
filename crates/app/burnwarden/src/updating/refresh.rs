@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.947728
-+ Revised: 	2026/12/21 17:10:48.947728
++ Revised: 	2026/12/21 17:40:53.734713
 */
 
 //! Finishing an update an older version made. Up to 0.5.0 the updater swapped only the program,
@@ -26,27 +26,34 @@ pub fn was_tried(updates: &Path, version: &semver::Version) -> bool {
     std::fs::read_to_string(updates.join(TRIED_NOTE)).is_ok_and(|text| text.trim() == version.to_string())
 }
 
-/// Fetches this version's setup and starts it. Whether it started; every failure is logged.
-pub fn run(services: &UpdateServices, setup: &RunSetup, reopen: Reopen) -> bool {
-    let updates = &services.download_folder;
-    if let Err(error) = std::fs::create_dir_all(updates)
-        .and_then(|()| std::fs::write(updates.join(TRIED_NOTE), services.current.to_string()))
-    {
-        // Without the note a failing setup would run at every start.
-        tracing::warn!(target: LOG, %error, "the refresh's note couldn't be written; the refresh is skipped");
-        return false;
+/// How a refresh went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Refresh {
+    /// The setup runs; it closes and reopens the app and writes the record.
+    Started,
+    /// The setup couldn't be fetched (offline, a forge down, the latest release is another
+    /// version): the record is left behind, so the next start tries again.
+    NotFetched,
+    /// The setup was fetched but couldn't be started; it isn't tried again for this version.
+    NotStarted,
+}
+
+/// Fetches this version's setup and starts it; every failure is logged.
+pub fn run(services: &UpdateServices, setup: &RunSetup, reopen: Reopen) -> Refresh {
+    if let Err(error) = fetch_and_keep(services, setup) {
+        tracing::warn!(target: LOG, %error, "this version's installer couldn't be fetched; tried again at the next start");
+        return Refresh::NotFetched;
     }
-    match fetch_and_keep(services, setup) {
-        Ok(()) => match setup.start(reopen, RunningCopy::CloseIt) {
-            Ok(()) => true,
-            Err(error) => {
-                tracing::warn!(target: LOG, %error, "the installer couldn't be started");
-                false
-            }
-        },
+    // Before the setup runs: one that fails then isn't run again at every start.
+    if let Err(error) = std::fs::write(services.download_folder.join(TRIED_NOTE), services.current.to_string()) {
+        tracing::warn!(target: LOG, %error, "the refresh's note couldn't be written; the installer isn't started");
+        return Refresh::NotStarted;
+    }
+    match setup.start(reopen, RunningCopy::CloseIt) {
+        Ok(()) => Refresh::Started,
         Err(error) => {
-            tracing::warn!(target: LOG, %error, "this version's installer couldn't be fetched");
-            false
+            tracing::warn!(target: LOG, %error, "the installer couldn't be started");
+            Refresh::NotStarted
         }
     }
 }

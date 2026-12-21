@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/21 17:10:52.290534
++ Revised: 	2026/12/21 17:40:54.418920
 -->
 
 # BurnWarden user guide
@@ -139,8 +139,9 @@ the last check and **Check now**. A copy built from source doesn't update itself
 BurnWarden was called claudemeter up to 0.3.1. A copy of claudemeter updates itself to BurnWarden
 like any other update; at its first start BurnWarden moves your settings and logs from the
 `Breren\claudemeter` folders to `Breren\burnwarden`, and keeps starting at logon if you had that
-on. An installed copy stays in its folder (`Programs\claudemeter`) and keeps its program name
-until you run the new installer, which takes it over in place.
+on. An installed copy stays in its folder (`Programs\claudemeter`); at its first start as
+BurnWarden it runs BurnWarden's installer by itself, which takes it over in place: the program
+becomes `burnwarden.exe`, and the shortcuts and the uninstaller take the new name and logo.
 
 ---
 

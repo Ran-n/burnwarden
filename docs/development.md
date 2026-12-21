@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/21 17:10:52.220869
++ Revised: 	2026/12/21 17:40:54.357789
 -->
 
 # BurnWarden development guide
@@ -119,6 +119,12 @@ When the computer is locked or nobody can leave it alone, run the same on GitHub
 
 The tray case works wherever Windows puts the icon. A program at a new path can start on the taskbar and land among the hidden icons moments later, and Windows gives an icon there no place (`Shell_NotifyIconGetRect` fails, so the state's `tray_area` is null) until their flyout is open. The case then clicks the taskbar's *Show hidden icons* button, reads the place again before every press (the flyout closes when another window takes the focus), and closes the flyout when it ends. It fails as *unverified* where the icon is in neither place. The flyout's window names are Windows 10's; Windows 11's haven't been tried, so there the icon may have to be dragged onto the taskbar first.
 
+**Installed copies (opt-in).** A real installation updating itself, in its own binary because it installs: it builds the installer test's own installer (`-TestIdentity`, so your installation is never touched) from the debug program, installs it into a scratch folder under `%PUBLIC%\burnwarden-tests`, points the program at a local forge and a test key, and uninstalls it at the end, pass or fail. Three cases (D15): *Update and restart* on an installed copy downloads the setup (never the portable file), keeps it checked and would run it at the restart; an installed copy whose program an older updater swapped (record at another version, shortcuts spelled the old way) fetches its own setup at its first start, is closed and reopened in the tray by it, with the record, the shortcuts' spelling and the notes right and no second setup; and claudemeter's installed `claudemeter.exe`, swapped the same way, is taken over (D18). Needs Inno Setup 6; about a minute and a half. The `release` workflow runs it on its clean Windows runner.
+
+```sh
+cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test installed
+```
+
 The driver (`crates/app/burnwarden/src/driver.rs`) exists only in debug builds started with `BURNWARDEN_UI_TEST=1`; it reads one JSON command per line, answers `@@{…}`, and refuses to report any state that names the person running the tests.
 
 ---
@@ -152,7 +158,7 @@ The test script installs into a scratch folder under `target/` and deletes nothi
 
 **Steps:**
 
-1. Run every test group (`cargo test --workspace`, the rendered tests, the real-input tests and `test-installer.ps1`), update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
+1. Run every test group (`cargo test --workspace`, the rendered tests, the real-input tests, the installed-copy tests and `test-installer.ps1`), update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
 2. The `release` workflow checks the tag against `Cargo.toml` and that `CHANGELOG.md` has its section, runs the `ci` checks (format, Clippy, tests), builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 8: the two programs and their bridge copies, each with its `.b3`).
 3. Download the draft's files; `b3sum --check` each `.b3` and `gh attestation verify <file> --repo Ran-n/burnwarden` each program (it prints nothing when its output isn't a terminal: go by the exit code, 0 is verified). Sign nothing that fails either check.
 

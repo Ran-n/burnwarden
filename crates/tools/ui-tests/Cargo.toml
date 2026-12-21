@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.430609
-#+ Revised: 	2026/12/15 20:03:11.353637
+#+ Revised: 	2026/12/21 17:40:54.004494
 # ------------------------------------------------------------------------------
 
 [package]
@@ -27,6 +27,14 @@ test = false
 [[test]]
 name = "desktop_real"
 path = "tests/desktop_real/main.rs"
+harness = false
+test = false
+
+# Opt-in: installs the installer test's own installer into a scratch folder and updates it the way
+# an older version's updater did: `cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test installed`.
+[[test]]
+name = "installed"
+path = "tests/installed/main.rs"
 harness = false
 test = false
 

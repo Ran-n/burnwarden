@@ -14,7 +14,8 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Added
 
-- Added a message when the installer an update started stops part-way, with its log and the release page, in English and Spanish
+- Added a message when the installer an update started stops part-way, with its log and the release page, and one when it can't be started at all, in English and Spanish
+- Added the installed-copy tests: a real installation, updated through its installer from the banner, and finishing an older updater's update of BurnWarden and of claudemeter; the release workflow runs them
 
 ### Changed
 

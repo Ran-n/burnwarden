@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/21 17:10:51.591858
++ Revised: 	2026/12/21 17:40:53.898518
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -81,6 +81,12 @@ pub trait Replacer: Send + Sync {
     /// replacement installs through a setup, which starts it when it ends.
     fn restart(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
         desktop::launch_detached(program, arguments)
+    }
+
+    /// Whether [`Replacer::restart`] runs a setup, which installs the update, rather than an
+    /// already replaced program: a failure to start it means nothing was updated.
+    fn installs_on_restart(&self) -> bool {
+        false
     }
 }
 

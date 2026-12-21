@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/21 17:10:51.117648
++ Revised: 	2026/12/21 17:40:53.559160
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -64,8 +64,9 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCo
 /// What the user is told once GPUI has ended, each noted with the app's language.
 #[derive(Clone, Default)]
 struct Told {
-    /// The updated program couldn't be started on quit.
-    relaunch_failed: Arc<OnceLock<Language>>,
+    /// The updated program, or the setup that installs the update, couldn't be started on quit:
+    /// the sentence to show, in the app's language.
+    relaunch_failed: Arc<OnceLock<(Language, Text)>>,
     /// The window couldn't be opened, and with no tray the app had to quit.
     window_failed: Arc<OnceLock<Language>>,
 }
@@ -74,8 +75,8 @@ impl Told {
     /// Told only now: a dialog inside GPUI's quit would run a message loop while the app is busy.
     /// A window that never opened ends the run as a failure.
     fn tell(&self) -> ExitCode {
-        if let Some(language) = self.relaunch_failed.get() {
-            tell_user_in(*language, Text::RelaunchFailed);
+        if let Some((language, text)) = self.relaunch_failed.get() {
+            tell_user_in(*language, *text);
         }
         match self.window_failed.get() {
             Some(language) => {
@@ -160,7 +161,7 @@ struct Quitting {
     updater: Entity<Updater>,
     window: Entity<AppWindow>,
     listener: Option<Listener>,
-    relaunch_failed: Arc<OnceLock<Language>>,
+    relaunch_failed: Arc<OnceLock<(Language, Text)>>,
     log_file: Arc<LogFile>,
 }
 
@@ -196,13 +197,15 @@ impl Quitting {
         let Some(program) = &plan.relaunch else { return };
         // The test driver reports what would start instead of starting it.
         if driver::is_active() {
-            println!("@@{}", serde_json::json!({ "relaunch": program }));
+            let installs = plan.replacer.installs_on_restart();
+            println!("@@{}", serde_json::json!({ "relaunch": program, "installs": installs }));
             return;
         }
         if updating::relaunch(&*plan.replacer, program, start) {
             return;
         }
-        if self.relaunch_failed.set(self.session.read(cx).language()).is_err() {
+        let text = if plan.replacer.installs_on_restart() { Text::SetupStartFailed } else { Text::RelaunchFailed };
+        if self.relaunch_failed.set((self.session.read(cx).language(), text)).is_err() {
             tracing::debug!(target: "burnwarden", "a relaunch failure was already noted");
         }
     }

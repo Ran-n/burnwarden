@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.979933
-+ Revised: 	2026/12/21 17:10:48.979933
++ Revised: 	2026/12/21 17:40:53.790287
 */
 
 //! An installed copy's update: the verified setup is kept beside the downloads, then run without
@@ -88,6 +88,10 @@ impl Replacer for RunSetup {
         let reopen = if arguments.iter().any(|argument| argument == MINIMIZED) { Reopen::Tray } else { Reopen::Window };
         self.start(reopen, RunningCopy::WaitForItToQuit)
     }
+
+    fn installs_on_restart(&self) -> bool {
+        true
+    }
 }
 
 /// The note an earlier run's setup left: it stopped before it finished. Read once and deleted.
@@ -163,6 +167,23 @@ mod tests {
         let error = setup.start(Reopen::Window, RunningCopy::WaitForItToQuit).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert!(!updates.path().join(PENDING_NOTE).exists(), "no note for a setup that never ran");
+    }
+
+    /// The restart starts the kept setup and leaves the note for it. A harmless system program
+    /// stands in for the setup: it ends at once on the setup's switches.
+    #[cfg(windows)]
+    #[test]
+    fn the_restart_starts_the_kept_setup_and_leaves_its_note() {
+        let updates = tempfile::tempdir().unwrap();
+        let stand_in = std::fs::read(r"C:\Windows\System32\whoami.exe").unwrap();
+        let setup = RunSetup::new(PathBuf::from(r"C:\app"), updates.path().to_owned());
+        assert!(setup.installs_on_restart());
+        setup.replace(&downloaded(updates.path(), &stand_in)).unwrap();
+        setup.restart(Path::new(r"C:\app\burnwarden.exe"), &[MINIMIZED.to_owned()]).unwrap();
+        let note = std::fs::read_to_string(updates.path().join(PENDING_NOTE)).unwrap();
+        let pending = PendingSetup::parse(&note).unwrap();
+        assert_eq!(pending.version, Version::new(1, 2, 0));
+        assert_eq!(pending.log, updates.path().join("burnwarden-update-setup-1.2.0.log"));
     }
 
     #[test]

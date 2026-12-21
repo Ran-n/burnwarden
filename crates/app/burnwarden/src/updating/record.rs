@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.972863
-+ Revised: 	2026/12/15 20:03:09.124522
++ Revised: 	2026/12/21 17:40:53.674962
 */
 
 //! The installed-app record in the Windows registry, as the updater reads and writes it.
@@ -14,8 +14,10 @@ use update::{InstallRecord, RecordValues, UNINSTALL_KEY};
 pub struct WindowsRecord(desktop::UninstallEntry);
 
 impl WindowsRecord {
+    /// The installer's record for this user, or in a debug build the `BURNWARDEN_UPDATE_RECORD` override.
     pub fn per_user() -> Self {
-        Self(desktop::UninstallEntry::new(UNINSTALL_KEY))
+        let key = update::overrides::value(update::overrides::RECORD_VAR);
+        Self(desktop::UninstallEntry::new(key.as_deref().unwrap_or(UNINSTALL_KEY)))
     }
 
     pub fn all_users() -> Self {

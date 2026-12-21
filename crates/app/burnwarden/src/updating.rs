@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/21 17:10:51.179010
++ Revised: 	2026/12/21 17:40:53.616427
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs) or, for an
@@ -29,6 +29,7 @@ mod setup;
 pub use helper::replace_installed;
 
 use record::WindowsRecord;
+use refresh::Refresh;
 use replacer::{MoveOnto, SelfReplace};
 use setup::RunSetup;
 
@@ -130,7 +131,10 @@ pub fn start_up_chores(services: &UpdateServices, start: StartMode, checks: Auto
         let Some(program_folder) = services.program.parent() else { return };
         desktop::remove_leftovers(&services.program);
         let record = WindowsRecord::per_user();
-        if checks == AutomaticChecks::Allowed && finish_older_update(&services, &record, program_folder, start) {
+        if checks == AutomaticChecks::Allowed
+            && let Some(Refresh::Started | Refresh::NotFetched) =
+                finish_older_update(&services, &record, program_folder, start)
+        {
             return;
         }
         let version = services.current.clone();
@@ -145,23 +149,28 @@ pub fn start_up_chores(services: &UpdateServices, start: StartMode, checks: Auto
 }
 
 /// When an older version's updater swapped only this installed program, runs this version's
-/// setup once, which closes and reopens the app. Whether it started.
-fn finish_older_update(services: &UpdateServices, record: &WindowsRecord, folder: &Path, start: StartMode) -> bool {
+/// setup once, which closes and reopens the app. `None` when there is nothing to finish.
+fn finish_older_update(
+    services: &UpdateServices,
+    record: &WindowsRecord,
+    folder: &Path,
+    start: StartMode,
+) -> Option<Refresh> {
     if services.build == update::Build::Source || refresh::was_tried(&services.download_folder, &services.current) {
-        return false;
+        return None;
     }
     match update::is_behind_its_program(record, folder, &services.current) {
         Ok(true) => {}
-        Ok(false) => return false,
+        Ok(false) => return None,
         Err(error) => {
             tracing::warn!(target: "burnwarden::update", %error, "the installed-app record couldn't be read");
-            return false;
+            return None;
         }
     }
     tracing::info!(target: "burnwarden::update", "an older updater replaced only the program; running this version's installer");
     let reopen = if start == StartMode::Tray { Reopen::Tray } else { Reopen::Window };
     let setup = RunSetup::new(folder.to_owned(), services.download_folder.clone());
-    refresh::run(services, &setup, reopen)
+    Some(refresh::run(services, &setup, reopen))
 }
 
 /// Starts the installed update once this copy has closed; hidden again when it was hidden. An

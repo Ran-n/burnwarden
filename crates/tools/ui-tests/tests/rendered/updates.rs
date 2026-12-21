@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.200658
-+ Revised: 	2026/12/20 00:23:20.519599
++ Revised: 	2026/12/21 17:40:54.167068
 */
 
 //! The updater as a person meets it: the banner, its buttons, refusals, cancel and quit.
@@ -14,46 +14,13 @@ use std::time::Duration;
 
 use ui_tests::TestApp;
 use ui_tests::image::Rect;
-use ui_tests::layout::{Colors, banner, ink_columns};
-use ui_tests::pixels::blobs;
+use ui_tests::layout::ink_columns;
+pub use ui_tests::update_bar::{Bar, find_banner, primary_button};
 
 use crate::Case;
 
 pub fn cases() -> Vec<Case> {
     [flows::cases(), refusals::cases()].into_iter().flatten().collect()
-}
-
-/// Which banner a test expects: the accent bar of an offer or a download, or the danger bar of a problem.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Bar {
-    Offer,
-    Problem,
-}
-
-/// The banner of kind `bar`, and its colours.
-fn find_banner(app: &mut TestApp, bar: Bar) -> Result<(ui_tests::Image, Colors, Rect), String> {
-    let state = app.state()?;
-    let colors = Colors::from_state(&state)?;
-    let image = app.capture()?;
-    let color = match bar {
-        Bar::Offer => colors.accent,
-        Bar::Problem => colors.danger,
-    };
-    let Some(bar) = banner(&image, &colors, color) else {
-        let saved =
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../target/ui-test-output/no-banner.png");
-        image.save(&saved)?;
-        return Err(format!("no banner; the screen is in {}", saved.display()));
-    };
-    Ok((image, colors, bar))
-}
-
-/// The banner's primary button (Update and restart).
-fn primary_button(image: &ui_tests::Image, colors: &Colors, bar: Rect) -> Result<Rect, String> {
-    blobs(image, colors.primary, 2, 600)
-        .into_iter()
-        .find(|rect| rect.y >= bar.y && rect.y + rect.height <= bar.y + bar.height + 1)
-        .ok_or_else(|| "no primary button in the banner".to_owned())
 }
 
 /// The last ink cluster in the banner: its rightmost control (× or Cancel).

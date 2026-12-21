@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/21 17:10:51.861153
++ Revised: 	2026/12/21 17:40:54.233366
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -37,6 +37,8 @@ texts! {
         "BurnWarden no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
     RelaunchFailed => "BurnWarden was updated, but the new version couldn't be started. Start BurnWarden again.",
         "BurnWarden se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir BurnWarden.";
+    SetupStartFailed => "BurnWarden's update wasn't installed: its installer couldn't be started. Start BurnWarden again to go on with this version.",
+        "No se ha instalado la actualización de BurnWarden: su instalador no ha podido arrancar. Vuelve a abrir BurnWarden para seguir con esta versión.";
     NotAnswering => "BurnWarden is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
         "BurnWarden ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
     LogsUnavailable => "BurnWarden couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
