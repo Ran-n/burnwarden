@@ -12,6 +12,8 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
 ### Added
 
 - Added Galician: the whole app (window, tray, dialogs and the installer) is in Galician too, chosen at **Settings › General › Language** or followed from a Galician Windows; it comes first in the list
