@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/20 01:09:48.683641
++ Revised: 	2026/12/22 12:03:22.300050
 */
 
-//! Who made the app, its version, license and links, Credits among them.
+//! Who made the app, its version, license and links. The licence's text, and the libraries' under
+//! it, open in place from "Read the licence" (`licence`).
 
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::Sizable;
@@ -42,7 +43,7 @@ pub fn render(session: &Entity<Session>, build: update::Build, window: &mut Wind
         .items_center()
         .justify_between()
         .gap_3()
-        .child(div().child(tr_with(language, Text::Author, &[AUTHOR])).child(license(language)))
+        .child(div().child(tr_with(language, Text::Author, &[AUTHOR])).child(license(session, language)))
         .child(publisher(language, window, cx));
     div()
         .flex()
@@ -52,7 +53,7 @@ pub fn render(session: &Entity<Session>, build: update::Build, window: &mut Wind
         .child(app(language, build, window, cx))
         .child(div().text_xs().child(tr(language, Text::AppDescription)))
         .child(people)
-        .child(links(session, language))
+        .child(links(language))
         .child(div().text_size(px(FINE_PRINT)).text_color(muted).child(tr(language, Text::NotAffiliated)))
         .into_any_element()
 }
@@ -66,15 +67,19 @@ fn app(language: Language, build: update::Build, window: &mut Window, cx: &mut A
     div().flex().items_center().gap_3().child(icon).child(div().child(name).child(version)).into_any_element()
 }
 
-/// The licence's name, a link to its text in the source.
-fn license(language: Language) -> AnyElement {
-    let url = format!("{REPOSITORY}/blob/main/LICENSE");
+/// The licence's name, and the button that opens its text, followed by the libraries' licences.
+fn license(session: &Entity<Session>, language: Language) -> AnyElement {
+    let session = session.clone();
+    let open = move |_: &_, _: &mut Window, cx: &mut App| {
+        session.update(cx, |session, cx| session.update_settings(|s| s.settings_tab = SettingsTab::Licence, cx));
+    };
     div()
         .flex()
+        .flex_wrap()
         .items_center()
         .gap_1()
-        .child(tr(language, Text::License))
-        .child(Button::new("license").small().link().label(LICENSE_NAME).on_click(move |_, _, cx| cx.open_url(&url)))
+        .child(format!("{} {LICENSE_NAME}", tr(language, Text::License)))
+        .child(Button::new("read-licence").xsmall().ghost().label(tr(language, Text::ReadLicence)).on_click(open))
         .into_any_element()
 }
 
@@ -92,12 +97,7 @@ fn publisher(language: Language, window: &mut Window, cx: &mut App) -> AnyElemen
         .into_any_element()
 }
 
-fn links(session: &Entity<Session>, language: Language) -> AnyElement {
-    let session = session.clone();
-    let credits =
-        Button::new("credits").xsmall().ghost().label(tr(language, Text::Credits)).on_click(move |_, _, cx| {
-            session.update(cx, |session, cx| session.update_settings(|s| s.settings_tab = SettingsTab::Credits, cx));
-        });
+fn links(language: Language) -> AnyElement {
     let links = [
         ("source", Text::SourceCode, REPOSITORY.to_owned()),
         ("changelog", Text::Changelog, format!("{REPOSITORY}/blob/main/CHANGELOG.md")),
@@ -111,6 +111,5 @@ fn links(session: &Entity<Session>, language: Language) -> AnyElement {
         .children(links.map(|(id, label, url)| {
             Button::new(id).xsmall().ghost().label(tr(language, label)).on_click(move |_, _, cx| cx.open_url(&url))
         }))
-        .child(credits)
         .into_any_element()
 }

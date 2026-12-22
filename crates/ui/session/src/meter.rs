@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/22 11:11:24.268744
++ Revised: 	2026/12/22 12:03:22.189197
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -158,8 +158,11 @@ impl Session {
         // Only new figures can say what became of a reset; the old ones stay shown on a failure.
         if has_new_report {
             self.follow_reset_use();
+        } else {
+            self.miss_reset_check();
         }
-        if std::mem::take(&mut self.wants_refresh_again) {
+        // A refresh asked for meanwhile still waits out a refusal that just came.
+        if std::mem::take(&mut self.wants_refresh_again) && !self.is_waiting_out_a_refusal() {
             self.refresh(cx);
         } else {
             self.schedule_refresh(cx);
@@ -169,8 +172,11 @@ impl Session {
 
     /// Asks for usage as soon as possible: now, or straight after the refresh under way, which set
     /// out too early to show what just changed.
+    /// While the service's wait runs, the next regular read comes when it ends.
     pub(crate) fn refresh_soon(&mut self, cx: &mut Context<Self>) {
-        if self.meter.is_refreshing {
+        if self.is_waiting_out_a_refusal() {
+            tracing::info!(target: LOG, "a quick refresh waits for the service's wait to end");
+        } else if self.meter.is_refreshing {
             self.wants_refresh_again = true;
         } else {
             self.refresh(cx);

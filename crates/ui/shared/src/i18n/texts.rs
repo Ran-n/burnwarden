@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/22 10:35:03.378450
++ Revised: 	2026/12/22 11:55:30.312223
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -87,10 +87,11 @@ texts! {
     ResetConfirmYes => "Use it", "Usarlo";
     ResetConfirmNo => "Not now", "Ahora no";
     ResetUsing => "Using the reset…", "Usando el reinicio…";
-    ResetDone => "Reset used: your limits are clear again.", "Reinicio usado: tus límites vuelven a estar libres.";
+    ResetChecking => "Checking whether the reset was used…", "Comprobando si se usó el reinicio…";
+    ResetDone => "Reset used.", "Reinicio usado.";
     ResetRefused => "The reset wasn't used: {}", "No se usó el reinicio: {}";
-    ResetUnconfirmed => "It isn't known whether the reset was used; the figures will show it in a moment.",
-        "No se sabe si se usó el reinicio; las cifras lo mostrarán en un momento.";
+    ResetUnconfirmed => "It isn't known whether the reset was used; Resets shows how many are left.",
+        "No se sabe si se usó el reinicio; Reinicios muestra cuántos quedan.";
     ReasonResetNotNext => "the service takes its resets in another order", "el servicio usa sus reinicios en otro orden";
     ReasonResetGone => "it is no longer available", "ya no está disponible";
     ReasonResetOther => "the service refused it", "el servicio lo rechazó";
@@ -153,10 +154,10 @@ texts! {
     Author => "Author: {}", "Autor: {}";
     BackToUsage => "Back to your usage", "Volver a tu uso";
     PublishedBy => "Published by", "Publicada por";
-    License => "License:", "Licencia:";
-    Credits => "Credits", "Créditos";
-    CreditsIntro => "BurnWarden is built with these libraries. Each license is here to read.",
-        "BurnWarden está hecha con estas bibliotecas. Cada licencia se puede leer aquí.";
+    License => "Licence:", "Licencia:";
+    ReadLicence => "Read the licence", "Leer la licencia";
+    HideLicence => "Hide the licence", "Ocultar la licencia";
+    ThirdPartyLicences => "Third-party licences", "Licencias de terceros";
     BackToAbout => "Back to About", "Volver a Acerca de";
     NotAffiliated => "Unofficial: not made or endorsed by Anthropic, whose usage service may change. Claude is its trademark.",
         "No oficial: ni hecha ni respaldada por Anthropic, cuyo servicio de uso puede cambiar. Claude es una marca suya.";

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.795047
-+ Revised: 	2026/12/20 00:23:17.853796
++ Revised: 	2026/12/22 11:55:28.777123
 */
 
 //! Starting the app at logon, per user and without administrator rights: the Run key on Windows,
@@ -69,16 +69,6 @@ mod files;
 #[cfg(any(test, not(windows)))]
 mod formats;
 
-/// An argument as a Windows command line reads it: plain when it has no space, tab or quote and is
-/// not empty; otherwise wrapped in quotes, with each inner quote escaped by a backslash.
-#[cfg(any(test, windows))]
-fn quote_argument(argument: &str) -> String {
-    if !argument.is_empty() && !argument.contains([' ', '\t', '"']) {
-        return argument.to_owned();
-    }
-    format!("\"{}\"", argument.replace('"', "\\\""))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,14 +79,6 @@ mod tests {
         assert!(starts_program(r#""c:\apps\CLAUDEMETER.exe" --minimized"#, program));
         assert!(!starts_program(r#""D:\elsewhere\claudemeter.exe" --minimized"#, program));
         assert!(!starts_program("", program));
-    }
-
-    #[test]
-    fn arguments_are_quoted_only_when_they_need_it() {
-        assert_eq!(quote_argument("--minimized"), "--minimized");
-        assert_eq!(quote_argument("my file.txt"), "\"my file.txt\"");
-        assert_eq!(quote_argument(""), "\"\"");
-        assert_eq!(quote_argument("say \"hi\""), "\"say \\\"hi\\\"\"");
     }
 
     /// Under a name of its own, never the app's real entry.

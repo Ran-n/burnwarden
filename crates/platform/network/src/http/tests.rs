@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.350365
-+ Revised: 	2026/12/22 10:24:44.365849
++ Revised: 	2026/12/22 11:55:29.071338
 */
 
 use std::io::{Read, Write};
@@ -159,4 +159,11 @@ fn a_post_is_not_redirected() {
 fn a_post_caps_the_answer() {
     let (url, _) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n0123456789");
     assert_eq!(post(&url, &[], b"{}", 4), Err(HttpError::TooLarge));
+}
+
+#[test]
+fn an_answer_cut_off_after_a_post_went_out_is_not_a_failure_to_send() {
+    let (url, _) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n{\"partial\":");
+    let error = post(&url, &[], b"{}", 100).unwrap_err();
+    assert!(matches!(error, HttpError::ConnectionFailed | HttpError::Timeout), "{error:?}");
 }

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/22 11:32:36.127599
++ Revised: 	2026/12/22 11:55:30.622780
 -->
 
 # BurnWarden development guide
@@ -41,7 +41,7 @@ One Cargo workspace; crates are grouped by layer (see [design decisions D1](desi
 | `platform/single-instance` | `burnwarden-single-instance` | One running copy per user |
 | `ui/session` | `burnwarden-ui-session` | The running state: latest usage, refresh timer, settings, hidden mode |
 | `ui/meter` | `burnwarden-ui-meter` | The usage tabs: Usage, Credits, Resets, Activity |
-| `ui/settings` | `burnwarden-ui-settings` | Settings' pages: General, Updates, About and its Credits |
+| `ui/settings` | `burnwarden-ui-settings` | Settings' pages: General, Updates, About and its licence |
 | `ui/updates` | `burnwarden-ui-updates` | The update banner and Settings › Updates |
 | `ui/workspace` | `burnwarden-ui-workspace` | The window shell: header, the bars that make the window taller, theme, on top |
 | `ui/shared` | `burnwarden-ui-shared` | Translations, formats, theme, small controls |
@@ -85,6 +85,9 @@ Debug builds also read these, so the updater and the UI can be tested end to end
 | `BURNWARDEN_UI_TEST_REFUSE_AFTER=<count>` | with the driver: the stand-in answers this many usage reads, then refuses each later one as a service asking to slow down (a count that isn't a number is logged and ignored) |
 | `BURNWARDEN_UI_TEST_SIGN_OUT_AFTER=<count>` | with the driver: the stand-in answers this many usage reads, then finds Claude Code signed out on each later one |
 | `BURNWARDEN_UI_TEST_USED_UP=session\|weekly\|session-on-credits` | with the driver: the stand-in shows that limit at 100 %, for the countdown; the last also turns the extra-usage credits on |
+| `BURNWARDEN_UI_TEST_RESET=refused` | with the driver: the stand-in refuses a reset as not the next one; otherwise it takes it, clearing the limits and spending the grant |
+| `BURNWARDEN_UI_TEST_PROMOTION=on` | with the driver: the stand-in's flags hold the holiday 2× notice (`crates/model/usage/tests/fixtures/flags.json`) |
+| `BURNWARDEN_UPDATE_RECORD=<registry key>` | read and write this per-user key as the installed-app record instead of the installer's (the installed-copy tests' own installation) |
 | `BURNWARDEN_UI_TEST_TRAY=1` | with the driver: show the real tray icon, for the real-input tests that click it |
 
 The clean-code limits (functions 40 lines, 4 parameters, nesting, no boolean flag parameters, reasons on every `#[expect]`) are Clippy lints, set in `Cargo.toml` and `clippy.toml`.
@@ -106,7 +109,7 @@ cargo test -p burnwarden-ui-tests --test rendered -- hidden     # only cases who
 | `BURNWARDEN_SHOW_TEST_WINDOW=1` | show the window while the tests run |
 | `BURNWARDEN_UPDATE_BASELINES=1` | rewrite the baselines instead of comparing |
 
-What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Updates, About and Credits) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; the pace forecast running out, in light English and dark Spanish (*Runs out in …*, at an earlier clock); a used-up session and week, with the countdown in the gauges' place; a problem's bar making the window taller by its own height and giving it back, with the size remembered unchanged; a lone refusal from a service asking to slow down passing without a warning, the footer saying when the next try comes, in light English and dark Spanish; clicking the header's tabs, gear and keep-on-top pin (green while on), Settings' arrow back and tabs, and Refresh; a usage promotion's line in the bottom line (`BURNWARDEN_UI_TEST_PROMOTION=on`), in light English and dark Spanish at the smallest size; using a free reset from a used-up session's countdown (Use reset, then Use it), once taken and once refused by the stand-in (`BURNWARDEN_UI_TEST_RESET=refused`), never reaching the real service; hidden mode (the button, closing, clicking the X, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum). Every case also fails when its app logged an error it didn't expect, and when the app doesn't quit cleanly.
+What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Updates, About and the licence it opens) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; the pace forecast running out, in light English and dark Spanish (*Runs out in …*, at an earlier clock); a used-up session and week, with the countdown in the gauges' place; a problem's bar making the window taller by its own height and giving it back, with the size remembered unchanged; a lone refusal from a service asking to slow down passing without a warning, the footer saying when the next try comes, in light English and dark Spanish; clicking the header's tabs, gear and keep-on-top pin (green while on), Settings' arrow back and tabs, and Refresh; a usage promotion's line in the bottom line (`BURNWARDEN_UI_TEST_PROMOTION=on`), in light English and dark Spanish at the smallest size; using a free reset from a used-up session's countdown (Use reset, then Use it), once taken and once refused by the stand-in (`BURNWARDEN_UI_TEST_RESET=refused`), never reaching the real service; hidden mode (the button, closing, clicking the X, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum). Every case also fails when its app logged an error it didn't expect, and when the app doesn't quit cleanly.
 
 A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve an intended change, rerun with `BURNWARDEN_UPDATE_BASELINES=1` and open every rewritten baseline: only the intended part changed, no text is clipped or overlapping, nothing personal is on screen. Then regenerate the README screenshots from them: `BURNWARDEN_UPDATE_BASELINES=1 cargo test -p burnwarden-ui-tests --lib` (a test fails while they differ).
 
@@ -133,6 +136,8 @@ The driver (`crates/app/burnwarden/src/driver.rs`) exists only in debug builds s
 ## App icon
 
 `assets/icon/burnwarden.svg` is the source (why it looks as it does: design decisions, D18). After changing it, run `python packaging/icon/render.py` (needs Inkscape on PATH and Pillow) to redraw `burnwarden-256.png`, `burnwarden-512.png` and `burnwarden.ico`, then rerun the rendered UI tests (About shows the icon; its eye's pale white is the test's marker). The build embeds the `.ico` as icon resource 1 (`crates/app/burnwarden/build.rs`), which GPUI uses for the window and taskbar; the tray uses the 256 px PNG. The same resource gives the program its details in Explorer (version, *Breren* as company): `resources/windows/burnwarden.rc` is a template whose `@VERSION@`-style fields `build.rs` fills from the manifest, and the installer test checks them. It has no file header: the resource compiler reads `#` lines as directives.
+
+`python packaging/credits/render.py` writes `assets/credits/license.txt` (the app's own `LICENSE`, reflowed) and `assets/credits/licenses.txt` (the licence of every library in the Windows program), both drawn line by line in About's **Read the licence** and wrapped to the smallest window. Run it after changing `LICENSE`, after `cargo update` or a new dependency; CI fails on a stale file (`--check`).
 
 ---
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/22 11:23:17.910427
++ Revised: 	2026/12/22 12:03:22.371960
 -->
 
 # BurnWarden user guide
@@ -71,13 +71,21 @@ A model's own week used up keeps the gauges, since the other models still work.
   them by, and marks used ones *Used*.
 - **Use reset**, beside the title, when one can be used now. Anthropic's service takes resets in
   its own order, so the button always uses the one it names as next. It asks first (*Use … now?
-  It can't be undone.*): **Use it** sends the request once, **Not now** leaves it. The figures
+  It can't be undone.*): **Use it** sends the request, **Not now** leaves it. The request is sent
+  once and never repeated by itself; only when the service says the address doesn't exist does it
+  go once to the service's other address for resets, which can't use a reset twice. The figures
   refresh straight after, and a line says what happened: used, refused (with the service's
-  reason), or not known yet, in which case the figures settle it. BurnWarden never uses a reset
-  unless you press both buttons.
+  reason), or not known (*Checking whether the reset was used…* first; when three refreshes in a
+  row fail, the figures can't tell and the line says so). BurnWarden never uses a reset unless you
+  press both buttons.
+- Anthropic hasn't published how a reset is asked for, so BurnWarden sends the request Claude
+  Code's own reset is believed to send. Until someone has used a reset from BurnWarden, that is
+  untested: if the service doesn't understand the request, the line says so and nothing is used.
 
 When a limit is used up and a reset can be used, the **Usage** tab's countdown says so too:
-**Free reset available: *name*** with the same **Use reset** button.
+**Free reset available: *name*** with the same **Use reset** button. Once the reset clears the
+limit and the countdown goes, the footer says *Reset used.* until the next refresh; a reset that
+wasn't used, or not known to be, stays said there until it is dismissed on the **Resets** tab.
 
 **Activity** shows **This week by where you used Claude:** each surface's share of the weekly
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
@@ -85,7 +93,8 @@ limit (Claude Code, chats, …). Turning it off in **Settings › General** hide
 Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
 again now. While Anthropic runs a usage promotion, such as 2× usage over the holidays, its notice
 sits between them in green, in Anthropic's own words (English only), for example *Up to 2x usage
-until Jan 3, 4pm PT*. BurnWarden checks for one at start, then every three hours; while one is on, only around the end its notice gives. A tab with
+until Jan 3, 4pm PT*. BurnWarden checks for one at start, then every three hours while none is
+on; while one is on, about once a day, and an hour after the end its notice names. A tab with
 nothing to show says so.
 
 The gauges are green and turn amber from 75 % and red from 90 % (or sooner when the service flags a limit); the credits bar follows the same colours.
@@ -110,8 +119,9 @@ minimise from the taskbar button. **Alt+F4** closes from the keyboard.
 ## Settings
 
 On Settings the header shows Settings' own tabs, **General**, **Updates** and **About**, with an
-arrow at the left back to the usage tab you came from (the gear goes back too). About opens the
-app's **Credits**: the libraries it is built from and their licenses.
+arrow at the left back to the usage tab you came from (the gear goes back too). About's **Read
+the licence** opens BurnWarden's licence in full, followed by the licences of the libraries it is
+built from; **Hide the licence** goes back.
 
 | Setting | What it does |
 |---|---|
@@ -181,7 +191,8 @@ becomes `burnwarden.exe`, and the shortcuts and the uninstaller take the new nam
 `$env:LOG_LEVEL='debug'; & "$env:LOCALAPPDATA\Programs\burnwarden\burnwarden.exe"` (a portable
 copy: its own path instead; an install upgraded from claudemeter: the `Programs\claudemeter` folder), reproduce the problem, and attach the newest file from
 `%APPDATA%\Breren\burnwarden\data\logs` (one file a day; the last 14 are kept). The log never
-holds your sign-in token, your name or your e-mail address.
+holds your sign-in token, your name or your e-mail address; of the service's answers it keeps
+only the status, the reason code and the names of the fields, never their values.
 
 ---
 

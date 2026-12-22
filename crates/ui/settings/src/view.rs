@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/20 01:09:48.908873
++ Revised: 	2026/12/22 11:55:30.188396
 */
 
 //! The settings page's entity: the section of the tab chosen in the window's header (General,
-//! Updates, or About with its Credits page), each drawn to fit the smallest window.
+//! Updates, or About, with its licence open or closed), each drawn to fit the smallest window.
 
 use gpui_kit::{
     AnyElement, Context, Div, Entity, InteractiveElement, IntoElement, ParentElement, Render,
@@ -16,9 +16,9 @@ use settings::{Language, SettingsTab};
 use ui::{Text, tr};
 use updates_ui::Updater;
 
-use crate::{about, appearance, credits, meter, system};
+use crate::{about, appearance, licence, meter, system};
 
-/// The tabs of Settings, left to right, as the header shows them. Credits is a page of About's.
+/// The tabs of Settings, left to right, as the header shows them. The open licence is About's.
 pub const TABS: [(SettingsTab, Text); 3] = [
     (SettingsTab::General, Text::SettingsGeneral),
     (SettingsTab::Updates, Text::SectionUpdates),
@@ -67,8 +67,8 @@ impl Render for SettingsView {
             (session.language(), session.settings().settings_tab)
         };
         let body = match tab {
-            // Its long list scrolls by itself.
-            SettingsTab::Credits => return div().size_full().child(credits::render(language, cx)),
+            // Its long text scrolls by itself.
+            SettingsTab::Licence => return div().size_full().child(licence::render(&self.session, language)),
             SettingsTab::General => self.general(language, cx),
             SettingsTab::Updates => updates_ui::section(&self.updater, language, cx),
             SettingsTab::About => about::render(&self.session, self.updater.read(cx).build(), window, cx),

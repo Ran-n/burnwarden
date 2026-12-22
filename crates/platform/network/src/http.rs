@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.399433
-+ Revised: 	2026/12/22 10:24:44.274293
++ Revised: 	2026/12/22 11:55:28.994696
 */
 
 //! A small HTTP client for callers that need headers, size caps, streaming and named failures.
@@ -44,6 +44,15 @@ impl HttpError {
             ureq::Error::Io(io) if io.kind() == std::io::ErrorKind::TimedOut => HttpError::Timeout,
             _ => HttpError::ConnectionFailed,
         }
+    }
+}
+
+/// A failure reading an answer once the request went out: too large, timed out, or cut off.
+fn answer_error(error: &ureq::Error) -> HttpError {
+    match HttpError::from_ureq(error) {
+        HttpError::TooLarge => HttpError::TooLarge,
+        HttpError::Timeout => HttpError::Timeout,
+        _ => HttpError::ConnectionFailed,
     }
 }
 
@@ -100,7 +109,8 @@ pub trait HttpClient: Send + Sync {
 pub struct HttpOptions {
     pub user_agent: String,
     pub connect_timeout: Duration,
-    /// For a whole request, body included; `None` for streams that enforce their own limits.
+    /// For a whole request, body included; `None` for no overall limit (the connect timeout and the
+    /// caller's own checks then bound it).
     pub total_timeout: Option<Duration>,
     pub https_only: bool,
 }
@@ -157,12 +167,10 @@ impl HttpClient for UreqHttp {
             HttpError::from_ureq(&error)
         })?;
         let status = response.status().as_u16();
-        let body = response
-            .body_mut()
-            .with_config()
-            .limit(post.limit)
-            .read_to_vec()
-            .map_err(|error| HttpError::from_ureq(&error))?;
+        // The request is out by now: a failure reading the answer is about the answer, never a sign
+        // that nothing was sent (a TLS error here must not read as "not sent").
+        let body =
+            response.body_mut().with_config().limit(post.limit).read_to_vec().map_err(|error| answer_error(&error))?;
         Ok(HttpReply { status, body })
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:23:17.534315
-+ Revised: 	2026/12/22 11:23:17.534315
++ Revised: 	2026/12/22 11:55:28.669650
 */
 
 //! When a promotion ends, read from its notice ("… until Jan 3, 4pm PT …"), and when to check for
@@ -68,6 +68,10 @@ fn clock_time(word: &str) -> Option<NaiveTime> {
     };
     let (hour, minute) = digits.split_once(':').unwrap_or((digits, "0"));
     let hour: u32 = hour.parse().ok()?;
+    // "13pm" and "0am" aren't times.
+    if half.is_some() && !(1..=12).contains(&hour) {
+        return None;
+    }
     let hour = half.map_or(hour, |add| hour % 12 + add);
     NaiveTime::from_hms_opt(hour, minute.parse().ok()?, 0)
 }
@@ -124,7 +128,14 @@ mod tests {
     #[test]
     fn a_notice_without_a_readable_end_has_none() {
         let now = at("2026-12-22 00:00");
-        for text in ["Double usage this week", "until Jan 3", "until Smarch 3, 4pm PT", "until Jan 3, 4pm CET"] {
+        for text in [
+            "Double usage this week",
+            "until Jan 3",
+            "until Smarch 3, 4pm PT",
+            "until Jan 3, 4pm CET",
+            "until Jan 3, 13pm PT",
+            "until Jan 3, 0am PT",
+        ] {
             assert_eq!(notice(text).ends_at(now), None, "{text}");
         }
     }

@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.957151
-+ Revised: 	2026/12/22 10:35:03.291237
++ Revised: 	2026/12/22 12:03:22.261354
 */
 
 //! The free reset at hand, with its button: on the Resets tab, and on the Usage tab while a limit
 //! is used up. Two steps (Use reset, then Use it) since a reset can't be given back; while the
-//! request is out the button is greyed, and what came of it stays until dismissed.
+//! request is out or being checked no button is offered, and what came of it stays until
+//! dismissed, save a used reset's line, which goes at the next refresh.
 
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -16,10 +17,10 @@ use session::{ResetUse, Session};
 use settings::Language;
 use ui::{Text, section_title, tr, tr_with};
 
+use crate::words;
+
 /// The Resets tab's title line, kept at its height with a button in it.
 const TITLE_HEIGHT: f32 = 20.;
-
-use crate::words;
 
 /// Where the line goes, which says how the offer reads there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

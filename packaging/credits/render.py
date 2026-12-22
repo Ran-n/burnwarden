@@ -2,13 +2,14 @@
 """
 Authors: Ran# <ran.hash@proton.me>
 Created: 2026/12/20 00:08:59.517177
-Revised: 2026/12/20 00:24:53.794000
+Revised: 2026/12/22 11:55:30.809848
 
-Writes assets/credits/licenses.txt: the license texts of every library in the Windows program, which
-Settings > About > Credits shows.
+Writes assets/credits/licenses.txt: the license texts of every library in the Windows program, and
+assets/credits/license.txt: the app's own license, both shown in Settings > About's "Read the licence"
+fold (the app's own first, the libraries' under "Third-party licences").
 
 Run from anywhere after `cargo update` or a new dependency: `python packaging/credits/render.py`.
-`--check` writes nothing and fails when the file is out of date (CI runs it).
+`--check` writes nothing and fails when a file is out of date (CI runs it).
 A line that starts with `# ` is a heading, `= ` names the libraries under it; the rest is license text,
 wrapped here to the window's narrowest width, since the app draws it line by line.
 """
@@ -24,6 +25,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "assets" / "credits" / "licenses.txt"
+OWN_OUTPUT = ROOT / "assets" / "credits" / "license.txt"
+OWN_LICENSE = ROOT / "LICENSE"
+# The file header block (lines starting with "#") and the license's ruled lines carry nothing to read.
+RULE = re.compile(r"^[\s─━=_-]+$")
+# A section title of the license: a short line in capitals.
+SECTION = re.compile(r"^[A-Z0-9][A-Z0-9 ,.'()&/-]{2,40}$")
 TARGET = "x86_64-pc-windows-msvc"
 LICENSE_FILE = re.compile(r"(?i)^(licen[sc]e|copying|unlicense|notice|copyright)")
 # With a choice between licenses, the first of these a crate offers is the one used.
@@ -181,6 +188,20 @@ def render(packages: list[dict]) -> str:
     return "\n".join(output).rstrip("\n") + "\n"
 
 
+def own_license() -> str:
+    """The app's own license, wrapped like the others, its title and section names as headings."""
+    raw = [line for line in OWN_LICENSE.read_text("utf-8").splitlines() if not line.startswith("#")]
+    text = "\n".join("" if RULE.match(line) else line for line in raw).strip()
+    lines = reflow(text)
+    title = [f"# {line}" for line in lines[:2]]
+    body = [f"# {line}" if SECTION.match(line) else line for line in lines[2:]]
+    return "\n".join([*title, *body]).rstrip("\n") + "\n"
+
+
+def is_current(path: Path, text: str) -> bool:
+    return path.is_file() and path.read_text("utf-8") == text
+
+
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     parser = argparse.ArgumentParser(description="Collect the license texts of the shipped libraries.")
@@ -188,14 +209,16 @@ def main() -> int:
     arguments = parser.parse_args()
     packages = shipped_packages()
     text = render(packages)
+    own = own_license()
     if arguments.check:
-        if OUTPUT.is_file() and OUTPUT.read_text("utf-8") == text:
+        if is_current(OUTPUT, text) and is_current(OWN_OUTPUT, own):
             log.info("the credits are up to date (%d libraries)", len(packages))
             return 0
         log.error("the credits are out of date: run python packaging/credits/render.py")
         return 1
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT.write_text(text, "utf-8", newline="\n")
+    OWN_OUTPUT.write_text(own, "utf-8", newline="\n")
     log.info("%d libraries, %d lines written", len(packages), text.count("\n"))
     return 0
 

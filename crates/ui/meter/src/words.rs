@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/22 10:35:03.334723
++ Revised: 	2026/12/22 11:55:29.626702
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -71,7 +71,8 @@ pub fn problem_text(language: Language, problem: &UsageError) -> String {
 pub fn reset_outcome(language: Language, state: &ResetUse) -> Option<String> {
     let text = match state {
         ResetUse::Idle | ResetUse::Confirming(_) => return None,
-        ResetUse::Using(_) | ResetUse::Checking(_) => tr(language, Text::ResetUsing).to_owned(),
+        ResetUse::Using(_) => tr(language, Text::ResetUsing).to_owned(),
+        ResetUse::Checking(_) => tr(language, Text::ResetChecking).to_owned(),
         ResetUse::Used { .. } => tr(language, Text::ResetDone).to_owned(),
         ResetUse::Failed(ResetError::NotSent(problem)) => problem_text(language, problem),
         ResetUse::Failed(ResetError::Unconfirmed(_)) => tr(language, Text::ResetUnconfirmed).to_owned(),
@@ -160,7 +161,15 @@ mod tests {
     #[test]
     fn each_outcome_of_a_reset_has_its_words() {
         let used = ResetUse::Used { shown_at_refresh: 1 };
-        assert_eq!(reset_outcome(EN, &used).as_deref(), Some("Reset used: your limits are clear again."));
+        assert_eq!(reset_outcome(EN, &used).as_deref(), Some("Reset used."));
+        let out = ResetUse::Using("a".to_owned());
+        assert_eq!(reset_outcome(EN, &out).as_deref(), Some("Using the reset…"));
+        let check =
+            session::Check { grant_id: "a".to_owned(), left_before: 1, answer: Ok(()), fresh_from: 1, misses: 0 };
+        assert_eq!(
+            reset_outcome(EN, &ResetUse::Checking(check)).as_deref(),
+            Some("Checking whether the reset was used…")
+        );
         let wrong = ResetUse::Failed(ResetError::Refused(usage::NOT_UNDERSTOOD.to_owned()));
         assert!(reset_outcome(EN, &wrong).unwrap().contains("didn't understand"));
         let refused = ResetUse::Failed(ResetError::Refused("not_next_grant".to_owned()));

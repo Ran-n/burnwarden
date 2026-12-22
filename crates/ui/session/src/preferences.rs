@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.939162
-+ Revised: 	2026/12/15 20:03:11.943025
++ Revised: 	2026/12/22 11:55:29.813538
 */
 
 //! Changing the settings: saved off the UI thread; a new refresh interval takes effect at once.
@@ -34,6 +34,8 @@ impl Session {
                 tracing::debug!(target: "burnwarden::session", "session closed before the settings error was shown");
             }
         });
+        // An older save still waiting is dropped: this newer one writes all it would have, and
+        // reports its own failure.
         self.settings_save = Some(task);
     }
 

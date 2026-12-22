@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.675329
-+ Revised: 	2026/12/20 00:23:14.440847
++ Revised: 	2026/12/22 11:55:27.332437
 -->
 
 Thank you for your interest in contributing.
@@ -33,7 +33,7 @@ Open an issue and include:
 - Step-by-step reproduction instructions
 - Expected behaviour vs. actual behaviour
 - Your environment (OS, app version from **Settings › About** or `burnwarden --version`)
-- The log file, if relevant: `logs/` inside the app's data folder (check it for anything private first)
+- The log file, if relevant: the newest `burnwarden.<date>.log` in `%APPDATA%\Breren\burnwarden\data\logs` (check it for anything private first)
 
 ---
 

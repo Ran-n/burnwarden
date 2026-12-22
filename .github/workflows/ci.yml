@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/22 11:32:25.835256
+#+ Revised: 	2026/12/22 12:03:22.339029
 # ------------------------------------------------------------------------------
 
 # On every push to main and every pull request (and before every release, called by release.yml): formatting,
@@ -47,7 +47,7 @@ jobs:
           tool: cargo-audit
       - name: Audit dependencies
         run: cargo audit
-      - name: Credits name every library shipped
+      - name: Licence texts are up to date
         run: python packaging/credits/render.py --check
       - name: Tests
         run: cargo test --locked --workspace

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.506327
-+ Revised: 	2026/12/22 10:35:03.198617
++ Revised: 	2026/12/22 11:55:28.055797
 */
 
 //! Using a limit reset: the one request BurnWarden sends that changes something, and only when the
@@ -53,10 +53,11 @@ pub fn other_reset_path(organization: &str) -> String {
 /// request's shape is wrong, which an update fixes.
 pub const NOT_UNDERSTOOD: &str = "request_not_understood";
 
-/// The most of an answer written to the log, to learn the request's shape from a first use.
-const LOGGED_ANSWER: usize = 300;
+/// The most field names of an answer written to the log, to learn its shape from a first use.
+const LOGGED_FIELDS: usize = 20;
 
-/// The request body: the grant, and an id of its own so the service can tell a repeat.
+/// The request body: the grant, and the request's own id (a fresh one each use, as Claude Code
+/// checks it is present; a second use of the same grant is held back by the figures, not by it).
 pub fn reset_body(grant_id: &str, request_id: &str) -> Vec<u8> {
     serde_json::json!({ "grant_id": grant_id, "request_id": request_id }).to_string().into_bytes()
 }
@@ -97,18 +98,43 @@ impl AnthropicUsage {
     }
 }
 
-/// A 404 that names no reason: the path doesn't exist, so the request never reached a reset.
+/// The reason Anthropic's API gives a path that doesn't exist.
+const NOT_FOUND: &str = "not_found_error";
+
+/// A 404 that names no reason, or only "not found": the path doesn't exist, so the request never
+/// reached a reset.
 fn is_missing_route(reply: &Result<HttpReply, HttpError>) -> bool {
-    matches!(reply, Ok(reply) if reply.status == 404 && refusal_reason(&reply.body).is_none())
+    let Ok(reply) = reply else { return false };
+    reply.status == 404 && refusal_reason(&reply.body).is_none_or(|reason| reason == NOT_FOUND)
 }
 
-/// The status and the start of the answer, so a first use shows what the service expects. The
-/// answer to a reset holds no personal data; it is cut short all the same.
+/// The answer's status, reason and shape (its field names, never their values), so a first use
+/// shows what the service expects without writing anything it said about the account to the log.
 fn log_answer(reply: &Result<HttpReply, HttpError>) {
     if let Ok(reply) = reply {
-        let text = String::from_utf8_lossy(&reply.body);
-        let start: String = text.chars().take(LOGGED_ANSWER).collect();
-        tracing::info!(target: LOG, status = reply.status, answer = %start, "the reset's answer");
+        let reason = refusal_reason(&reply.body);
+        let fields = answer_fields(&reply.body);
+        tracing::info!(target: LOG, status = reply.status, ?reason, %fields, "the reset's answer");
+    }
+}
+
+/// The answer's field names, nested ones as `error.code`; "not JSON" for anything else.
+fn answer_fields(body: &[u8]) -> String {
+    let Ok(Value::Object(root)) = serde_json::from_slice::<Value>(body) else { return "not JSON".to_owned() };
+    let names = root.iter().flat_map(|(name, value)| {
+        let nested = value.as_object().map(|inner| inner.keys().map(|key| format!("{name}.{key}")).collect());
+        nested.unwrap_or_else(|| vec![name.clone()])
+    });
+    let names: Vec<String> = names.take(LOGGED_FIELDS).collect();
+    names.join(", ")
+}
+
+/// Whether a 2xx answer says plainly that it worked: a JSON object with no error and no
+/// `success: false`. Anything else (empty, HTML, an error message without a code) is unclear.
+fn is_plain_success(body: &[u8]) -> bool {
+    match serde_json::from_slice::<Value>(body) {
+        Ok(Value::Object(root)) => !root.contains_key("error") && root.get("success") != Some(&Value::Bool(false)),
+        _ => false,
     }
 }
 
@@ -124,7 +150,8 @@ fn outcome(reply: Result<HttpReply, HttpError>) -> Result<(), ResetError> {
     };
     let reason = refusal_reason(&reply.body);
     match (reply.status, reason) {
-        (200..=299, None) => Ok(()),
+        (200..=299, None) if is_plain_success(&reply.body) => Ok(()),
+        (200..=299, None) => Err(ResetError::Unconfirmed("the answer didn't say".to_owned())),
         (200..=299, Some(reason)) if reason == "reset_unconfirmed" => Err(ResetError::Unconfirmed(reason)),
         (200..=299, Some(reason)) => Err(ResetError::Refused(reason)),
         (401, _) => Err(ResetError::NotSent(UsageError::SignInExpired)),

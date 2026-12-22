@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/22 10:24:43.951136
++ Revised: 	2026/12/22 11:55:28.423679
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -114,6 +114,15 @@ fn time(value: &Value) -> Option<DateTime<Utc>> {
     value.as_str().and_then(|text| DateTime::parse_from_rfc3339(text).ok()).map(|time| time.with_timezone(&Utc))
 }
 
+/// A time as given; a present one that isn't a time is logged by kind and left out.
+fn time_or_warn(value: &Value, what: &'static str) -> Option<DateTime<Utc>> {
+    let read = time(value);
+    if read.is_none() && !value.is_null() {
+        tracing::warn!(target: LOG, field = what, "a field that isn't a time was left out");
+    }
+    read
+}
+
 /// Reads one entry. An absent (null) entry gives `None` quietly; a present but malformed one is
 /// logged as skipped, naming only the kind of entry.
 fn read_or_warn<T>(value: &Value, what: &'static str, read: impl Fn(&Value) -> Option<T>) -> Option<T> {
@@ -194,18 +203,28 @@ fn resets(root: &Value) -> Vec<ResetGrant> {
 
 fn reset_grant(grant: &Value) -> Option<ResetGrant> {
     Some(ResetGrant {
-        id: text(&grant["id"]).filter(|id| is_grant_id(id)),
+        id: grant_id(&grant["id"], "reset grant's id"),
         label: text(&grant["label"])?,
         left: u32::try_from(grant["resets_left"].as_u64()?).ok()?,
         total: u32::try_from(grant["resets_total"].as_u64().unwrap_or(0)).ok()?,
-        ends_at: time(&grant["ends_at"]),
+        ends_at: time_or_warn(&grant["ends_at"], "reset grant's end"),
         usable_now: grant["usable_now"].as_bool().unwrap_or(false),
     })
 }
 
 /// The grant the service would use next; an id that isn't a plain one is left out.
 fn next_reset(root: &Value) -> Option<String> {
-    text(&root["cedar_ember"]["next_grant_id"]).filter(|id| is_grant_id(id))
+    grant_id(&root["cedar_ember"]["next_grant_id"], "next reset grant's id")
+}
+
+/// A grant id as given, when it is a plain one; a present but odd one is logged by kind, not shown.
+fn grant_id(value: &Value, what: &'static str) -> Option<String> {
+    let id = text(value);
+    let plain = id.clone().filter(|id| is_grant_id(id));
+    if id.is_some() && plain.is_none() {
+        tracing::warn!(target: LOG, field = what, "a field that isn't a plain id was left out");
+    }
+    plain
 }
 
 /// Whether `id` is a plain grant id (`full-reset-2612`): it goes back to the service in a request.

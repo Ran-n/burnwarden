@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 11:23:17.666771
++ Revised: 	2026/12/22 11:55:27.107968
 -->
 
 # Changelog
@@ -14,14 +14,17 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Added
 
-- Added a **Use reset** button: on the Resets tab, and in the Usage tab's countdown when a limit is used up and a free reset is waiting. It asks to confirm, uses the reset the service names as next, never retries, refreshes the figures, and says whether it was used, refused or not known yet, in English and Spanish
-- Added the usage promotion on now, such as 2× usage over the holidays, in the usage tabs' bottom line, read from the same notice Claude Code shows, at start and every three hours, and while one is on only around its end
+- Added a **Use reset** button: on the Resets tab, and in the Usage tab's countdown when a limit is used up and a free reset is waiting. It asks to confirm, uses the reset the service names as next, never retries, refreshes the figures, and says whether it was used, refused or not known, in English and Spanish. The request follows what Claude Code is believed to send and is untested until a first real use; a request the service doesn't understand uses nothing and says so
+- Added the usage promotion on now, such as 2× usage over the holidays, in the usage tabs' bottom line, read from the same notice Claude Code shows: at start, then every three hours while none is on; while one is on, about once a day and an hour after the end its notice names
 - Added the rendered tests for using a reset (used, and refused) on the test stand-in, and unit tests for the request and every kind of answer
 - Added a message when the installer an update started stops part-way, with its log and the release page, and one when it can't be started at all, in English and Spanish
+- Added `cargo audit` to CI, so a dependency with a known vulnerability fails the build
 - Added the installed-copy tests: a real installation, updated through its installer from the banner, and finishing an older updater's update of BurnWarden and of claudemeter; the release workflow runs them
 
 ### Changed
 
+- Changed Settings › About: **Read the licence** opens BurnWarden's licence in full, with the libraries' licences after it, in place of the Credits link
+- Changed the installer to remove claudemeter's old program only once the install has finished, so a cancelled setup leaves it working
 - Changed the release guide to say which old files Codeberg still holds
 - Changed how the name is written, from Burnwarden to BurnWarden, everywhere it shows: the window, the tray, the installer, Windows' list of apps and the docs
 - Changed how an installed copy updates: it runs the new version's installer without a window as it restarts, so its shortcuts, uninstaller and entry in Windows' list of apps are renewed with the program, and it comes back as it was; a portable copy still replaces its program

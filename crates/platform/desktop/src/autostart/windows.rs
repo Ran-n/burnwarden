@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:55:19.413331
-+ Revised: 	2026/12/10 08:00:08.426998
++ Revised: 	2026/12/22 11:55:28.876029
 */
 
 //! The logon entry on Windows: a value under the user's Run key, so no administrator rights are
@@ -11,6 +11,7 @@ use winreg::RegKey;
 use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
 
 use super::*;
+use crate::elevate::quote_argument;
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 

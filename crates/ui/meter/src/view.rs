@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/22 11:11:24.215438
++ Revised: 	2026/12/22 12:03:22.224626
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -17,7 +17,7 @@ use gpui_kit::{
     AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
     StatefulInteractiveElement, Styled, Subscription, Task, Window, div,
 };
-use session::Session;
+use session::{ResetUse, Session};
 use settings::{Language, Page};
 use ui::{Text, empty_state, format_clock, format_moment, problem_bar, tr, tr_with};
 
@@ -60,7 +60,7 @@ impl MeterView {
         left.map_or(TICK, |left| Duration::from_millis((left as u64 - 1) % 1000 + 1))
     }
 
-    fn footer(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
+    fn footer(&self, language: Language, page: Page, cx: &mut Context<Self>) -> AnyElement {
         let session = self.session.read(cx);
         let meter = session.meter();
         let is_refreshing = meter.is_refreshing;
@@ -76,10 +76,7 @@ impl MeterView {
             .map(|at| tr_with(language, Text::NextTryAt, &[&format_clock(session.local(at))]));
         let updated = [updated, next_try].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let updated = words::sentence_case(&updated);
-        // A promotion on now, in Anthropic's words (English only), cut short to keep one line.
-        let promotion = session.promotions().first().map(|promotion| promotion.headline().to_owned());
-        let promotion = promotion
-            .map(|text| div().flex_1().min_w_0().truncate().text_center().text_color(cx.theme().success).child(text));
+        let note = self.footer_note(page, cx);
         let session = self.session.clone();
         div()
             .flex()
@@ -89,7 +86,7 @@ impl MeterView {
             .text_xs()
             .text_color(cx.theme().muted_foreground)
             .child(div().flex_none().child(updated))
-            .children(promotion)
+            .children(note)
             .child(
                 Button::new("refresh")
                     .xsmall()
@@ -100,6 +97,26 @@ impl MeterView {
                     .on_click(move |_, _, cx| session.update(cx, |session, cx| session.refresh_now(cx))),
             )
             .into_any_element()
+    }
+
+    /// The footer's middle, cut short to keep one line: a reset being used, used or not, when no
+    /// panel on this page shows it (the Usage tab shows it only while a limit is used up), or else a
+    /// promotion on now, in Anthropic's words (English only).
+    fn footer_note(&self, page: Page, cx: &App) -> Option<gpui_kit::Div> {
+        let session = self.session.read(cx);
+        let state = session.reset_use();
+        let is_shown_above = page == Page::Resets || session.meter().report.as_ref().and_then(usage::lockout).is_some();
+        let reset = (!is_shown_above
+            && (state.is_busy() || matches!(state, ResetUse::Used { .. } | ResetUse::Failed(_))))
+        .then(|| words::reset_outcome(session.language(), state))
+        .flatten();
+        let (text, color) = match reset {
+            Some(text) if state.is_busy() => (text, cx.theme().muted_foreground),
+            Some(text) if matches!(state, ResetUse::Failed(_)) => (text, cx.theme().danger),
+            Some(text) => (text, cx.theme().success),
+            None => (session.promotions().first()?.headline().to_owned(), cx.theme().success),
+        };
+        Some(div().flex_1().min_w_0().truncate().text_center().text_color(color).child(text))
     }
 
     fn figures(&self, language: Language, page: Page, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -147,7 +164,7 @@ impl Render for MeterView {
         let nothing_yet = if meter.problem.is_none() { Text::WaitingForFirst } else { Text::NoFigures };
         let waiting = meter.report.is_none().then(|| empty_state(tr(language, nothing_yet), cx).into_any_element());
         let figures = self.figures(language, page, cx);
-        let footer = self.footer(language, cx);
+        let footer = self.footer(language, page, cx);
         let figures = div().min_h_full().flex().flex_col().gap_2().p_2().children(waiting).children(figures);
         // The footer stays in sight below the scrolling figures.
         div()

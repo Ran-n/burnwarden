@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/20 01:09:48.002309
++ Revised: 	2026/12/22 11:55:27.513947
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -42,8 +42,11 @@ pub enum SettingsTab {
     General,
     Updates,
     About,
-    /// The libraries and their licenses, opened from About (a version without it opens General).
-    Credits,
+    /// About with its "Read the licence" fold open: the app's license, then the libraries' under
+    /// "Third-party licences". 0.4.0 and 0.5.0 had them on a Credits page of About's, `credits`.
+    /// A version without it opens General.
+    #[serde(alias = "credits")]
+    Licence,
 }
 
 /// The window layout this version draws; a size saved under an older one doesn't fit it.
@@ -105,5 +108,7 @@ mod tests {
         assert_eq!(serde_json::from_str::<SettingsTab>(r#""about""#).unwrap(), SettingsTab::About);
         // A version before 0.5.0, left on the tab that is now part of General.
         assert_eq!(serde_json::from_str::<SettingsTab>(r#""appearance""#).unwrap(), SettingsTab::General);
+        assert_eq!(serde_json::from_str::<SettingsTab>(r#""credits""#).unwrap(), SettingsTab::Licence);
+        assert_eq!(serde_json::to_string(&SettingsTab::Licence).unwrap(), r#""licence""#);
     }
 }

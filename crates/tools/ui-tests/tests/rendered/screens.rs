@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/20 01:09:48.414231
++ Revised: 	2026/12/22 11:55:29.271446
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -30,7 +30,7 @@ fn tabs() -> [(&'static str, Value); 8] {
         ("settings", json!({"page":"settings","settings_tab":"general"})),
         ("settings-updates", json!({"page":"settings","settings_tab":"updates"})),
         ("settings-about", json!({"page":"settings","settings_tab":"about"})),
-        ("settings-credits", json!({"page":"settings","settings_tab":"credits"})),
+        ("settings-licence", json!({"page":"settings","settings_tab":"licence"})),
     ]
 }
 

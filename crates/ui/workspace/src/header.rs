@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/20 01:09:49.159244
++ Revised: 	2026/12/22 11:55:30.413487
 */
 
 //! The header, which is also the window's title bar and its only bar: the usage tabs on the left,
@@ -95,7 +95,7 @@ fn tabs(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> Ve
 fn settings_tabs(workspace: &Workspace, cx: &mut Context<Workspace>) -> Vec<Button> {
     let session = workspace.session.read(cx);
     let (language, current) = (session.language(), session.settings().settings_tab);
-    let is_shown = |tab| tab == current || (tab == SettingsTab::About && current == SettingsTab::Credits);
+    let is_shown = |tab| tab == current || (tab == SettingsTab::About && current == SettingsTab::Licence);
     let tabs = settings_ui::TABS.map(|(tab, text)| {
         Button::new(("settings-tab", tab as usize))
             .ghost()
@@ -107,9 +107,9 @@ fn settings_tabs(workspace: &Workspace, cx: &mut Context<Workspace>) -> Vec<Butt
     std::iter::once(back(language, current, cx)).chain(tabs).collect()
 }
 
-/// Back to where this was opened from: About for its Credits page, otherwise the last usage tab.
+/// Back to where this was opened from: About for its open licence, otherwise the last usage tab.
 fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -> Button {
-    let text = tr(language, if current == SettingsTab::Credits { Text::BackToAbout } else { Text::BackToUsage });
+    let text = tr(language, if current == SettingsTab::Licence { Text::BackToAbout } else { Text::BackToUsage });
     Button::new("settings-back")
         .ghost()
         .small()
@@ -117,7 +117,7 @@ fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -
         .tooltip(text)
         .accessibility_label(text)
         .on_click(cx.listener(move |workspace, _, _, cx| match current {
-            SettingsTab::Credits => workspace.show_settings(SettingsTab::About, cx),
+            SettingsTab::Licence => workspace.show_settings(SettingsTab::About, cx),
             _ => workspace.show(workspace.usage_page, cx),
         }))
 }

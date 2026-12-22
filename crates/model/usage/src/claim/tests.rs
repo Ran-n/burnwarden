@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.669480
-+ Revised: 	2026/12/22 11:11:24.106600
++ Revised: 	2026/12/22 11:55:28.312201
 */
 
 use std::sync::{Arc, Mutex};
@@ -197,4 +197,26 @@ fn promotions_are_asked_with_the_sign_in_and_a_refusal_is_a_usage_error() {
     let refused = service(reply(401, ""));
     let usage = AnthropicUsage::new("https://api.test", Arc::new(Signed), refused);
     assert_eq!(usage.promotions(), Err(UsageError::SignInExpired));
+}
+
+#[test]
+fn a_success_that_doesnt_say_so_plainly_is_unconfirmed() {
+    for body in ["", "<html>ok</html>", r#"{"error":{"message":"no"}}"#, r#"{"success":false}"#] {
+        let outcome = use_with(&service(reply(200, body)), "a");
+        assert!(matches!(outcome, Err(ResetError::Unconfirmed(_))), "{body}: {outcome:?}");
+    }
+}
+
+#[test]
+fn a_not_found_error_is_a_missing_path() {
+    let fake = service(reply(404, r#"{"type":"error","error":{"type":"not_found_error","message":"Not found"}}"#));
+    fake.later.lock().unwrap().push(reply(200, "{}"));
+    assert_eq!(use_with(&fake, "a"), Ok(()));
+    assert_eq!(fake.posted.lock().unwrap().len(), 2);
+}
+
+#[test]
+fn the_log_names_an_answers_fields_never_their_values() {
+    assert_eq!(answer_fields(br#"{"error":{"code":"x","message":"secret"},"ok":1}"#), "error.code, error.message, ok");
+    assert_eq!(answer_fields(b"<html>"), "not JSON");
 }

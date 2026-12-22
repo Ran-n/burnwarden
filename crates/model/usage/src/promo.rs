@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:11:23.805227
-+ Revised: 	2026/12/22 11:23:17.752682
++ Revised: 	2026/12/22 11:55:28.546136
 */
 
 //! Usage promotions (such as 2× usage over the holidays): the notice Claude Code shows under its
@@ -70,7 +70,10 @@ pub fn parse_promotions(bytes: &[u8]) -> Result<Vec<Promotion>, UsageError> {
     if flag["on"].as_bool() != Some(true) {
         return Ok(Vec::new());
     }
-    let notices = flag["value"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let Some(notices) = flag["value"].as_array() else {
+        tracing::warn!(target: LOG, "the promotions flag is on but holds no list; none is shown");
+        return Ok(Vec::new());
+    };
     Ok(notices.iter().filter_map(promotion).collect())
 }
 

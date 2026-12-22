@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/21 17:10:52.355430
+;+ Revised: 	2026/12/22 11:55:30.909177
 ; ------------------------------------------------------------------------------
 
 ; BurnWarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
@@ -31,7 +31,7 @@
 ; this name, a colon and the install folder (folder_mutex_name there).
 #define RunningMutex "claudemeter-running"
 ; The app's name up to 0.3.1: an install of it is upgraded in place (same AppId), and what it
-; left under its own name goes (see [InstallDelete] and [Code]). Must equal LEGACY_APP in
+; left under its own name goes once the install has finished (see [Code]). Must equal LEGACY_APP in
 ; crates/model/update/src/target.rs.
 #define LegacyName "claudemeter"
 ; Must equal RUN_KEY in crates/platform/desktop/src/autostart/windows.rs.
@@ -91,14 +91,6 @@ Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"; Tasks
 
 [Run]
 Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,BurnWarden}"; Flags: nowait postinstall skipifsilent
-
-[InstallDelete]
-; Over an install of claudemeter (0.3.1 or older, or a copy that updated itself from one): its
-; program and what an update left beside it. Setup closes it first (RegisterExtraCloseApplicationsResources).
-Type: files; Name: "{app}\{#LegacyName}.exe"
-Type: files; Name: "{app}\{#LegacyName}.exe.old"
-Type: files; Name: "{app}\{#LegacyName}.exe.new"
-Type: files; Name: "{app}\{#LegacyName}.exe.probe"
 
 [UninstallDelete]
 ; What an update leaves beside the program (crates/platform/desktop/src/swap.rs): the old program
@@ -175,6 +167,27 @@ begin
     Log('claudemeter''s start-at-logon entry could not be removed.');
 end;
 
+// Over an install of claudemeter (0.3.1 or older, or a copy that updated itself from one): its
+// program and what an update left beside it, once this program is in place, so a setup that
+// fails or is cancelled leaves the old program working. Setup closes it first
+// (RegisterExtraCloseApplicationsResources).
+procedure RemoveLegacyFile(const Ending: String);
+var
+  Path: String;
+begin
+  Path := ExpandConstant('{app}\{#LegacyName}.exe') + Ending;
+  if FileExists(Path) and not DeleteFile(Path) then
+    Log('claudemeter''s file could not be removed: ' + Path);
+end;
+
+procedure RemoveLegacyFiles;
+begin
+  RemoveLegacyFile('');
+  RemoveLegacyFile('.old');
+  RemoveLegacyFile('.new');
+  RemoveLegacyFile('.probe');
+end;
+
 // A shortcut of this name whose spelling differs only in case (the name was written Burnwarden
 // up to 0.5.0) keeps its old spelling when Setup writes over it: Windows sees one file.
 procedure MatchShortcutName(const Folder: String);
@@ -231,6 +244,7 @@ begin
   end;
   if CurStep <> ssPostInstall then
     Exit;
+  RemoveLegacyFiles;
   RemoveLegacyShortcut(ExpandConstant('{autoprograms}\{#LegacyName}.lnk'));
   RemoveLegacyShortcut(ExpandConstant('{autodesktop}\{#LegacyName}.lnk'));
   MatchShortcutName(ExpandConstant('{autoprograms}'));

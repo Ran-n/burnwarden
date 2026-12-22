@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.846899
-+ Revised: 	2026/12/22 10:35:02.995606
++ Revised: 	2026/12/22 11:58:21.401521
 */
 
 //! Using a limit reset from the app: asked for, then confirmed, then sent once off the UI thread.
@@ -14,6 +14,10 @@ use usage::{ResetError, ResetGrant, UsageReport};
 use crate::Session;
 
 const LOG: &str = "burnwarden::resets";
+
+/// Refreshes in a row that may fail after a reset's request before it is given up as unknown, so
+/// the offer doesn't stay greyed for as long as the service is unreachable.
+const CHECK_MISSES: u32 = 3;
 
 /// Where using a reset stands.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -43,6 +47,8 @@ pub struct Check {
     /// The first refresh (by count of finished ones) that set out after the request came back:
     /// only it and later ones can tell.
     pub fresh_from: u64,
+    /// Refreshes since then that failed.
+    pub misses: u32,
 }
 
 impl ResetUse {
@@ -59,7 +65,12 @@ pub fn settle(check: &Check, report: &UsageReport, refreshes: u64) -> Option<Res
         return None;
     }
     let grant = report.resets.iter().find(|grant| grant.id.as_deref() == Some(check.grant_id.as_str()));
-    let used = grant.is_none_or(|grant| grant.left < check.left_before);
+    // A grant gone from a list that still has others was used up; with none listed at all, the
+    // list itself may be missing, so only a plain success says it was used.
+    let used = match grant {
+        Some(grant) => grant.left < check.left_before,
+        None => !report.resets.is_empty() || check.answer.is_ok(),
+    };
     let settled = match (&check.answer, used) {
         (_, true) => ResetUse::Used { shown_at_refresh: refreshes },
         (Err(error @ (ResetError::Refused(_) | ResetError::NotSent(_))), false) => ResetUse::Failed(error.clone()),
@@ -68,6 +79,16 @@ pub fn settle(check: &Check, report: &UsageReport, refreshes: u64) -> Option<Res
         }
     };
     Some(settled)
+}
+
+/// Counts a failed refresh against a reset being checked, if it set out after the request; after
+/// [`CHECK_MISSES`] of them the reset is given up as unknown.
+fn miss(check: &mut Check, refreshes: u64) -> Option<ResetUse> {
+    if refreshes < check.fresh_from {
+        return None;
+    }
+    check.misses += 1;
+    (check.misses >= CHECK_MISSES).then(|| ResetUse::Failed(ResetError::Unconfirmed("no fresh figures".to_owned())))
 }
 
 impl Session {
@@ -122,7 +143,7 @@ impl Session {
         let task = cx.spawn(async move |this, cx| {
             let id = grant_id.clone();
             let answer = cx.background_spawn(async move { resets.use_reset(&id) }).await;
-            let check = |fresh_from| Check { grant_id, left_before, answer, fresh_from };
+            let check = |fresh_from| Check { grant_id, left_before, answer, fresh_from, misses: 0 };
             if this.update(cx, |session, cx| session.check_reset_use(check(session.next_fresh_refresh()), cx)).is_err()
             {
                 tracing::debug!(target: LOG, "session closed before the reset's answer");
@@ -140,6 +161,17 @@ impl Session {
         };
         self.refresh_soon(cx);
         cx.notify();
+    }
+
+    /// Called with every refresh that failed: a reset being checked is given up as unknown after
+    /// [`CHECK_MISSES`] failures that set out after its request.
+    pub(crate) fn miss_reset_check(&mut self) {
+        let refreshes = self.meter.refreshes;
+        let ResetUse::Checking(check) = &mut self.reset_use else { return };
+        if let Some(given_up) = miss(check, refreshes) {
+            tracing::warn!(target: LOG, "no fresh figures to tell whether the reset was used");
+            self.reset_use = given_up;
+        }
     }
 
     /// The count the next refresh to set out from now will finish as: a refresh under way set out
@@ -177,7 +209,7 @@ mod tests {
     }
 
     fn check(answer: Result<(), ResetError>) -> Check {
-        Check { grant_id: "g".to_owned(), left_before: 1, answer, fresh_from: 5 }
+        Check { grant_id: "g".to_owned(), left_before: 1, answer, fresh_from: 5, misses: 0 }
     }
 
     #[test]
@@ -193,6 +225,18 @@ mod tests {
     }
 
     #[test]
+    fn a_grant_missing_from_an_empty_list_counts_as_used_only_after_a_plain_success() {
+        let unclear = Err(ResetError::Unconfirmed("timed out".to_owned()));
+        let empty = UsageReport::default();
+        assert!(matches!(settle(&check(unclear), &empty, 5), Some(ResetUse::Failed(ResetError::Unconfirmed(_)))));
+        assert_eq!(settle(&check(Ok(())), &empty, 5), Some(ResetUse::Used { shown_at_refresh: 5 }));
+        let other = ResetGrant { id: Some("other".to_owned()), left: 1, total: 1, ..ResetGrant::default() };
+        let listed = UsageReport { resets: vec![other], ..UsageReport::default() };
+        let refused = Err(ResetError::Refused("x".to_owned()));
+        assert_eq!(settle(&check(refused), &listed, 5), Some(ResetUse::Used { shown_at_refresh: 5 }));
+    }
+
+    #[test]
     fn a_success_the_figures_dont_show_is_unconfirmed() {
         let settled = settle(&check(Ok(())), &report(Some(1)), 5);
         assert!(matches!(settled, Some(ResetUse::Failed(ResetError::Unconfirmed(_)))));
@@ -202,6 +246,15 @@ mod tests {
     fn a_refusal_the_figures_confirm_stays_a_refusal() {
         let refused = ResetError::Refused("not_next_grant".to_owned());
         assert_eq!(settle(&check(Err(refused.clone())), &report(Some(1)), 5), Some(ResetUse::Failed(refused)));
+    }
+
+    #[test]
+    fn failed_refreshes_after_the_request_give_the_check_up_at_the_third() {
+        let mut checking = check(Ok(()));
+        assert_eq!(miss(&mut checking, 4), None, "set out before the answer");
+        assert_eq!(miss(&mut checking, 5), None);
+        assert_eq!(miss(&mut checking, 6), None);
+        assert!(matches!(miss(&mut checking, 7), Some(ResetUse::Failed(ResetError::Unconfirmed(_)))));
     }
 
     #[test]

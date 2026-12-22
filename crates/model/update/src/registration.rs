@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/21 17:10:51.740424
++ Revised: 	2026/12/22 11:55:27.866706
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -76,7 +76,6 @@ pub fn sync_registration(
     Ok(Registration::Updated)
 }
 
-/// Equal ignoring case and trailing separators (Windows paths).
 /// Whether the program in `program_folder` is the copy the installer put in place.
 pub fn is_installed_copy(record: &dyn InstallRecord, program_folder: &Path) -> Result<bool, String> {
     Ok(record.installed_folder()?.is_some_and(|installed| same_folder(&installed, program_folder)))
@@ -96,6 +95,7 @@ pub fn is_behind_its_program(
     Ok(record.version()?.as_deref() != Some(running.to_string().as_str()))
 }
 
+/// Equal ignoring case and trailing separators (Windows paths).
 fn same_folder(a: &Path, b: &Path) -> bool {
     let normal = |path: &Path| path.to_string_lossy().trim_end_matches(['\\', '/']).replace('/', "\\").to_lowercase();
     normal(a) == normal(b)
