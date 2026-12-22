@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.544522
-+ Revised: 	2026/12/20 01:09:49.091715
++ Revised: 	2026/12/22 14:29:15.122458
 */
 
 //! The app's look: its own light and dark palettes (`assets/theme/burnwarden.json`, drawn from
@@ -9,11 +9,23 @@
 
 use std::rc::Rc;
 
+use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::theme::{Theme, ThemeMode as KitThemeMode, ThemeSet};
-use gpui_kit::{App, Window};
+use gpui_kit::{App, Hsla, Window, rgb};
 use settings::ThemeMode;
 
 const PALETTE: &str = include_str!("../../../../assets/theme/burnwarden.json");
+
+/// The light scheme's gold for text on the window's own background: the palette's gold (#a66915,
+/// also the gauges' amber, on white panels) reaches only 4.0:1 there.
+const LIGHT_GOLD_TEXT: u32 = 0x96600f;
+
+/// Gold text on the window's background (the plan's multiple, a promotion's line): the palette's
+/// gold in dark, a deeper one in light.
+pub fn gold_text(cx: &App) -> Hsla {
+    let theme = cx.theme();
+    if theme.is_dark() { theme.warning } else { rgb(LIGHT_GOLD_TEXT).into() }
+}
 
 /// Applies the chosen theme; `System` follows the window's appearance.
 pub fn apply_theme(mode: ThemeMode, window: Option<&mut Window>, cx: &mut App) {
@@ -88,6 +100,14 @@ mod tests {
     #[test]
     fn the_light_warning_fill_reaches_non_text_contrast_on_the_track() {
         assert!(contrast(light("warning.background"), light("muted.background")) >= 3.);
+    }
+
+    #[test]
+    fn the_light_gold_text_reaches_text_contrast_on_the_window() {
+        // The plan's multiple and a promotion's line sit on the window; *Runs out in* on a panel.
+        let gold = |shift: u32| f64::from((LIGHT_GOLD_TEXT >> shift) & 0xff) / 255.;
+        assert!(contrast((gold(16), gold(8), gold(0)), light("background")) >= 4.5);
+        assert!(contrast(light("warning.background"), WHITE) >= 4.5);
     }
 
     #[test]

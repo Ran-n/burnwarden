@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/20 01:09:48.979737
++ Revised: 	2026/12/22 14:29:15.022041
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -54,6 +54,26 @@ pub fn format_countdown(language: Language, now: DateTime<Utc>, at: DateTime<Utc
         tr_with(language, Text::DurationMinutes, &[&minutes.to_string()])
     };
     Some(text)
+}
+
+/// The time left until `at` in every unit, to the second, leaving out the larger units that are
+/// zero, in short units to fit one line: `12d 4h 0m 33s`, `5m 2s`; `None` once it has passed.
+pub fn format_left(language: Language, now: DateTime<Utc>, at: DateTime<Utc>) -> Option<String> {
+    let remaining = (at - now).num_milliseconds();
+    if remaining <= 0 {
+        return None;
+    }
+    // Rounded up, so "0 s" never shows while time is left.
+    let seconds = (remaining + 999) / 1000;
+    let units = [
+        (seconds / 86_400, Text::UnitDays),
+        (seconds / 3600 % 24, Text::UnitHours),
+        (seconds / 60 % 60, Text::UnitMinutes),
+        (seconds % 60, Text::UnitSeconds),
+    ];
+    let first = units.iter().position(|(value, _)| *value > 0).unwrap_or(units.len() - 1);
+    let parts = units[first..].iter().map(|(value, unit)| tr_with(language, *unit, &[&value.to_string()]));
+    Some(parts.collect::<Vec<_>>().join(" "))
 }
 
 /// The time left until `at` to the second: `3 d 04:12:33`, `04:12:33`; zeros once it has passed.
@@ -180,6 +200,16 @@ mod tests {
         assert_eq!(live(Duration::seconds(86_399)), "23:59:59");
         assert_eq!(live(Duration::milliseconds(400)), "00:00:01");
         assert_eq!((live(Duration::zero()), live(Duration::hours(-2))), ("00:00:00".to_owned(), "00:00:00".to_owned()));
+    }
+
+    #[test]
+    fn the_full_countdown_shows_every_unit_from_the_largest_on() {
+        let left = |seconds: i64| format_left(Language::English, at(15, 0), at(15, 0) + Duration::seconds(seconds));
+        assert_eq!(left(12 * 86_400 + 4 * 3600 + 33).unwrap(), "12d 4h 0m 33s");
+        assert_eq!(left(5 * 60 + 2).unwrap(), "5m 2s");
+        assert_eq!(left(1).unwrap(), "1s");
+        assert_eq!(format_left(Language::English, at(15, 0), at(15, 0) + Duration::milliseconds(1)).unwrap(), "1s");
+        assert_eq!(left(0), None);
     }
 
     #[test]

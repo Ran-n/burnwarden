@@ -1,19 +1,26 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/22 12:03:22.300050
++ Revised: 	2026/12/22 14:29:14.988935
 */
 
 //! Who made the app, its version, license and links. The licence's text, and the libraries' under
-//! it, open in place from "Read the licence" (`licence`).
+//! it, open in place from "Read the licence" (`licence`). Clicked, the app icon's flame flickers and
+//! its eye blinks (`flame`), and Breren's logo forms (`castro`).
+
+mod castro;
+mod flame;
 
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::{AnyElement, App, Entity, FontWeight, IntoElement, ParentElement, Styled, Window, div, px};
+use gpui_kit::{
+    AnyElement, App, ElementId, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement, Pixels,
+    StatefulInteractiveElement, Styled, Window, div, px,
+};
 use session::Session;
 use settings::{Language, SettingsTab};
-use ui::{Text, VectorPicture, tr, tr_with};
+use ui::{AnimatedPicture, Text, VectorPicture, tr, tr_with};
 
 /// The license with its version, as every mention must name it.
 pub const LICENSE_NAME: &str = "PayBack License (PBL) v2.0";
@@ -35,36 +42,74 @@ static LOGO_LIGHT: VectorPicture =
 static LOGO_DARK: VectorPicture =
     VectorPicture::new("Breren logo", include_bytes!("../../../../assets/branding/breren-logo-dark.svg"));
 
+static APP_ICON_MOTION: AnimatedPicture = AnimatedPicture::new("app icon", flame::DURATION, flame::frame);
+static LOGO_MOTION: AnimatedPicture = AnimatedPicture::new("Breren logo", castro::DURATION, castro::frame);
+
 pub fn render(session: &Entity<Session>, build: update::Build, window: &mut Window, cx: &mut App) -> AnyElement {
     let language = session.read(cx).language();
     let muted = cx.theme().muted_foreground;
-    let people = div()
+    // Breren beside the app's name, so the author and licence lines get the whole width and the
+    // page fits the smallest window.
+    let top = div()
         .flex()
         .items_center()
         .justify_between()
         .gap_3()
-        .child(div().child(tr_with(language, Text::Author, &[AUTHOR])).child(license(session, language)))
+        .child(app(language, build, window, cx))
         .child(publisher(language, window, cx));
     div()
         .flex()
         .flex_col()
-        .gap_2()
+        .gap_1p5()
         .text_sm()
-        .child(app(language, build, window, cx))
+        .child(top)
         .child(div().text_xs().child(tr(language, Text::AppDescription)))
-        .child(people)
+        .child(div().child(tr_with(language, Text::Author, &[AUTHOR])).child(license(session, language)))
         .child(links(language))
         .child(div().text_size(px(FINE_PRINT)).text_color(muted).child(tr(language, Text::NotAffiliated)))
         .into_any_element()
 }
 
+/// A picture that plays its animation when clicked.
+struct Playable {
+    id: &'static str,
+    still: &'static VectorPicture,
+    motion: &'static AnimatedPicture,
+    side: Pixels,
+}
+
+/// The current frame while it plays, the still picture otherwise.
+fn playable(Playable { id, still, motion, side }: Playable, window: &mut Window, cx: &mut App) -> AnyElement {
+    let picture = motion.frame(side, window, cx).unwrap_or_else(|| still.square(side, window, cx));
+    div()
+        .id(ElementId::Name(id.into()))
+        .flex_none()
+        .cursor_pointer()
+        .on_click(move |_, window, cx| {
+            motion.play(cx);
+            window.refresh();
+        })
+        .child(picture)
+        .into_any_element()
+}
+
 /// The app's icon beside its name and version.
 fn app(language: Language, build: update::Build, window: &mut Window, cx: &mut App) -> AnyElement {
-    let icon = APP_ICON.square(px(APP_ICON_SIZE), window, cx);
+    let icon = Playable { id: "app-icon", still: &APP_ICON, motion: &APP_ICON_MOTION, side: px(APP_ICON_SIZE) };
+    let icon = playable(icon, window, cx);
     let version = updates_ui::build_label(language, build);
     let name = div().text_base().font_weight(FontWeight::SEMIBOLD).child(tr(language, Text::AppName));
     let version = div().text_xs().text_color(cx.theme().muted_foreground).child(version);
-    div().flex().items_center().gap_3().child(icon).child(div().child(name).child(version)).into_any_element()
+    // The version line wraps rather than push Breren past the edge in the longer languages.
+    div()
+        .flex()
+        .flex_1()
+        .min_w_0()
+        .items_center()
+        .gap_3()
+        .child(icon)
+        .child(div().min_w_0().child(name).child(version))
+        .into_any_element()
 }
 
 /// The licence's name, and the button that opens its text, followed by the libraries' licences.
@@ -85,7 +130,8 @@ fn license(session: &Entity<Session>, language: Language) -> AnyElement {
 
 /// Breren's logo and name, the name a link to its site.
 fn publisher(language: Language, window: &mut Window, cx: &mut App) -> AnyElement {
-    let logo = (if cx.theme().is_dark() { &LOGO_DARK } else { &LOGO_LIGHT }).square(px(LOGO_SIZE), window, cx);
+    let still = if cx.theme().is_dark() { &LOGO_DARK } else { &LOGO_LIGHT };
+    let logo = playable(Playable { id: "breren-logo", still, motion: &LOGO_MOTION, side: px(LOGO_SIZE) }, window, cx);
     let label = div().text_color(cx.theme().muted_foreground).child(tr(language, Text::PublishedBy));
     let name = Button::new("breren").small().link().label("Breren").on_click(|_, _, cx| cx.open_url(COMPANY_URL));
     div()

@@ -1,15 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/22 11:55:29.626702
++ Revised: 	2026/12/22 14:29:14.958223
 */
 
 //! What each limit, plan and problem is called on screen.
 
+use chrono::{DateTime, Utc};
 use session::ResetUse;
 use settings::Language;
-use ui::{Text, format_percent, http_reason, tr, tr_with};
-use usage::{Account, Credits, LimitKind, Plan, ResetError, UsageError, UsageReport, UsageShare};
+use ui::{Text, format_left, format_percent, http_reason, tr, tr_with};
+use usage::{Account, Credits, LimitKind, Plan, Promotion, ResetError, UsageError, UsageReport, UsageShare};
 
 /// A surface of the weekly breakdown: product names stay as the service sends them; "other" is
 /// translated.
@@ -38,19 +39,39 @@ pub fn gauge_label(language: Language, kind: &LimitKind) -> String {
     }
 }
 
-/// The plan's own name (product names stay as they are), with its usage multiple when it has one.
+/// The plan's own name; product names stay as they are.
 pub fn plan_name(language: Language, plan: &Plan) -> String {
-    let name = match plan {
+    match plan {
         Plan::Free => tr(language, Text::PlanNameFree).to_owned(),
         Plan::Pro => "Pro".to_owned(),
         Plan::Max(_) => "Max".to_owned(),
         Plan::Team => "Team".to_owned(),
         Plan::Enterprise => "Enterprise".to_owned(),
         Plan::Other(name) => name.replace('_', " "),
+    }
+}
+
+/// How many times a plain plan's usage the account has now: the plan's own multiple times a
+/// promotion's `boost`; `None` when neither gives one.
+pub fn plan_multiple(plan: &Plan, boost: Option<u32>) -> Option<u32> {
+    let own = match plan {
+        Plan::Max(Some(times)) => Some(*times),
+        _ => None,
     };
-    match plan {
-        Plan::Max(Some(times)) => format!("{name} {times}×"),
-        _ => name,
+    match (own, boost) {
+        (None, None) => None,
+        (own, boost) => Some(own.unwrap_or(1).saturating_mul(boost.unwrap_or(1))),
+    }
+}
+
+/// A promotion in a short line with the time it has left in every unit: `2× usage · 12d 4h 0m 33s
+/// left`. When its end can't be read, or has passed, Anthropic's own (English) headline.
+pub fn promotion_line(language: Language, promotion: &Promotion, now: DateTime<Utc>) -> String {
+    let left = promotion.ends_at(now).and_then(|end| format_left(language, now, end));
+    match (promotion.multiplier(), left) {
+        (Some(times), Some(left)) => tr_with(language, Text::PromoLeft, &[&times.to_string(), &left]),
+        (None, Some(left)) => tr_with(language, Text::PromoNoMultipleLeft, &[&left]),
+        (_, None) => promotion.headline().to_owned(),
     }
 }
 
@@ -218,10 +239,37 @@ mod tests {
 
     #[test]
     fn the_plan_shows_its_name_and_multiple() {
-        assert_eq!(plan_name(EN, &Plan::Max(Some(5))), "Max 5×");
+        assert_eq!(plan_name(EN, &Plan::Max(Some(5))), "Max");
+        assert_eq!(plan_multiple(&Plan::Max(Some(5)), None), Some(5));
+        assert_eq!(plan_multiple(&Plan::Max(None), None), None);
         assert_eq!(plan_name(EN, &Plan::Max(None)), "Max");
         assert_eq!(plan_name(Language::Spanish, &Plan::Free), "Gratuito");
         assert_eq!(plan_name(EN, &Plan::Other("edu_plus".to_owned())), "edu plus");
+    }
+
+    #[test]
+    fn a_promotion_multiplies_the_plans_multiple() {
+        assert_eq!(plan_multiple(&Plan::Max(Some(5)), Some(2)), Some(10));
+        assert_eq!(plan_multiple(&Plan::Max(Some(20)), Some(2)), Some(40));
+        assert_eq!(plan_multiple(&Plan::Pro, Some(2)), Some(2));
+        assert_eq!(plan_multiple(&Plan::Pro, None), None);
+    }
+
+    #[test]
+    fn a_promotion_says_its_multiple_and_the_time_it_has_left() {
+        use chrono::TimeZone;
+        let notice = |text: &str| Promotion { bar: None, text: text.to_owned() };
+        let holiday = notice("Up to 2x usage until Jan 3, 4pm PT · Terms apply: clau.de/2x-terms");
+        // 4pm PST on Jan 3 is midnight UTC on Jan 4.
+        let now = Utc.with_ymd_and_hms(2026, 12, 22, 19, 29, 27).unwrap();
+        assert_eq!(promotion_line(EN, &holiday, now), "2× usage · 12d 4h 30m 33s left");
+        assert_eq!(promotion_line(Language::Spanish, &holiday, now), "Uso 2× · 12d 4h 30m 33s");
+        let unnamed = notice("Bonus usage until Jan 3, 4pm PT");
+        assert_eq!(promotion_line(EN, &unnamed, now), "Usage promotion · 12d 4h 30m 33s left");
+        let open_ended = notice("Double usage this week · Terms");
+        assert_eq!(promotion_line(EN, &open_ended, now), "Double usage this week");
+        let after = Utc.with_ymd_and_hms(2027, 1, 4, 0, 30, 0).unwrap();
+        assert_eq!(promotion_line(EN, &holiday, after), "Up to 2x usage until Jan 3, 4pm PT");
     }
 
     #[test]

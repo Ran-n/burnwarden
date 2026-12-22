@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 12:34:02.659696
++ Revised: 	2026/12/22 14:29:14.540237
 -->
 
 # Changelog
@@ -12,8 +12,15 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+### Added
+
+- Added animations to About's pictures, played on a click: BurnWarden's flame flickers while its eye blinks twice to rehydrate itself, and Breren's logo forms, its huts settling and its walls tracing in from the inside out. Nothing plays when Windows asks for fewer animations
+
 ### Changed
 
+- Changed the usage promotion's line to say its multiple and count down to its end to the second, in every unit (*2× usage · 12d 4h 30m 33s left*), translated, in gold
+- Changed the account line to start with the plan, its name in green and its multiple in gold; during a promotion the multiple includes it (*Max 5×* reads *Max 10×* under 2× usage)
+- Changed About's layout so it fits the smallest window: Breren's logo sits beside the app's name and *Read the licence* beside the licence
 - Moved the checks CI runs into `packaging/ci.sh`, which `bash packaging/ci.sh` runs on the maintainer's PC before a push, so local and CI results match
 
 ## [0.6.0] - 2026-12-22

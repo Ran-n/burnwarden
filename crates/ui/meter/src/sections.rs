@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/20 01:09:48.532511
++ Revised: 	2026/12/22 14:29:14.859460
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, and
@@ -25,9 +25,10 @@ pub fn group(cx: &App) -> Div {
     ui::panel(cx)
 }
 
-/// One quiet line: the name, the email and the organisation; the plan at the right, in the app's
-/// green. What isn't usage stays out of the way.
-pub fn account(language: Language, account: &Account, cx: &App) -> AnyElement {
+/// One quiet line: the plan first, its name in the app's green and its usage multiple in gold
+/// (times a promotion's while one is on: Max 5× shows 10× under 2× usage), then the name, the
+/// email and the organisation. What isn't usage stays out of the way.
+pub fn account(language: Language, account: &Account, boost: Option<u32>, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let name = account.name.clone().map(|name| div().flex_none().text_color(theme.foreground).child(name));
     let details = [account.email.clone(), words::organisation(account)].into_iter().flatten();
@@ -39,21 +40,26 @@ pub fn account(language: Language, account: &Account, cx: &App) -> AnyElement {
         .children(name)
         .children(details.map(|line| div().truncate().child(line)));
     let plan = account.plan.as_ref().map(|plan| {
+        let multiple = words::plan_multiple(plan, boost)
+            .map(|times| div().text_color(ui::gold_text(cx)).child(format!("{times}×")));
         div()
+            .flex()
             .flex_none()
+            .gap_1()
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(theme.success)
             .child(words::plan_name(language, plan))
+            .children(multiple)
     });
     div()
         .flex()
-        .justify_between()
+        .items_center()
         .gap_3()
         .px_1()
         .text_xs()
         .text_color(theme.muted_foreground)
-        .child(who)
         .children(plan)
+        .child(who)
         .into_any_element()
 }
 

@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/22 12:03:22.224626
++ Revised: 	2026/12/22 14:29:14.924500
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
-//! move (every second while a used-up limit's live one shows). While the window is hidden in the
+//! move (every second while a used-up limit's live one, or a promotion's, shows). While the window is hidden in the
 //! tray the tick goes on, but nothing is drawn: Windows sends no paint to a hidden window.
 
 use std::time::Duration;
@@ -51,11 +51,15 @@ impl MeterView {
     fn until_next_tick(&self, cx: &App) -> Duration {
         let session = self.session.read(cx);
         let report = session.meter().report.as_ref().filter(|_| session.settings().shown_page() == Page::Meter);
-        let left = report
-            .and_then(usage::lockout)
-            .and_then(|lockout| lockout.ends_at())
+        let lockout_end = report.and_then(usage::lockout).and_then(|lockout| lockout.ends_at());
+        // The footer's promotion line counts down to the second on every usage tab.
+        let promotion_end = session.promotions().first().and_then(|promotion| promotion.ends_at(session.now()));
+        let left = [lockout_end, promotion_end]
+            .into_iter()
+            .flatten()
             .map(|at| (at - session.now()).num_milliseconds())
-            .filter(|left| *left > 0);
+            .filter(|left| *left > 0)
+            .min();
         // The countdown rounds up, so it changes as each whole second is passed.
         left.map_or(TICK, |left| Duration::from_millis((left as u64 - 1) % 1000 + 1))
     }
@@ -101,7 +105,7 @@ impl MeterView {
 
     /// The footer's middle, cut short to keep one line: a reset being used, used or not, when no
     /// panel on this page shows it (the Usage tab shows it only while a limit is used up), or else a
-    /// promotion on now, in Anthropic's words (English only).
+    /// promotion on now with the time it has left, in gold like the plan's boosted multiple.
     fn footer_note(&self, page: Page, cx: &App) -> Option<gpui_kit::Div> {
         let session = self.session.read(cx);
         let state = session.reset_use();
@@ -114,7 +118,10 @@ impl MeterView {
             Some(text) if state.is_busy() => (text, cx.theme().muted_foreground),
             Some(text) if matches!(state, ResetUse::Failed(_)) => (text, cx.theme().danger),
             Some(text) => (text, cx.theme().success),
-            None => (session.promotions().first()?.headline().to_owned(), cx.theme().success),
+            None => {
+                let promotion = session.promotions().first()?;
+                (words::promotion_line(session.language(), promotion, session.now()), ui::gold_text(cx))
+            }
         };
         Some(div().flex_1().min_w_0().truncate().text_center().text_color(color).child(text))
     }
@@ -123,7 +130,8 @@ impl MeterView {
         let session = self.session.read(cx);
         let meter = session.meter();
         let Some(report) = meter.report.as_ref() else { return Vec::new() };
-        let figures = Figures { language, report, account: meter.account.as_ref(), clock: session.clock() };
+        let boost = usage::promotion_multiplier(session.promotions());
+        let figures = Figures { language, report, account: meter.account.as_ref(), clock: session.clock(), boost };
         // The free reset is offered where it matters: on its own tab, and in the countdown's panel
         // while a limit is used up (`tabs` places it).
         let place = match page {

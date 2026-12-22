@@ -1,11 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/20 01:09:48.266958
++ Revised: 	2026/12/22 14:29:14.787847
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
-//! baselines: a picture shrunk from a far larger bitmap comes out jagged and fails here.
+//! baselines: a picture shrunk from a far larger bitmap comes out jagged and fails here. Clicked,
+//! each plays its animation (the icon's flame and blink, the logo forming) and comes back to rest.
+
+use std::thread::sleep;
+use std::time::Duration;
 
 use serde_json::json;
 use ui_tests::image::{Image, Rect};
@@ -22,13 +26,74 @@ const ICON_SIZE: f64 = 40.;
 const ICON_MARKER: (f64, f64) = (128. / 256., 160. / 256.);
 const ICON_EYE: [u8; 3] = [0xff, 0xf1, 0xc2];
 
+/// When a moving frame is captured after the click, and when the animation has surely ended: the
+/// icon plays 3 s (its first blink at 0.9 s), the logo 4.3 s (no rampart before 1.4 s).
+const ICON_TIMES: (Duration, Duration) = (Duration::from_millis(900), Duration::from_millis(3600));
+const LOGO_TIMES: (Duration, Duration) = (Duration::from_millis(1000), Duration::from_millis(4900));
+/// A channel this close counts as unchanged.
+const SAME: u8 = 8;
+
 pub fn cases() -> Vec<Case> {
     [("light", [0x6b, 0x44, 0x23]), ("dark", [0xc9, 0x94, 0x4f])]
         .into_iter()
-        .map(|(theme, hut)| -> Case {
-            (format!("about pictures {theme}"), Box::new(move |shared: &mut Shared| about_pictures(shared, theme, hut)))
+        .flat_map(|(theme, hut)| -> [Case; 2] {
+            [
+                (
+                    format!("about pictures {theme}"),
+                    Box::new(move |shared: &mut Shared| about_pictures(shared, theme, hut)),
+                ),
+                (
+                    format!("about animations {theme}"),
+                    Box::new(move |shared: &mut Shared| animations(shared, theme, hut)),
+                ),
+            ]
         })
         .collect()
+}
+
+/// Clicking the icon, then the logo: each moves, then rests exactly as it was.
+fn animations(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), String> {
+    let app = shared.app();
+    app.show(json!({"page":"settings","settings_tab":"about","theme":theme,"language":"english"}), NORMAL)?;
+    let scale = app.state()?["window"]["scale"].as_f64().unwrap_or(1.);
+    let result = (|| {
+        let image = app.capture()?;
+        let logo =
+            square_around(marker_center(&image, hut, 2, "the Breren logo's huts")?, (0.5, 0.5), LOGO_SIZE * scale);
+        let icon =
+            square_around(marker_center(&image, ICON_EYE, 6, "the app icon's eye")?, ICON_MARKER, ICON_SIZE * scale);
+        for (what, area, (moving_at, rest_at)) in
+            [("the app icon", icon, ICON_TIMES), ("the Breren logo", logo, LOGO_TIMES)]
+        {
+            let still = image.crop(area);
+            app.click(area.center())?;
+            sleep(moving_at);
+            if changed(&still, &app.capture()?.crop(area)) < area.area() / 20 {
+                return Err(format!("{what} didn't move when clicked"));
+            }
+            sleep(rest_at - moving_at);
+            let rest = changed(&still, &app.capture()?.crop(area));
+            if rest > 0 {
+                return Err(format!("{what} didn't come back to rest: {rest} pixels differ"));
+            }
+        }
+        Ok(())
+    })();
+    app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
+    result
+}
+
+/// How many pixels differ between two captures of the same area.
+fn changed(a: &Image, b: &Image) -> u32 {
+    let mut count = 0;
+    for y in 0..a.height.min(b.height) {
+        for x in 0..a.width.min(b.width) {
+            if a.pixel(x, y).iter().zip(b.pixel(x, y)).any(|(p, q)| p.abs_diff(q) > SAME) {
+                count += 1;
+            }
+        }
+    }
+    count
 }
 
 fn about_pictures(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), String> {

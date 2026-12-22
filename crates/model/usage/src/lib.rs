@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.407419
-+ Revised: 	2026/12/22 11:23:17.703542
++ Revised: 	2026/12/22 14:29:14.663068
 */
 
 //! Claude plan usage, without any window: what the usage service says, read tolerantly.
@@ -38,6 +38,7 @@ pub use pace::runs_out_at;
 pub use parse::{parse_linked_org, parse_prepaid_balance, parse_profile, parse_usage};
 pub use promo::{
     CHECK_WHILE_NONE, CHECK_WHILE_ON, FLAGS_PATH, Promotion, ReadPromotions, next_promotion_check, parse_promotions,
+    promotion_multiplier,
 };
 pub use report::{UsageReport, UsageShare};
 pub use resets::{ResetGrant, next_usable, resets_left};

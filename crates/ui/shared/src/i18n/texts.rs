@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/22 11:55:30.312223
++ Revised: 	2026/12/22 14:29:15.055298
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -66,6 +66,9 @@ texts! {
     BackOn => "Back on {}", "Vuelves el {}";
     DurationLive => "{} d {}", "{} d {}";
     PaceRunsOutIn => "Runs out in {}", "Se agota en {}";
+    // Spanish says no "quedan": the longer words wouldn't leave room for the seconds.
+    PromoLeft => "{}× usage · {} left", "Uso {}× · {}";
+    PromoNoMultipleLeft => "Usage promotion · {} left", "Promoción de uso · {}";
     ResetsIn => "Resets in {}", "Reinicio en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
@@ -232,4 +235,8 @@ texts! {
     DurationDaysHours => "{} d {} h", "{} d {} h";
     DurationHoursMinutes => "{} h {} min", "{} h {} min";
     DurationMinutes => "{} min", "{} min";
+    UnitDays => "{}d", "{}d";
+    UnitHours => "{}h", "{}h";
+    UnitMinutes => "{}m", "{}m";
+    UnitSeconds => "{}s", "{}s";
 }

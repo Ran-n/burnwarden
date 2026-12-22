@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/22 12:03:22.371960
++ Revised: 	2026/12/22 14:29:15.224154
 -->
 
 # BurnWarden user guide
@@ -36,8 +36,10 @@ opens Settings.
 
 **Usage** shows:
 
-- **Account:** your name, your e-mail and your organisation (left out when it is only the default
-  one named after you) in one line; on the right, your plan (for example *Max 5×*).
+- **Account:** in one line, your plan first, its name in green and its usage multiple in gold
+  (for example *Max 5×*; during a usage promotion the multiple includes it, so *Max 5×* under 2×
+  usage reads *Max 10×*), then your name, your e-mail and your organisation (left out when it is
+  only the default one named after you).
 - **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used inside the
   arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
   started yet says *Starts when used*.
@@ -91,9 +93,10 @@ wasn't used, or not known to be, stays said there until it is dismissed on the *
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
 
 Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
-again now. While Anthropic runs a usage promotion, such as 2× usage over the holidays, its notice
-sits between them in green, in Anthropic's own words (English only), for example *Up to 2x usage
-until Jan 3, 4pm PT*. BurnWarden checks for one at start, then every three hours while none is
+again now. While Anthropic runs a usage promotion, such as 2× usage over the holidays, a gold line
+between them says so and counts down to its end to the second, for example *2× usage · 12d 4h 30m
+33s left* (*Uso 2× · 12d 4h 30m 33s* in Spanish). When the notice gives no end BurnWarden can read,
+the line is Anthropic's own words instead (English only). BurnWarden checks for one at start, then every three hours while none is
 on; while one is on, about once a day, and an hour after the end its notice names. A tab with
 nothing to show says so.
 
@@ -121,7 +124,10 @@ minimise from the taskbar button. **Alt+F4** closes from the keyboard.
 On Settings the header shows Settings' own tabs, **General**, **Updates** and **About**, with an
 arrow at the left back to the usage tab you came from (the gear goes back too). About's **Read
 the licence** opens BurnWarden's licence in full, followed by the licences of the libraries it is
-built from; **Hide the licence** goes back.
+built from; **Hide the licence** goes back. Click BurnWarden's icon there and its flame flickers
+while the eye blinks twice, closing to rehydrate itself; click Breren's logo and it forms: the
+huts settle, then the walls trace in from the inside out. Neither plays when Windows' *Animation
+effects* are off (Settings › Accessibility › Visual effects; read when BurnWarden starts).
 
 | Setting | What it does |
 |---|---|

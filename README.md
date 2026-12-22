@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/22 11:11:24.001503
++ Revised: 	2026/12/22 14:29:14.570651
 -->
 
 <div align="center">
@@ -25,7 +25,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="460" alt="BurnWarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the account and its plan, Max 5×, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
+<img src="assets/screenshots/meter.svg" width="460" alt="BurnWarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the plan, Max 5× (its multiple in gold), then the account, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
 [Why](#why-burnwarden) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-burnwarden) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -41,7 +41,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 Your plan's limits live on a web page you have to open, sign in to and refresh. BurnWarden shows the same figures in a small window and in the tray, and keeps them current by itself.
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
-- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button to use it. During a usage promotion such as 2× usage, the bottom line says so.
+- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button to use it. During a usage promotion such as 2× usage, the bottom line counts down to its end and the plan shows the boosted multiple (Max 5× reads Max 10×).
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows (one click on the pin) and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
 - **Polite to the service.** It asks every 5 minutes by default (or 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.

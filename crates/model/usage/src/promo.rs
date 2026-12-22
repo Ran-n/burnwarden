@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:11:23.805227
-+ Revised: 	2026/12/22 11:55:28.546136
++ Revised: 	2026/12/22 14:29:14.695824
 */
 
 //! Usage promotions (such as 2× usage over the holidays): the notice Claude Code shows under its
@@ -42,6 +42,21 @@ impl Promotion {
     pub fn headline(&self) -> &str {
         self.text.split('·').next().map_or(self.text.as_str(), str::trim)
     }
+
+    /// How many times the usage it gives ("Up to 2x usage" → 2), when the headline says; a
+    /// multiple of 1 or less is no boost and reads as none.
+    pub fn multiplier(&self) -> Option<u32> {
+        self.headline()
+            .split_whitespace()
+            .filter_map(|word| word.strip_suffix(['x', 'X', '×']))
+            .find_map(|digits| digits.parse::<u32>().ok())
+            .filter(|times| (2..=100).contains(times))
+    }
+}
+
+/// The largest usage multiple among the promotions on now.
+pub fn promotion_multiplier(promotions: &[Promotion]) -> Option<u32> {
+    promotions.iter().filter_map(Promotion::multiplier).max()
 }
 
 /// Reads the promotions on now (Strategy, so the session and the tests can use a fake); blocks,
@@ -132,6 +147,18 @@ mod tests {
         assert_eq!(promotions[0].text, "Two lines here");
         assert_eq!(promotions.len(), 2);
         assert_eq!((promotions[1].bar.as_deref(), promotions[1].text.chars().count()), (None, MAX_TEXT));
+    }
+
+    #[test]
+    fn the_multiple_is_read_from_the_headline() {
+        let notice = |text: &str| Promotion { bar: None, text: text.to_owned() };
+        assert_eq!(notice("Up to 2x usage until Jan 3, 4pm PT · Terms: clau.de/2x-terms").multiplier(), Some(2));
+        assert_eq!(notice("3× usage this weekend").multiplier(), Some(3));
+        for text in ["Double usage today", "1x usage", "x usage", "0x", "Terms apply"] {
+            assert_eq!(notice(text).multiplier(), None, "{text}");
+        }
+        assert_eq!(promotion_multiplier(&[notice("2x usage"), notice("3x usage"), notice("more")]), Some(3));
+        assert_eq!(promotion_multiplier(&[]), None);
     }
 
     #[test]

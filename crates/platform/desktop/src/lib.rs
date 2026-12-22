@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/20 01:09:48.206501
++ Revised: 	2026/12/22 14:29:14.724951
 */
 
 //! What the app needs from Windows: the logon entry, the installed-app record, replacing the
-//! running program, window stacking, cloaking, hiding, showing and moving, the console, and the
+//! running program, whether animations are on, window stacking, cloaking, hiding, showing and moving, the console, and the
 //! installer's running mark. Knows nothing of releases or signatures.
 
 mod autostart;
@@ -14,6 +14,7 @@ mod elevate;
 mod error_box;
 mod launch;
 mod leftovers;
+mod motion;
 mod probe;
 #[cfg(all(windows, feature = "test-window"))]
 pub mod real_input;
@@ -31,6 +32,7 @@ pub use elevate::{ERROR_CANCELLED, join_arguments, quote_argument, run_elevated}
 pub use error_box::show_error_box;
 pub use launch::launch_detached;
 pub use leftovers::remove_leftovers;
+pub use motion::shows_animations;
 pub use probe::probe_beside;
 pub use record::{Hive, RecordFields, UninstallEntry};
 pub use replace::{replace_program, schedule_removal};

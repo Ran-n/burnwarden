@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/22 10:24:44.654403
++ Revised: 	2026/12/22 14:29:14.892827
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
@@ -25,6 +25,8 @@ pub struct Figures<'a> {
     pub report: &'a UsageReport,
     pub account: Option<&'a Account>,
     pub clock: Clock,
+    /// The usage multiple of a promotion on now (2 for 2× usage), if one is.
+    pub boost: Option<u32>,
 }
 
 /// The blocks of `page`, top to bottom. `offer` is the free reset's line, shown on the Resets tab
@@ -42,9 +44,9 @@ pub fn content(page: Page, figures: Figures, offer: Option<AnyElement>, cx: &App
 /// narrow; while a limit is used up, the countdown to its reset instead. A report with neither
 /// limits nor an account says so.
 fn usage(figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElement> {
-    let Figures { language, report, account, clock } = figures;
+    let Figures { language, report, account, clock, boost } = figures;
     let mut blocks: Vec<AnyElement> =
-        account.map(|account| sections::account(language, account, cx)).into_iter().collect();
+        account.map(|account| sections::account(language, account, boost, cx)).into_iter().collect();
     if let Some(lockout) = usage::lockout(report) {
         blocks.push(locked::render(figures, lockout, offer, cx));
     } else if !report.limits.is_empty() {
@@ -59,7 +61,7 @@ fn usage(figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElemen
 
 /// Extra-usage credits and the linked API organisation, side by side.
 fn credits(figures: Figures, cx: &App) -> Vec<AnyElement> {
-    let Figures { language, report, account, clock } = figures;
+    let Figures { language, report, account, clock, .. } = figures;
     let api_org = account.and_then(|account| account.api_org.as_ref());
     let panels: Vec<AnyElement> = report
         .credits

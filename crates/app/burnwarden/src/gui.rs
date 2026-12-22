@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/21 17:40:53.559160
++ Revised: 	2026/12/22 14:29:14.632298
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -104,6 +104,8 @@ impl Launch {
         gpui_kit::init(cx);
         // The app outlives its window while hidden in the tray.
         cx.set_quit_mode(QuitMode::Explicit);
+        // GPUI doesn't read Windows' animation setting itself: About's pictures play only with it on.
+        cx.set_reduce_motion(!desktop::shows_animations());
         let composition::Wiring { services, settings, notice } = self.wiring;
         let session = cx.new(|cx| Session::new(services, settings, notice, cx));
         let updater = cx.new(|cx| Updater::new(self.update_services, session.clone(), cx));
