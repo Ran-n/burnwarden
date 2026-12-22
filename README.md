@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/22 10:24:43.595618
++ Revised: 	2026/12/22 11:11:24.001503
 -->
 
 <div align="center">
@@ -41,7 +41,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 Your plan's limits live on a web page you have to open, sign in to and refresh. BurnWarden shows the same figures in a small window and in the tray, and keeps them current by itself.
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
-- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button to use it.
+- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button to use it. During a usage promotion such as 2× usage, the bottom line says so.
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows (one click on the pin) and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
 - **Polite to the service.** It asks every 5 minutes by default (or 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
@@ -139,7 +139,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 - **No account of its own, no telemetry.** BurnWarden talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
 - **What it keeps.** Your settings in `%APPDATA%\Breren\burnwarden\config\settings.json`, a log (one file a day, the last 14) in `%APPDATA%\Breren\burnwarden\data\logs`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\burnwarden\cache\updates`. Your usage figures stay in memory and are gone when it quits.
-- **What Anthropic sees.** The same requests Claude Code makes for `/usage`, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads, with one exception you start yourself: when you press **Use reset** and then **Use it**, it asks the service to use that limit reset, as Claude Code's `/limit-reset` does. Nothing else on your account is ever changed.
+- **What Anthropic sees.** The same requests Claude Code makes for `/usage` and for its usage-promotion notices, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads, with one exception you start yourself: when you press **Use reset** and then **Use it**, it asks the service to use that limit reset, as Claude Code's `/limit-reset` does. Nothing else on your account is ever changed.
 
 ---
 

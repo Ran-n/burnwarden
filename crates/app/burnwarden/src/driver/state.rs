@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/22 10:35:03.472418
++ Revised: 	2026/12/22 11:11:24.054795
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -41,6 +41,7 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
         "notice": session.notice().map(|notice| format!("{notice:?}")),
         "meter": meter_state(session.meter()),
         "reset": reset_state(session),
+        "promotions": session.promotions().len(),
         "has_tray": session.has_tray(),
         "tray_area": tray_area,
         "update": update_state(updater),

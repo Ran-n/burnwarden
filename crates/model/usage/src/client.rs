@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/22 10:24:43.806196
++ Revised: 	2026/12/22 11:11:24.133048
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -65,6 +65,24 @@ impl AnthropicUsage {
             ("Accept", "application/json"),
         ];
         self.http.get(&format!("{}{path}", self.base), &headers, ANSWER_LIMIT)
+    }
+
+    /// POSTs JSON that only reads (a query sent as a body) with the sign-in, read like a GET's
+    /// answer: a refusal is a [`UsageError`].
+    pub(crate) fn post_reading(&self, path: &str, body: &[u8], limit: u64) -> Result<Vec<u8>, UsageError> {
+        let sign_in = self.current_sign_in()?;
+        let authorization = format!("Bearer {}", sign_in.token.reveal());
+        let headers = [
+            ("Authorization", authorization.as_str()),
+            ("anthropic-beta", BETA_HEADER),
+            ("x-app", APP_HEADER),
+            ("Accept", "application/json"),
+            ("Content-Type", "application/json"),
+        ];
+        let url = format!("{}{path}", self.base);
+        let reply =
+            self.http.post(&HttpPost { url: &url, headers: &headers, body, limit }).map_err(usage_error_from_http)?;
+        if reply.is_success() { Ok(reply.body) } else { Err(usage_error_from_http(HttpError::Status(reply.status))) }
     }
 
     /// POSTs JSON to `path` once with the sign-in. Unlike [`Self::get`], a refusal isn't read

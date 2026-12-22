@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.480322
-+ Revised: 	2026/12/22 10:24:43.707150
++ Revised: 	2026/12/22 11:11:24.080979
 */
 
 //! The usage the test driver's app shows: fixed figures from the repository's fixtures, with a
@@ -11,14 +11,18 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use chrono::{DateTime, Utc};
 use usage::{
-    Account, LimitKind, LinkedOrg, ResetError, UsageError, UsageReport, UsageSource, UseReset, parse_linked_org,
-    parse_prepaid_balance, parse_profile, parse_usage,
+    Account, LimitKind, LinkedOrg, Promotion, ReadPromotions, ResetError, UsageError, UsageReport, UsageSource,
+    UseReset, parse_linked_org, parse_prepaid_balance, parse_profile, parse_promotions, parse_usage,
 };
 
 const USAGE: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/usage.json");
 const PROFILE: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/profile.json");
 const ACCOUNT: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/account.json");
 const PREPAID: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/prepaid.json");
+const FLAGS: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/flags.json");
+
+/// Set to `on`, the stand-in reports the holiday 2× promotion; unset, none.
+pub const PROMOTION_VARIABLE: &str = "BURNWARDEN_UI_TEST_PROMOTION";
 
 /// The moment the fixture was taken: 1 h 48 min before the session resets.
 const NOW: &str = "2026-12-09T15:11:33Z";
@@ -140,6 +144,13 @@ fn spend_next_reset(report: &mut UsageReport) {
     }
     for limit in &mut report.limits {
         limit.percent = 0.;
+    }
+}
+
+impl ReadPromotions for StandInUsage {
+    fn promotions(&self) -> Result<Vec<Promotion>, UsageError> {
+        let is_on = std::env::var(PROMOTION_VARIABLE).is_ok_and(|wanted| wanted == "on");
+        if is_on { parse_promotions(FLAGS) } else { Ok(Vec::new()) }
     }
 }
 

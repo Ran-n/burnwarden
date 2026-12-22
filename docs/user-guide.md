@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/22 10:24:45.005968
++ Revised: 	2026/12/22 11:11:24.378811
 -->
 
 # BurnWarden user guide
@@ -83,7 +83,10 @@ When a limit is used up and a reset can be used, the **Usage** tab's countdown s
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
 
 Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
-again now. A tab with nothing to show says so.
+again now. While Anthropic runs a usage promotion, such as 2× usage over the holidays, its notice
+sits between them in green, in Anthropic's own words (English only), for example *Up to 2x usage
+until Jan 3, 4pm PT*. BurnWarden checks for one at start and then every three hours. A tab with
+nothing to show says so.
 
 The gauges are green and turn amber from 75 % and red from 90 % (or sooner when the service flags a limit); the credits bar follows the same colours.
 When a refresh fails, the last figures stay, with their time in the bottom line, and a red bar at the top says why.

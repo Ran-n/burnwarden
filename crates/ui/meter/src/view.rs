@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/22 10:24:44.712096
++ Revised: 	2026/12/22 11:11:24.215438
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -76,14 +76,20 @@ impl MeterView {
             .map(|at| tr_with(language, Text::NextTryAt, &[&format_clock(session.local(at))]));
         let updated = [updated, next_try].into_iter().flatten().collect::<Vec<_>>().join(" · ");
         let updated = words::sentence_case(&updated);
+        // A promotion on now, in Anthropic's words (English only), cut short to keep one line.
+        let promotion = session.promotions().first().map(|promotion| promotion.headline().to_owned());
+        let promotion = promotion
+            .map(|text| div().flex_1().min_w_0().truncate().text_center().text_color(cx.theme().success).child(text));
         let session = self.session.clone();
         div()
             .flex()
             .items_center()
             .justify_between()
+            .gap_2()
             .text_xs()
             .text_color(cx.theme().muted_foreground)
-            .child(div().child(updated))
+            .child(div().flex_none().child(updated))
+            .children(promotion)
             .child(
                 Button::new("refresh")
                     .xsmall()

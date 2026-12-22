@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/22 10:58:27.294724
++ Revised: 	2026/12/22 11:11:24.326434
 -->
 
 # BurnWarden design decisions
@@ -144,8 +144,10 @@ The Resets tab puts the button in its title's row, so the grants still fit the s
 
 Rejected: a reset picked by the user among several (the service is taken to refuse all but the next); using one automatically when a limit runs out (the user asked to be told and to click); an OS notification (the user asked for it on the Usage tab).
 
-## D22. Where a usage promotion can be read
+## D22. Usage promotions
 
-The user asked (2026-12-22) to know when a promotion such as 2× usage is on. During the Holiday 2026 promotion (December 21, 11am PT to January 3, 4pm PT: usage counts half against the session and weekly limits; [support article](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion)) every promotion field of the usage answer (`omelette_promotional`, `promo_credits`, `pace`, `indicator`, also with `kind_fountain=1` or `at_wall=1`) was null and no response header named it. Claude Code shows it from its remote feature flags: `POST https://api.anthropic.com/api/eval/sdk-zAZezfDKGoZuXXKe` (GrowthBook's remote evaluation behind Anthropic's API; an `/api/eval-authed/` twin takes the sign-in), whose feature `tengu_rate_limit_promo_notices` held `[{"bar": "seven_day", "text": "Up to 2x usage until Jan 3, 4pm PT · Terms apply: clau.de/2x-terms", "variant": "suggestion"}]`: the notice Claude Code puts under a usage bar (`bar` names the limit, as the usage answer's legacy fields do). Outside a promotion it is expected to be empty or off. The answer is about 320 KB of every flag, so reading it costs more than a usage refresh. The text is English only and Anthropic's own wording; the end date is inside it, not a field. Not built yet.
+The user asked (2026-12-22) to know when a promotion such as 2× usage is on. During the Holiday 2026 promotion (December 21, 11am PT to January 3, 4pm PT: usage counts half against the session and weekly limits; [support article](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion)) every promotion field of the usage answer (`omelette_promotional`, `promo_credits`, `pace`, `indicator`, also with `kind_fountain=1` or `at_wall=1`) was null and no response header named it. Claude Code shows it from its remote feature flags, and BurnWarden reads the same: `POST https://api.anthropic.com/api/eval-authed/sdk-zAZezfDKGoZuXXKe` with the sign-in and `{"attributes":{}}` (GrowthBook's remote evaluation behind Anthropic's API; it only evaluates flags), whose feature `tengu_rate_limit_promo_notices` held `[{"bar": "seven_day", "text": "Up to 2x usage until Jan 3, 4pm PT · Terms apply: clau.de/2x-terms", "variant": "suggestion"}]`. The sign-in decides it: without one, or with only made-up attributes (`subscriptionType`, `platform`), the flag is off. A flag that is off or missing means no promotion.
 
-The same date also showed the promotion's one-time reset as an ordinary grant in `cedar_ember` (*One full limit reset (December 2026)*, use by December 24, 11:59pm PT), which BurnWarden already lists and can use (D21).
+The answer holds every flag (about 320 KB), so it is read at start and then every three hours (`session::PROMOTIONS_EVERY`), off the UI thread; a failed read keeps the last notices and is only logged, since no figure depends on it. Each notice is cleaned to one plain line of at most 200 characters. The first one's headline, its text before the first "·" (the terms link), goes in the usage tabs' bottom line in the app's green, between when the figures came and Refresh, cut short with an ellipsis in a narrow window: the Usage tab has no height to spare at the smallest size. The text is Anthropic's, in English only, with the end date inside it. The test stand-in shows the holiday notice from `crates/model/usage/tests/fixtures/flags.json` with `BURNWARDEN_UI_TEST_PROMOTION=on`.
+
+The same date also showed the promotion's one-time reset as an ordinary grant in `cedar_ember` (*One full limit reset (December 2026)*, use by December 24, 11:59pm PT), which BurnWarden lists and can use (D21).

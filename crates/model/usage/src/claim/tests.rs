@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.669480
-+ Revised: 	2026/12/22 10:35:03.245254
++ Revised: 	2026/12/22 11:11:24.106600
 */
 
 use std::sync::{Arc, Mutex};
@@ -182,4 +182,19 @@ fn nothing_is_posted_without_an_organisation_or_with_an_odd_grant() {
 fn a_reason_that_isnt_a_plain_word_is_not_shown() {
     assert_eq!(refusal_reason(br#"{"error":{"code":"<b>bad</b>"}}"#), None);
     assert_eq!(refusal_reason(b"not json"), None);
+}
+
+#[test]
+fn promotions_are_asked_with_the_sign_in_and_a_refusal_is_a_usage_error() {
+    use crate::ReadPromotions;
+    let flags = r#"{"features":{"tengu_rate_limit_promo_notices":{"on":true,"value":[{"text":"2x"}]}}}"#;
+    let fake = service(reply(200, flags));
+    let usage = AnthropicUsage::new("https://api.test", Arc::new(Signed), fake.clone());
+    assert_eq!(usage.promotions().unwrap()[0].text, "2x");
+    let posted = fake.posted.lock().unwrap();
+    assert_eq!(posted[0].url, "https://api.test/api/eval-authed/sdk-zAZezfDKGoZuXXKe");
+    assert!(posted[0].headers.iter().any(|(name, value)| name == "Authorization" && value == "Bearer tok"));
+    let refused = service(reply(401, ""));
+    let usage = AnthropicUsage::new("https://api.test", Arc::new(Signed), refused);
+    assert_eq!(usage.promotions(), Err(UsageError::SignInExpired));
 }

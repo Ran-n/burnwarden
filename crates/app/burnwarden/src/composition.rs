@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/22 10:24:43.635121
++ Revised: 	2026/12/22 11:11:24.028513
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -14,7 +14,10 @@ use network::{HttpOptions, UreqHttp};
 use session::{Clock, Notice, Services};
 use settings::{JsonSettingsFile, Settings, SettingsError, SettingsStore};
 use sign_in::CredentialsFile;
-use usage::{API_BASE, AnthropicUsage, CLAUDE_CODE_FALLBACK_VERSION, UsageSource, UseReset, claude_code_user_agent};
+use usage::{
+    API_BASE, AnthropicUsage, CLAUDE_CODE_FALLBACK_VERSION, ReadPromotions, UsageSource, UseReset,
+    claude_code_user_agent,
+};
 
 use crate::paths::AppPaths;
 
@@ -43,20 +46,20 @@ pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
     // A file that couldn't be read may still hold the user's settings: never save defaults over it.
     let store: Arc<dyn SettingsStore> =
         if notice == Some(Notice::SettingsUnreadable) { Arc::new(LeftAlone) } else { settings_file };
-    let (usage, resets) = usage_source()?;
-    let services = Services { logon: crate::logon::sync(), settings: store, usage, resets, clock: clock() };
+    let (usage, resets, promotions) = usage_source()?;
+    let services = Services { logon: crate::logon::sync(), settings: store, usage, resets, promotions, clock: clock() };
     Ok(Wiring { services, settings, notice })
 }
 
 /// Where usage is read and resets are used: the real service with Claude Code's sign-in; under
 /// the test driver the stand-in, so no test can ever use a real reset.
-type UsageServices = (Arc<dyn UsageSource>, Arc<dyn UseReset>);
+type UsageServices = (Arc<dyn UsageSource>, Arc<dyn UseReset>, Arc<dyn ReadPromotions>);
 
 fn usage_source() -> Result<UsageServices, String> {
     #[cfg(debug_assertions)]
     if crate::driver::is_active() {
         let stand_in = Arc::new(crate::stand_in::StandInUsage::from_env());
-        return Ok((stand_in.clone(), stand_in));
+        return Ok((stand_in.clone(), stand_in.clone(), stand_in));
     }
     let sign_in = CredentialsFile::for_user().ok_or("no home folder was found for this user")?;
     tracing::info!(target: "burnwarden", "reading Claude Code's sign-in");
@@ -69,7 +72,7 @@ fn usage_source() -> Result<UsageServices, String> {
         https_only: true,
     });
     let service = Arc::new(AnthropicUsage::new(API_BASE, Arc::new(sign_in), Arc::new(http)));
-    Ok((service.clone(), service))
+    Ok((service.clone(), service.clone(), service))
 }
 
 /// The real time; under the test driver the stand-in's fixed moment.

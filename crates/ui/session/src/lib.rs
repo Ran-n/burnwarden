@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/22 10:35:03.125898
++ Revised: 	2026/12/22 11:11:24.241745
 */
 
 //! The running app's state, shared by every screen.
@@ -15,6 +15,7 @@ mod hiding;
 mod meter;
 mod notice;
 mod preferences;
+mod promotions;
 mod reset_use;
 mod save_order;
 mod services;
@@ -26,6 +27,7 @@ pub use clock::Clock;
 pub use hiding::{HideRequested, LogonChoice, LogonSync};
 pub use meter::MeterState;
 pub use notice::Notice;
+pub use promotions::PROMOTIONS_EVERY;
 pub use reset_use::{Check, ResetUse};
 pub use services::Services;
 
@@ -36,6 +38,7 @@ pub struct Session {
     system_language: Language,
     meter: MeterState,
     reset_use: ResetUse,
+    promotions: promotions::PromotionsState,
     /// A report on its way set out before something it should show (a reset); one more follows it.
     wants_refresh_again: bool,
     notice: Option<Notice>,
@@ -58,6 +61,7 @@ impl Session {
             system_language: system_language(),
             meter: MeterState::default(),
             reset_use: ResetUse::default(),
+            promotions: promotions::PromotionsState::default(),
             wants_refresh_again: false,
             notice,
             hiding: hiding::HidingState::default(),
@@ -68,6 +72,7 @@ impl Session {
         };
         session.sync_logon(cx);
         session.refresh_now(cx);
+        session.start_promotion_checks(cx);
         session
     }
 

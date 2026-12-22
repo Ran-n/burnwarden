@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/22 10:35:03.053854
++ Revised: 	2026/12/22 11:11:24.268744
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -229,6 +229,7 @@ impl Session {
     /// Stops the timer; called when quitting.
     pub fn stop(&mut self) {
         self.refresh_timer = None;
+        self.promotions.checker = None;
         self.background.clear();
     }
 }
