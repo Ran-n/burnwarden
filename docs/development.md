@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/22 11:11:24.352934
++ Revised: 	2026/12/22 11:32:36.127599
 -->
 
 # BurnWarden development guide
@@ -60,8 +60,9 @@ Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/th
 cargo run                                   # the app (a build from source: it never updates itself)
 cargo test --workspace                      # every unit and integration test
 cargo clippy --workspace --all-targets -- -D warnings
-cargo clippy -p burnwarden-ui-tests --test rendered --test desktop_real -- -D warnings   # --all-targets skips test = false targets
+cargo clippy -p burnwarden-ui-tests --test rendered --test desktop_real --test installed -- -D warnings   # --all-targets skips test = false targets
 cargo fmt --all                             # width 120, see rustfmt.toml
+cargo audit                                 # known vulnerabilities fail; "unmaintained" notices are read at each release
 ```
 
 The command line (`--help`, `--version`, `--minimized` and its errors) is in English only: it's for scripts and developers, while everything a user meets in the window, the tray and the start-up dialogs is translated.
@@ -159,7 +160,7 @@ The test script installs into a scratch folder under `target/` and deletes nothi
 **Steps:**
 
 1. Run every test group (`cargo test --workspace`, the rendered tests, the real-input tests, the installed-copy tests and `test-installer.ps1`), update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
-2. The `release` workflow checks the tag against `Cargo.toml` and that `CHANGELOG.md` has its section, runs the `ci` checks (format, Clippy, tests), builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 8: the two programs and their bridge copies, each with its `.b3`).
+2. The `release` workflow checks the tag against `Cargo.toml` and that `CHANGELOG.md` has its section, runs the `ci` checks (format, dependency audit, Clippy, tests), builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 8: the two programs and their bridge copies, each with its `.b3`).
 3. Download the draft's files; `b3sum --check` each `.b3` and `gh attestation verify <file> --repo Ran-n/burnwarden` each program (it prints nothing when its output isn't a terminal: go by the exit code, 0 is verified). Sign nothing that fails either check.
 
    Then look at the draft as a user would, before publishing it: install the setup, start the installed and the portable program from cold while capturing the screen many times a second, and check that no blank or default window shows first and that the icon is right on the program, the window's taskbar button and the tray, in light and dark. With the computer locked, a throwaway workflow on a trial branch can do it on GitHub's `windows-2022` runner, as was done for 0.5.0: `gh release download` sees a draft only with `contents: write`; `CopyFromScreen` captures the desktop; upload the captures as an artifact, then delete the branch. No one is signed in to Claude Code there, so the red *isn't signed in* bar is expected. The 0.5.0 look covered the light scheme only.

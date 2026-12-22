@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/21 17:40:52.486971
++ Revised: 	2026/12/22 11:32:13.680763
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -106,7 +106,7 @@ impl Installed {
 
     /// The forge's latest release is `version`, with the test installer as its setup, signed by the test key.
     pub fn publish(&self, world: &World, version: &semver::Version) -> Result<(), String> {
-        let name = asset_name(&version, Target::WindowsX86_64, Form::Setup);
+        let name = asset_name(version, Target::WindowsX86_64, Form::Setup);
         let bytes = std::fs::read(&world.setup).map_err(|e| e.to_string())?;
         let digests = digest(&bytes);
         let comment = statement(version, &name, &digests.blake3_hex());

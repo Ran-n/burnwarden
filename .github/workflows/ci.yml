@@ -1,11 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/21 17:40:53.447798
+#+ Revised: 	2026/12/22 11:32:25.835256
 # ------------------------------------------------------------------------------
 
 # On every push to main and every pull request (and before every release, called by release.yml): formatting,
-# Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
+# a dependency audit, Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
 # targets), and the whole unit and integration test suite. The rendered UI tests need a real
 # desktop session and run on the maintainer's machine before each release (docs/development.md); the
 # real-input ones can also run on demand on GitHub (desktop-real.yml).
@@ -40,6 +40,13 @@ jobs:
         run: |
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo clippy --locked -p burnwarden-ui-tests --test rendered --test desktop_real --test installed -- -D warnings
+      # Fails on a known vulnerability in any dependency; "unmaintained" and "unsound" notices are
+      # warnings (most come from GPUI's own dependencies) and are read at each release instead.
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2
+        with:
+          tool: cargo-audit
+      - name: Audit dependencies
+        run: cargo audit
       - name: Credits name every library shipped
         run: python packaging/credits/render.py --check
       - name: Tests
