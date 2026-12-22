@@ -797,7 +797,7 @@ checksum = "87a0cf66fd1eb2fb7b822cb78370d82303750809bc6ba855f3f58e517d3238db"
 
 [[package]]
 name = "burnwarden"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "blake3",
  "burnwarden-desktop",
@@ -830,14 +830,14 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-asset-name"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-update",
 ]
 
 [[package]]
 name = "burnwarden-desktop"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "self-replace",
  "tempfile",
@@ -848,7 +848,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-network"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "thiserror 2.0.21",
  "tracing",
@@ -857,7 +857,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-settings"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -868,7 +868,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-sign"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-update",
  "minisign-verify",
@@ -880,7 +880,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-sign-in"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "directories",
@@ -892,7 +892,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-single-instance"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "tempfile",
  "tracing",
@@ -900,11 +900,11 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-test-forge"
-version = "0.5.0"
+version = "0.6.0"
 
 [[package]]
 name = "burnwarden-tray"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "ksni",
  "png 0.17.16",
@@ -914,7 +914,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-meter"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-network",
  "burnwarden-settings",
@@ -928,7 +928,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-session"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-network",
  "burnwarden-settings",
@@ -941,7 +941,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-settings"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-settings",
  "burnwarden-ui-session",
@@ -954,7 +954,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-shared"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-network",
  "burnwarden-settings",
@@ -967,7 +967,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-tests"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "burnwarden-desktop",
@@ -981,7 +981,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-updates"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-network",
  "burnwarden-settings",
@@ -996,7 +996,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-ui-workspace"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-desktop",
  "burnwarden-settings",
@@ -1012,7 +1012,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-update"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "blake2",
@@ -1033,7 +1033,7 @@ dependencies = [
 
 [[package]]
 name = "burnwarden-usage"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "burnwarden-network",
  "burnwarden-sign-in",
