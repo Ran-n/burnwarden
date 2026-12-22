@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/22 11:11:24.241745
++ Revised: 	2026/12/22 11:23:17.797626
 */
 
 //! The running app's state, shared by every screen.
@@ -27,7 +27,6 @@ pub use clock::Clock;
 pub use hiding::{HideRequested, LogonChoice, LogonSync};
 pub use meter::MeterState;
 pub use notice::Notice;
-pub use promotions::PROMOTIONS_EVERY;
 pub use reset_use::{Check, ResetUse};
 pub use services::Services;
 

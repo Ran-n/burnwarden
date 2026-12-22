@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 11:11:23.972856
++ Revised: 	2026/12/22 11:23:17.666771
 -->
 
 # Changelog
@@ -15,7 +15,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 ### Added
 
 - Added a **Use reset** button: on the Resets tab, and in the Usage tab's countdown when a limit is used up and a free reset is waiting. It asks to confirm, uses the reset the service names as next, never retries, refreshes the figures, and says whether it was used, refused or not known yet, in English and Spanish
-- Added the usage promotion on now, such as 2× usage over the holidays, in the usage tabs' bottom line, read from the same notice Claude Code shows, at start and every three hours
+- Added the usage promotion on now, such as 2× usage over the holidays, in the usage tabs' bottom line, read from the same notice Claude Code shows, at start and every three hours, and while one is on only around its end
 - Added the rendered tests for using a reset (used, and refused) on the test stand-in, and unit tests for the request and every kind of answer
 - Added a message when the installer an update started stops part-way, with its log and the release page, and one when it can't be started at all, in English and Spanish
 - Added the installed-copy tests: a real installation, updated through its installer from the banner, and finishing an older updater's update of BurnWarden and of claudemeter; the release workflow runs them

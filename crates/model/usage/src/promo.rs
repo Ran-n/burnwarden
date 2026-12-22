@@ -1,13 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:11:23.805227
-+ Revised: 	2026/12/22 11:11:23.805227
++ Revised: 	2026/12/22 11:23:17.752682
 */
 
 //! Usage promotions (such as 2× usage over the holidays): the notice Claude Code shows under its
 //! usage bars, read from its remote feature flags, since the usage answer doesn't carry it.
 
+mod ends;
+
 use serde_json::Value;
+
+pub use ends::{CHECK_WHILE_NONE, CHECK_WHILE_ON, next_promotion_check};
 
 use crate::UsageError;
 use crate::client::AnthropicUsage;

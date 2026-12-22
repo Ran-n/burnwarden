@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:11:23.831658
-+ Revised: 	2026/12/22 11:11:23.831658
++ Revised: 	2026/12/22 11:23:17.832615
 */
 
-//! Usage promotions on now (2× usage and the like), checked at start and then every few hours:
-//! they last days, and the answer that holds them is large. A failed check keeps the last notices
-//! and is only logged, since nothing about the usage figures depends on it.
+//! Usage promotions on now (2× usage and the like), checked at start, then every few hours while
+//! none is on and only around its end while one is (another won't start meanwhile); the answer
+//! that holds them is large. A failed check keeps the last notices and is only logged, since
+//! nothing about the usage figures depends on it.
 
 use std::time::Duration;
 
@@ -18,9 +19,6 @@ use usage::{Promotion, ReadPromotions, UsageError};
 use crate::Session;
 
 const LOG: &str = "burnwarden::promotions";
-
-/// How often promotions are checked.
-pub const PROMOTIONS_EVERY: Duration = Duration::from_secs(3 * 60 * 60);
 
 /// The notices last read, and the loop that reads them.
 #[derive(Default)]
@@ -39,20 +37,22 @@ impl Session {
         &self.promotions.shown
     }
 
-    /// Starts the checks: one now, then one every [`PROMOTIONS_EVERY`] for as long as the session.
+    /// Starts the checks: one now, then as [`usage::next_promotion_check`] says, for as long as the
+    /// session.
     pub(crate) fn start_promotion_checks(&mut self, cx: &mut Context<Self>) {
         let source = self.services.promotions.clone();
         self.promotions.checker = Some(cx.spawn(async move |this, cx| {
             let mut read = cx.background_spawn(read_promotions(source.clone())).await;
             // Ends when the session does.
-            while this.update(cx, |session, cx| session.take_promotions(read, cx)).is_ok() {
-                cx.background_executor().timer(PROMOTIONS_EVERY).await;
+            while let Ok(wait) = this.update(cx, |session, cx| session.take_promotions(read, cx)) {
+                cx.background_executor().timer(wait).await;
                 read = cx.background_spawn(read_promotions(source.clone())).await;
             }
         }));
     }
 
-    fn take_promotions(&mut self, read: Result<Vec<Promotion>, UsageError>, cx: &mut Context<Self>) {
+    /// Keeps what was read, and says how long until the next check.
+    fn take_promotions(&mut self, read: Result<Vec<Promotion>, UsageError>, cx: &mut Context<Self>) -> Duration {
         match read {
             Ok(promotions) => {
                 if promotions != self.promotions.shown {
@@ -63,5 +63,8 @@ impl Session {
             }
             Err(error) => tracing::warn!(target: LOG, %error, "promotions not read; the last ones stay"),
         }
+        let wait = usage::next_promotion_check(&self.promotions.shown, self.now());
+        tracing::debug!(target: LOG, minutes = wait.as_secs() / 60, "next promotion check");
+        wait
     }
 }

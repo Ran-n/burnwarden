@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/22 11:11:24.378811
++ Revised: 	2026/12/22 11:23:17.910427
 -->
 
 # BurnWarden user guide
@@ -85,7 +85,7 @@ limit (Claude Code, chats, …). Turning it off in **Settings › General** hide
 Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
 again now. While Anthropic runs a usage promotion, such as 2× usage over the holidays, its notice
 sits between them in green, in Anthropic's own words (English only), for example *Up to 2x usage
-until Jan 3, 4pm PT*. BurnWarden checks for one at start and then every three hours. A tab with
+until Jan 3, 4pm PT*. BurnWarden checks for one at start, then every three hours; while one is on, only around the end its notice gives. A tab with
 nothing to show says so.
 
 The gauges are green and turn amber from 75 % and red from 90 % (or sooner when the service flags a limit); the credits bar follows the same colours.
