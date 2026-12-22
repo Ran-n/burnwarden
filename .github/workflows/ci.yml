@@ -1,14 +1,13 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/22 12:03:22.339029
+#+ Revised: 	2026/12/22 12:34:02.491368
 # ------------------------------------------------------------------------------
 
-# On every push to main and every pull request (and before every release, called by release.yml): formatting,
-# a dependency audit, Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
-# targets), and the whole unit and integration test suite. The rendered UI tests need a real
-# desktop session and run on the maintainer's machine before each release (docs/development.md); the
-# real-input ones can also run on demand on GitHub (desktop-real.yml).
+# On every push to main and every pull request (and before every release, called by release.yml): the checks
+# in packaging/ci.sh, which the maintainer runs on this PC before pushing (docs/development.md). The rendered UI
+# tests need a real desktop session and run on the maintainer's machine before each release; the real-input
+# ones can also run on demand on GitHub (desktop-real.yml).
 name: ci
 
 on:
@@ -34,20 +33,10 @@ jobs:
         with:
           persist-credentials: false
       # rustup on the runner installs the toolchain rust-toolchain.toml pins.
-      - name: Format
-        run: cargo fmt --all --check
-      - name: Clippy
-        run: |
-          cargo clippy --locked --workspace --all-targets -- -D warnings
-          cargo clippy --locked -p burnwarden-ui-tests --test rendered --test desktop_real --test installed -- -D warnings
-      # Fails on a known vulnerability in any dependency; "unmaintained" and "unsound" notices are
+      # cargo-audit fails on a known vulnerability in any dependency; "unmaintained" and "unsound" notices are
       # warnings (most come from GPUI's own dependencies) and are read at each release instead.
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2
         with:
           tool: cargo-audit
-      - name: Audit dependencies
-        run: cargo audit
-      - name: Licence texts are up to date
-        run: python packaging/credits/render.py --check
-      - name: Tests
-        run: cargo test --locked --workspace
+      - name: Checks
+        run: bash packaging/ci.sh

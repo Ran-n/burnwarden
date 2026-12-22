@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.675329
-+ Revised: 	2026/12/22 11:55:27.332437
++ Revised: 	2026/12/22 12:34:02.619835
 -->
 
 Thank you for your interest in contributing.
@@ -52,7 +52,7 @@ Open an issue and include:
 1. Fork the repository
 2. Branch from `main`
 3. Make your change, with tests of every kind it touches: a bug fix starts with a test that fails without it
-4. Check that `cargo test --workspace` and `cargo clippy --workspace --all-targets` pass with no warnings; for a change to what the window shows, also run the rendered UI tests (`cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test rendered`, Windows) and review any baseline they rewrite ([docs/development.md](docs/development.md#rendered-ui-tests))
+4. Run `bash packaging/ci.sh` from the repository root: it runs the same checks as CI (format, Clippy with no warnings, `cargo audit`, licence texts, the test suite) and must pass; for a change to what the window shows, also run the rendered UI tests (`cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test rendered`, Windows) and review any baseline they rewrite ([docs/development.md](docs/development.md#rendered-ui-tests))
 5. Commit following the style below
 6. Open a pull request against `main` and describe *why* the change is needed
 
