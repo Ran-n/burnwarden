@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/15 20:03:08.801166
++ Revised: 	2026/12/22 10:35:03.472418
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -40,6 +40,7 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
         "language": session.language().code(),
         "notice": session.notice().map(|notice| format!("{notice:?}")),
         "meter": meter_state(session.meter()),
+        "reset": reset_state(session),
         "has_tray": session.has_tray(),
         "tray_area": tray_area,
         "update": update_state(updater),
@@ -72,6 +73,27 @@ fn meter_state(meter: &session::MeterState) -> Value {
         "shown_problem": meter.shown_problem().map(|problem| format!("{problem:?}")),
         "refreshing": meter.is_refreshing,
         "refreshes": meter.refreshes,
+    })
+}
+
+fn reset_state(session: &session::Session) -> Value {
+    let state = match session.reset_use() {
+        session::ResetUse::Idle => "idle".to_owned(),
+        session::ResetUse::Confirming(_) => "confirming".to_owned(),
+        session::ResetUse::Using(_) => "using".to_owned(),
+        session::ResetUse::Checking(_) => "checking".to_owned(),
+        session::ResetUse::Used { .. } => "used".to_owned(),
+        session::ResetUse::Failed(error) => format!("failed {error:?}"),
+    };
+    let max_percent = session
+        .meter()
+        .report
+        .as_ref()
+        .map(|report| report.limits.iter().map(|limit| limit.percent).fold(0., f64::max));
+    json!({
+        "offered": session.usable_reset().and_then(|grant| grant.id.clone()),
+        "state": state,
+        "max_percent": max_percent,
     })
 }
 

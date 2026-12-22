@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/20 01:09:48.649159
++ Revised: 	2026/12/22 10:35:03.053854
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -138,6 +138,7 @@ impl Session {
     fn finish_refresh(&mut self, fetched: Fetched, cx: &mut Context<Self>) {
         self.meter.is_refreshing = false;
         self.meter.refreshes += 1;
+        let has_new_report = fetched.report.is_ok();
         match fetched.report {
             Ok(report) => {
                 tracing::info!(target: LOG, limits = report.limits.len(), "usage updated");
@@ -154,8 +155,26 @@ impl Session {
             }
         }
         self.take_account(fetched.account);
-        self.schedule_refresh(cx);
+        // Only new figures can say what became of a reset; the old ones stay shown on a failure.
+        if has_new_report {
+            self.follow_reset_use();
+        }
+        if std::mem::take(&mut self.wants_refresh_again) {
+            self.refresh(cx);
+        } else {
+            self.schedule_refresh(cx);
+        }
         cx.notify();
+    }
+
+    /// Asks for usage as soon as possible: now, or straight after the refresh under way, which set
+    /// out too early to show what just changed.
+    pub(crate) fn refresh_soon(&mut self, cx: &mut Context<Self>) {
+        if self.meter.is_refreshing {
+            self.wants_refresh_again = true;
+        } else {
+            self.refresh(cx);
+        }
     }
 
     /// Keeps a fresh account read, filled from the last one where it missed a part; a failed one

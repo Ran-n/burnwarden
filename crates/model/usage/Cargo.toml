@@ -1,12 +1,12 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:26.215979
-#+ Revised: 	2026/12/15 20:03:10.177179
+#+ Revised: 	2026/12/22 10:35:02.722015
 # ------------------------------------------------------------------------------
 
 [package]
 name = "burnwarden-usage"
-description = "Claude plan usage: the limits, credits and account read from Anthropic's usage service, parsed tolerantly, and when to ask again"
+description = "Claude plan usage: the limits, credits and account read from Anthropic's usage service, parsed tolerantly, when to ask again, and using a limit reset when the user asks"
 version.workspace = true
 edition.workspace = true
 
@@ -18,6 +18,7 @@ network.workspace = true
 sign_in.workspace = true
 chrono.workspace = true
 serde_json.workspace = true
+getrandom.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

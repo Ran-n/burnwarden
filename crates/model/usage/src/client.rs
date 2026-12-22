@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/15 20:03:10.208805
++ Revised: 	2026/12/22 10:24:43.806196
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
 
 use std::sync::Arc;
 
-use network::{HttpClient, HttpError};
+use network::{HttpClient, HttpError, HttpPost, HttpReply};
 use sign_in::{ReadSignIn, SignIn, SignInError};
 
 use crate::{
@@ -46,7 +46,7 @@ impl AnthropicUsage {
 
     /// GETs `path` with the sign-in. A refused sign-in reads the file once more (Claude Code may
     /// have renewed it meanwhile) and tries again; a second refusal means it has expired.
-    fn get(&self, path: &str) -> Result<Vec<u8>, UsageError> {
+    pub(crate) fn get(&self, path: &str) -> Result<Vec<u8>, UsageError> {
         match self.get_once(path, &self.current_sign_in()?) {
             Err(HttpError::Status(401 | 403)) => {
                 tracing::info!(target: "burnwarden::usage", "sign-in refused; reading it again");
@@ -65,6 +65,22 @@ impl AnthropicUsage {
             ("Accept", "application/json"),
         ];
         self.http.get(&format!("{}{path}", self.base), &headers, ANSWER_LIMIT)
+    }
+
+    /// POSTs JSON to `path` once with the sign-in. Unlike [`Self::get`], a refusal isn't read
+    /// again and retried: the request changes something. The outer error means nothing was sent.
+    pub(crate) fn post(&self, path: &str, body: &[u8]) -> Result<Result<HttpReply, HttpError>, UsageError> {
+        let sign_in = self.current_sign_in()?;
+        let authorization = format!("Bearer {}", sign_in.token.reveal());
+        let headers = [
+            ("Authorization", authorization.as_str()),
+            ("anthropic-beta", BETA_HEADER),
+            ("x-app", APP_HEADER),
+            ("Accept", "application/json"),
+            ("Content-Type", "application/json"),
+        ];
+        let url = format!("{}{path}", self.base);
+        Ok(self.http.post(&HttpPost { url: &url, headers: &headers, body, limit: ANSWER_LIMIT }))
     }
 
     /// The sign-in from the file; an expired one isn't sent at all.

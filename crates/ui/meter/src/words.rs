@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/21 13:39:33.736226
++ Revised: 	2026/12/22 10:35:03.334723
 */
 
 //! What each limit, plan and problem is called on screen.
 
+use session::ResetUse;
 use settings::Language;
 use ui::{Text, format_percent, http_reason, tr, tr_with};
-use usage::{Account, Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
+use usage::{Account, Credits, LimitKind, Plan, ResetError, UsageError, UsageReport, UsageShare};
 
 /// A surface of the weekly breakdown: product names stay as the service sends them; "other" is
 /// translated.
@@ -66,6 +67,35 @@ pub fn problem_text(language: Language, problem: &UsageError) -> String {
     }
 }
 
+/// What became of using a reset, in the user's words; `None` while nothing was tried.
+pub fn reset_outcome(language: Language, state: &ResetUse) -> Option<String> {
+    let text = match state {
+        ResetUse::Idle | ResetUse::Confirming(_) => return None,
+        ResetUse::Using(_) | ResetUse::Checking(_) => tr(language, Text::ResetUsing).to_owned(),
+        ResetUse::Used { .. } => tr(language, Text::ResetDone).to_owned(),
+        ResetUse::Failed(ResetError::NotSent(problem)) => problem_text(language, problem),
+        ResetUse::Failed(ResetError::Unconfirmed(_)) => tr(language, Text::ResetUnconfirmed).to_owned(),
+        ResetUse::Failed(ResetError::Refused(reason)) => {
+            tr_with(language, Text::ResetRefused, &[tr(language, refusal_reason(reason))])
+        }
+    };
+    Some(text)
+}
+
+/// The service's reason for refusing a reset, for the ones with words; the code itself is English
+/// in every language, so any other is said plainly and left to the log.
+fn refusal_reason(reason: &str) -> Text {
+    match reason {
+        "not_next_grant" => Text::ReasonResetNotNext,
+        usage::NOT_UNDERSTOOD => Text::ReasonResetNotUnderstood,
+        "no_grant" | "unknown_grant" | "stale_grant" | "claim_lapsed" => Text::ReasonResetGone,
+        other => {
+            tracing::info!(target: "burnwarden::meter", reason = other, "a reset refusal with no words yet");
+            Text::ReasonResetOther
+        }
+    }
+}
+
 /// Whether credits are on, and if not why, in the user's words where the reason is known.
 pub fn credits_state(language: Language, credits: &Credits) -> String {
     if credits.is_enabled {
@@ -119,6 +149,31 @@ mod tests {
 
     fn limit(kind: LimitKind, percent: f64) -> Limit {
         Limit { kind, percent, resets_at: None, severity: Severity::Normal }
+    }
+
+    #[test]
+    fn nothing_is_said_before_a_reset_is_sent() {
+        assert_eq!(reset_outcome(EN, &ResetUse::Idle), None);
+        assert_eq!(reset_outcome(EN, &ResetUse::Confirming("a".to_owned())), None);
+    }
+
+    #[test]
+    fn each_outcome_of_a_reset_has_its_words() {
+        let used = ResetUse::Used { shown_at_refresh: 1 };
+        assert_eq!(reset_outcome(EN, &used).as_deref(), Some("Reset used: your limits are clear again."));
+        let wrong = ResetUse::Failed(ResetError::Refused(usage::NOT_UNDERSTOOD.to_owned()));
+        assert!(reset_outcome(EN, &wrong).unwrap().contains("didn't understand"));
+        let refused = ResetUse::Failed(ResetError::Refused("not_next_grant".to_owned()));
+        assert_eq!(
+            reset_outcome(Language::Spanish, &refused).as_deref(),
+            Some("No se usó el reinicio: el servicio usa sus reinicios en otro orden")
+        );
+        let unknown = ResetUse::Failed(ResetError::Refused("the service answered 404".to_owned()));
+        assert_eq!(reset_outcome(EN, &unknown).as_deref(), Some("The reset wasn't used: the service refused it"));
+        let unclear = ResetUse::Failed(ResetError::Unconfirmed("timed out".to_owned()));
+        assert!(reset_outcome(EN, &unclear).unwrap().starts_with("It isn't known"));
+        let not_sent = ResetUse::Failed(ResetError::NotSent(UsageError::SignInExpired));
+        assert_eq!(reset_outcome(EN, &not_sent), Some(problem_text(EN, &UsageError::SignInExpired)));
     }
 
     #[test]

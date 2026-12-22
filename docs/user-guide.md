@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/21 17:40:54.418920
++ Revised: 	2026/12/22 10:24:45.005968
 -->
 
 # BurnWarden user guide
@@ -67,8 +67,17 @@ A model's own week used up keeps the gauges, since the other models still work.
 **Resets** shows:
 
 - **Limit resets:** resets your plan has granted (for example for a new model's launch). Each one
-  wipes some limits once, when you use it from Claude Code; BurnWarden shows how many are left
-  and the date to use them by, and marks used ones *Used*. It never uses one itself.
+  wipes some limits once, when you use it; BurnWarden shows how many are left and the date to use
+  them by, and marks used ones *Used*.
+- **Use reset**, beside the title, when one can be used now. Anthropic's service takes resets in
+  its own order, so the button always uses the one it names as next. It asks first (*Use … now?
+  It can't be undone.*): **Use it** sends the request once, **Not now** leaves it. The figures
+  refresh straight after, and a line says what happened: used, refused (with the service's
+  reason), or not known yet, in which case the figures settle it. BurnWarden never uses a reset
+  unless you press both buttons.
+
+When a limit is used up and a reset can be used, the **Usage** tab's countdown says so too:
+**Free reset available: *name*** with the same **Use reset** button.
 
 **Activity** shows **This week by where you used Claude:** each surface's share of the weekly
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.

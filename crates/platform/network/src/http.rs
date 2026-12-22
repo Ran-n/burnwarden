@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.399433
-+ Revised: 	2026/12/21 13:39:33.504034
++ Revised: 	2026/12/22 10:24:44.274293
 */
 
 //! A small HTTP client for callers that need headers, size caps, streaming and named failures.
@@ -53,11 +53,38 @@ pub struct HttpBody {
     pub reader: Box<dyn Read + Send>,
 }
 
-/// GET requests.
+/// A POST's answer, whatever its status: a refusal's body names why, so it isn't turned into an
+/// error.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HttpReply {
+    pub status: u16,
+    pub body: Vec<u8>,
+}
+
+impl HttpReply {
+    pub fn is_success(&self) -> bool {
+        (200..300).contains(&self.status)
+    }
+}
+
+/// A JSON POST: where, with which headers (never logged), what, and the most of an answer read.
+#[derive(Debug, Clone, Copy)]
+pub struct HttpPost<'a> {
+    pub url: &'a str,
+    pub headers: &'a [(&'a str, &'a str)],
+    pub body: &'a [u8],
+    pub limit: u64,
+}
+
+/// GET requests, and the rare POST.
 pub trait HttpClient: Send + Sync {
     /// The whole body, refused once it passes `limit` bytes. `headers` are sent as given and
     /// never logged (they may carry a sign-in token).
     fn get(&self, url: &str, headers: &[(&str, &str)], limit: u64) -> Result<Vec<u8>, HttpError>;
+
+    /// POSTs the body once, never retried and never redirected. Any status comes back as an
+    /// [`HttpReply`]; only a failure to get an answer at all is an error.
+    fn post(&self, request: &HttpPost) -> Result<HttpReply, HttpError>;
 
     /// The body as a stream, for large downloads read chunk by chunk.
     fn open(&self, url: &str, accept: &str) -> Result<HttpBody, HttpError>;
@@ -118,6 +145,25 @@ impl HttpClient for UreqHttp {
     fn get(&self, url: &str, headers: &[(&str, &str)], limit: u64) -> Result<Vec<u8>, HttpError> {
         let mut response = self.send(url, headers)?;
         response.body_mut().with_config().limit(limit).read_to_vec().map_err(|error| HttpError::from_ureq(&error))
+    }
+
+    fn post(&self, post: &HttpPost) -> Result<HttpReply, HttpError> {
+        let mut request = self.agent.post(post.url).config().http_status_as_error(false).max_redirects(0).build();
+        for (name, value) in post.headers {
+            request = request.header(*name, *value);
+        }
+        let mut response = request.send(post.body).map_err(|error| {
+            tracing::debug!(target: "burnwarden::network", %error, "request failed");
+            HttpError::from_ureq(&error)
+        })?;
+        let status = response.status().as_u16();
+        let body = response
+            .body_mut()
+            .with_config()
+            .limit(post.limit)
+            .read_to_vec()
+            .map_err(|error| HttpError::from_ureq(&error))?;
+        Ok(HttpReply { status, body })
     }
 
     fn open(&self, url: &str, accept: &str) -> Result<HttpBody, HttpError> {

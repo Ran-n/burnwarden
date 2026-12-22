@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.622657
-+ Revised: 	2026/12/15 09:38:16.571755
++ Revised: 	2026/12/22 10:24:44.060741
 */
 
 //! Everything one usage answer holds.
@@ -27,4 +27,6 @@ pub struct UsageReport {
     pub shares: Vec<UsageShare>,
     /// Limit resets the plan grants; empty when it grants none.
     pub resets: Vec<ResetGrant>,
+    /// The id of the grant the service would use next (`next_grant_id`).
+    pub next_reset: Option<String>,
 }

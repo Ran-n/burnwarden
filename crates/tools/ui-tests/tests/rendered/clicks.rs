@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/20 01:09:48.296471
++ Revised: 	2026/12/22 10:35:03.424995
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -11,8 +11,9 @@ use std::time::Duration;
 use serde_json::json;
 use ui_tests::image::Rect;
 use ui_tests::layout::{Colors, header_parts, ink_columns, ink_rows};
+use ui_tests::snapshot;
 
-use crate::screens::NORMAL;
+use crate::screens::{MINIMUM, NORMAL};
 use crate::{Case, Shared};
 
 const SOON: Duration = Duration::from_secs(5);
@@ -23,7 +24,73 @@ pub fn cases() -> Vec<Case> {
         ("click settings tabs".to_owned(), Box::new(click_settings_tabs)),
         ("click refresh".to_owned(), Box::new(click_refresh)),
         ("click keep on top".to_owned(), Box::new(click_keep_on_top)),
+        ("click use reset".to_owned(), Box::new(|_: &mut Shared| click_use_reset(USED))),
+        ("click use reset refused".to_owned(), Box::new(|_: &mut Shared| click_use_reset(REFUSED))),
     ]
+}
+
+/// The bounding box of the pixels within `tolerance` of `color`, within the rows of `band` when
+/// given; `None` when there are too few to be a button or its label.
+fn filled(image: &ui_tests::Image, color: [u8; 3], band: Option<Rect>, tolerance: u8) -> Option<Rect> {
+    let rows = band.map_or(0..image.height, |band| band.y..band.y + band.height);
+    let hits: Vec<(u32, u32)> = rows
+        .flat_map(|y| (0..image.width).map(move |x| (x, y)))
+        .filter(|&(x, y)| image.pixel(x, y).iter().zip(color).all(|(a, b)| a.abs_diff(b) <= tolerance))
+        .collect();
+    if hits.len() < 20 {
+        return None;
+    }
+    let (left, right) = (hits.iter().map(|hit| hit.0).min()?, hits.iter().map(|hit| hit.0).max()?);
+    let (top, bottom) = (hits.iter().map(|hit| hit.1).min()?, hits.iter().map(|hit| hit.1).max()?);
+    Some(Rect { x: left, y: top, width: right - left + 1, height: bottom - top + 1 })
+}
+
+/// On the Usage tab of a used-up session, the free reset's button asks to confirm, and confirming
+/// uses it once: the stand-in clears the limits, or refuses and the figures stay. An app of its
+/// own, since it changes the stand-in's figures.
+/// A reset case: the stand-in's answer, the theme, the language, the window's size, and the name
+/// its screenshots start with.
+struct ResetCase {
+    answer: Option<&'static str>,
+    theme: &'static str,
+    language: &'static str,
+    size: (u32, u32),
+    name: &'static str,
+}
+
+const USED: ResetCase =
+    ResetCase { answer: None, theme: "light", language: "english", size: NORMAL, name: "reset-light" };
+const REFUSED: ResetCase =
+    ResetCase { answer: Some("refused"), theme: "dark", language: "spanish", size: MINIMUM, name: "reset-dark-min-es" };
+
+fn click_use_reset(case: ResetCase) -> Result<(), String> {
+    let ResetCase { answer, theme, language, size, name } = case;
+    let home = ui_tests::Home::new(name)?;
+    let mut environment = vec![("BURNWARDEN_UI_TEST_USED_UP", "session".to_owned())];
+    environment.extend(answer.map(|answer| ("BURNWARDEN_UI_TEST_RESET", answer.to_owned())));
+    let mut app = home.launch(&environment)?;
+    app.show(json!({"page":"meter","theme":theme,"language":language}), size)?;
+    app.wait_for(SOON, |state| state["reset"]["offered"].is_string() && state["meter"]["limits"] == 3)?;
+    let colors = Colors::from_state(&app.state()?)?;
+    // The button is the only patch of the primary colour in the window's lower half (the plan's
+    // name above may share it); its confirmation, the only label in the danger colour on its row.
+    let image = app.capture()?;
+    let lower = Rect { x: 0, y: image.height / 2, width: image.width, height: image.height / 2 };
+    let use_reset = filled(&image, colors.primary, Some(lower), 0).ok_or("no Use reset button")?;
+    app.click(use_reset.center())?;
+    app.wait_for(SOON, |state| state["reset"]["state"] == "confirming")?;
+    let confirming = app.capture()?;
+    snapshot::check(&format!("{name}-confirm"), &confirming)?;
+    let yes = filled(&confirming, colors.danger, Some(use_reset), 24).ok_or("no Use it button")?;
+    app.click(yes.center())?;
+    let done = if answer.is_some() { "failed Refused(\"not_next_grant\")" } else { "used" };
+    let state = app.wait_for(SOON, |state| state["reset"]["state"] == done && state["meter"]["refreshing"] == false)?;
+    let cleared = state["reset"]["max_percent"] == 0.;
+    if cleared == answer.is_some() {
+        return Err(format!("after the reset the fullest limit reads {}", state["reset"]["max_percent"]));
+    }
+    snapshot::check(&format!("{name}-after"), &app.capture()?)?;
+    app.quit().map(drop)
 }
 
 /// The header's pin turns keep-on-top on and off; the setting is saved and the pin shows its state

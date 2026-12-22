@@ -1,12 +1,12 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:29.333421
-#+ Revised: 	2026/12/15 20:03:11.750445
+#+ Revised: 	2026/12/22 10:35:02.824628
 # ------------------------------------------------------------------------------
 
 [package]
 name = "burnwarden-ui-meter"
-description = "The usage screen: the account, a bar per limit with its reset countdown, the extra-usage credits and the weekly breakdown"
+description = "The usage screen: the account, a bar per limit with its reset countdown, the extra-usage credits, the limit resets with a button to use the next, and the weekly breakdown"
 version.workspace = true
 edition.workspace = true
 

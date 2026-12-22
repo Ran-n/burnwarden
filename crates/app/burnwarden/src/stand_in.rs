@@ -1,18 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.480322
-+ Revised: 	2026/12/20 01:09:47.905340
++ Revised: 	2026/12/22 10:24:43.707150
 */
 
 //! The usage the test driver's app shows: fixed figures from the repository's fixtures, with a
 //! made-up account, so rendered tests never reach the internet or show a real person.
 
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use chrono::{DateTime, Utc};
 use usage::{
-    Account, LimitKind, LinkedOrg, UsageError, UsageReport, UsageSource, parse_linked_org, parse_prepaid_balance,
-    parse_profile, parse_usage,
+    Account, LimitKind, LinkedOrg, ResetError, UsageError, UsageReport, UsageSource, UseReset, parse_linked_org,
+    parse_prepaid_balance, parse_profile, parse_usage,
 };
 
 const USAGE: &[u8] = include_bytes!("../../../model/usage/tests/fixtures/usage.json");
@@ -51,9 +51,16 @@ const ON_CREDITS: &str = "session-on-credits";
 /// count), for the cases about a problem to show. Unset: never.
 pub const SIGN_OUT_AFTER_VARIABLE: &str = "BURNWARDEN_UI_TEST_SIGN_OUT_AFTER";
 
+/// How the stand-in answers a reset: `refused` refuses it as the service would; unset, it is used
+/// (the limits it clears go back to 0 % and the grant counts it).
+pub const RESET_VARIABLE: &str = "BURNWARDEN_UI_TEST_RESET";
+
 #[derive(Default)]
 pub struct StandInUsage {
     refuse_after: Option<u32>,
+    refuses_reset: bool,
+    /// Set once a reset was used.
+    reset_used: AtomicBool,
     sign_out_after: Option<u32>,
     used_up: Option<LimitKind>,
     has_credits: bool,
@@ -65,6 +72,7 @@ impl StandInUsage {
     pub fn from_env() -> Self {
         Self {
             refuse_after: count(REFUSE_AFTER_VARIABLE),
+            refuses_reset: std::env::var(RESET_VARIABLE).is_ok_and(|wanted| wanted == "refused"),
             sign_out_after: count(SIGN_OUT_AFTER_VARIABLE),
             used_up: used_up(),
             has_credits: std::env::var(USED_UP_VARIABLE).is_ok_and(|wanted| wanted == ON_CREDITS),
@@ -110,6 +118,9 @@ impl UsageSource for StandInUsage {
         if let Some(credits) = report.credits.as_mut() {
             credits.is_enabled |= self.has_credits;
         }
+        if self.reset_used.load(Ordering::SeqCst) {
+            spend_next_reset(&mut report);
+        }
         Ok(report)
     }
 
@@ -117,6 +128,29 @@ impl UsageSource for StandInUsage {
         let balance = parse_prepaid_balance(PREPAID)?;
         let api_org = parse_linked_org(ACCOUNT)?.map(|org| LinkedOrg { balance, ..org });
         Ok(Account { api_org, ..parse_profile(PROFILE)? })
+    }
+}
+
+/// What the service shows after a reset: the next grant counts it, and the limits are clear.
+fn spend_next_reset(report: &mut UsageReport) {
+    let next = report.next_reset.take();
+    if let Some(grant) = report.resets.iter_mut().find(|grant| grant.id == next) {
+        grant.left = grant.left.saturating_sub(1);
+        grant.usable_now = false;
+    }
+    for limit in &mut report.limits {
+        limit.percent = 0.;
+    }
+}
+
+impl UseReset for StandInUsage {
+    fn use_reset(&self, grant_id: &str) -> Result<(), ResetError> {
+        tracing::info!(target: "burnwarden::driver", grant = grant_id, "stand-in reset asked for");
+        if self.refuses_reset {
+            return Err(ResetError::Refused("not_next_grant".to_owned()));
+        }
+        self.reset_used.store(true, Ordering::SeqCst);
+        Ok(())
     }
 }
 
@@ -128,6 +162,23 @@ mod tests {
     fn the_stand_in_shows_figures_and_a_made_up_account() {
         assert_eq!(StandInUsage::default().usage().unwrap().limits.len(), 3);
         assert_eq!(StandInUsage::default().account().unwrap().email.as_deref(), Some("ada@example.com"));
+    }
+
+    #[test]
+    fn a_reset_on_the_stand_in_clears_the_limits_and_counts_the_grant() {
+        let stand_in = StandInUsage { used_up: Some(LimitKind::Session), ..StandInUsage::default() };
+        assert_eq!(stand_in.use_reset("launch-2610-fable"), Ok(()));
+        let report = stand_in.usage().unwrap();
+        assert!(report.limits.iter().all(|limit| limit.percent == 0.));
+        assert_eq!(report.next_reset, None);
+        assert_eq!(report.resets[1].left, 0);
+    }
+
+    #[test]
+    fn the_stand_in_can_refuse_a_reset() {
+        let stand_in = StandInUsage { refuses_reset: true, ..StandInUsage::default() };
+        assert!(matches!(stand_in.use_reset("x"), Err(ResetError::Refused(_))));
+        assert!(stand_in.usage().unwrap().next_reset.is_some());
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 01:00:20.493476
-+ Revised: 	2026/12/20 01:09:49.473491
++ Revised: 	2026/12/22 10:24:44.611213
 */
 
 //! The Usage tab while a plan limit is used up: one live countdown to when work can go on takes
@@ -19,12 +19,16 @@ use crate::{sections, words};
 
 /// The countdown's size: the one thing to read from across the room.
 const COUNTDOWN_SIZE: f32 = 46.;
-/// The same when the credits take a line of their own, so the page still fits the smallest window.
+/// The same when the credits or the free reset take a line of their own, so the page still fits
+/// the smallest window.
 const COUNTDOWN_SIZE_WITH_CREDITS: f32 = 34.;
+/// The same when both do.
+const COUNTDOWN_SIZE_WITH_BOTH: f32 = 26.;
 /// How faint a limit that doesn't matter before the countdown ends is drawn.
 const FADED: f32 = 0.35;
 
-pub fn render(figures: Figures, lockout: Lockout, cx: &App) -> AnyElement {
+/// The countdown's panel; `offer`, the free reset's line, goes at its foot.
+pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx: &App) -> AnyElement {
     let Figures { language, report, clock, .. } = figures;
     let theme = cx.theme();
     let others = report.limits.iter().filter(|limit| !std::ptr::eq(*limit, lockout.limit));
@@ -33,7 +37,11 @@ pub fn render(figures: Figures, lockout: Lockout, cx: &App) -> AnyElement {
         if lockout.leaves_relevant(limit) { line } else { line.opacity(FADED) }
     });
     let credits = report.credits.as_ref().filter(|credits| credits.can_be_spent());
-    let size = if credits.is_some() { COUNTDOWN_SIZE_WITH_CREDITS } else { COUNTDOWN_SIZE };
+    let size = match (credits.is_some(), offer.is_some()) {
+        (false, false) => COUNTDOWN_SIZE,
+        (true, true) => COUNTDOWN_SIZE_WITH_BOTH,
+        _ => COUNTDOWN_SIZE_WITH_CREDITS,
+    };
     let back = lockout.ends_at().map(|at| back_at(language, clock.local(at), clock.local(clock.now())));
     sections::group(cx)
         .flex_1()
@@ -52,6 +60,7 @@ pub fn render(figures: Figures, lockout: Lockout, cx: &App) -> AnyElement {
         .children(back.map(|back| div().text_xs().text_color(theme.muted_foreground).child(back)))
         .children(credits.map(|credits| div().text_xs().text_color(theme.success).child(on_credits(language, credits))))
         .child(div().flex().flex_wrap().justify_center().gap_x_4().pt_1().text_xs().children(others))
+        .children(offer.map(|offer| div().w_full().text_left().child(offer)))
         .into_any_element()
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/20 00:23:17.420716
++ Revised: 	2026/12/22 10:24:43.951136
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -39,7 +39,13 @@ pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
         Some(Value::Null) => Vec::new(),
         _ => return Err(UsageError::Unreadable("the answer has no limits".to_owned())),
     };
-    Ok(UsageReport { limits, credits: credits(&root), shares: shares(&root), resets: resets(&root) })
+    Ok(UsageReport {
+        limits,
+        credits: credits(&root),
+        shares: shares(&root),
+        resets: resets(&root),
+        next_reset: next_reset(&root),
+    })
 }
 
 /// Profile JSON into the account.
@@ -85,7 +91,7 @@ pub fn parse_prepaid_balance(bytes: &[u8]) -> Result<Option<Money>, UsageError> 
 }
 
 /// Only a plain id goes into a request path.
-fn is_uuid(text: &str) -> bool {
+pub(crate) fn is_uuid(text: &str) -> bool {
     text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
 }
 
@@ -188,11 +194,23 @@ fn resets(root: &Value) -> Vec<ResetGrant> {
 
 fn reset_grant(grant: &Value) -> Option<ResetGrant> {
     Some(ResetGrant {
+        id: text(&grant["id"]).filter(|id| is_grant_id(id)),
         label: text(&grant["label"])?,
         left: u32::try_from(grant["resets_left"].as_u64()?).ok()?,
         total: u32::try_from(grant["resets_total"].as_u64().unwrap_or(0)).ok()?,
         ends_at: time(&grant["ends_at"]),
+        usable_now: grant["usable_now"].as_bool().unwrap_or(false),
     })
+}
+
+/// The grant the service would use next; an id that isn't a plain one is left out.
+fn next_reset(root: &Value) -> Option<String> {
+    text(&root["cedar_ember"]["next_grant_id"]).filter(|id| is_grant_id(id))
+}
+
+/// Whether `id` is a plain grant id (`full-reset-2612`): it goes back to the service in a request.
+pub fn is_grant_id(id: &str) -> bool {
+    (1..=100).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 #[cfg(test)]

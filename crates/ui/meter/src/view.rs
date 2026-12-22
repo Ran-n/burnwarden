@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/20 01:09:48.590884
++ Revised: 	2026/12/22 10:24:44.712096
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -21,6 +21,7 @@ use session::Session;
 use settings::{Language, Page};
 use ui::{Text, empty_state, format_clock, format_moment, problem_bar, tr, tr_with};
 
+use crate::reset_offer::{self, Place};
 use crate::tabs::{self, Figures};
 use crate::words;
 
@@ -100,7 +101,15 @@ impl MeterView {
         let meter = session.meter();
         let Some(report) = meter.report.as_ref() else { return Vec::new() };
         let figures = Figures { language, report, account: meter.account.as_ref(), clock: session.clock() };
-        tabs::content(page, figures, cx)
+        // The free reset is offered where it matters: on its own tab, and in the countdown's panel
+        // while a limit is used up (`tabs` places it).
+        let place = match page {
+            Page::Resets => Some(Place::ResetsTitle),
+            Page::Meter => Some(Place::Countdown),
+            _ => None,
+        };
+        let offer = place.and_then(|place| reset_offer::render(&self.session, place, cx));
+        tabs::content(page, figures, offer, cx)
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/20 01:09:48.443100
++ Revised: 	2026/12/22 10:24:44.532017
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -17,6 +17,7 @@ use usage::{Credits, LinkedOrg, ResetGrant, UsageShare};
 
 use crate::bar;
 use crate::sections::group;
+use crate::tabs::Figures;
 use crate::{bar_level, words};
 
 /// Extra-usage credits: what was used this month, against the cap when there is one, and whether
@@ -48,9 +49,13 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
 
 /// Each grant: what it is, how many are left, and until when; used-up and expired grants stay,
 /// dimmed.
-pub fn resets(language: Language, grants: &[ResetGrant], clock: Clock, cx: &App) -> AnyElement {
-    let rows = grants.iter().map(|grant| reset_row(language, grant, clock, cx));
-    group(cx).child(section_title(tr(language, Text::ResetsTitle), cx)).children(rows).into_any_element()
+///
+/// `title`, the free reset's line, stands in for the plain title when given.
+pub fn resets(figures: Figures, title: Option<AnyElement>, cx: &App) -> AnyElement {
+    let Figures { language, report, clock, .. } = figures;
+    let rows = report.resets.iter().map(|grant| reset_row(language, grant, clock, cx));
+    let title = title.unwrap_or_else(|| section_title(tr(language, Text::ResetsTitle), cx).into_any_element());
+    group(cx).child(title).children(rows).into_any_element()
 }
 
 /// Whether a grant still has resets to use. Used up and expired both read as spent, dimmed.
@@ -146,7 +151,7 @@ mod tests {
     use super::*;
 
     fn grant(left: u32, ends_at: Option<DateTime<Utc>>) -> ResetGrant {
-        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at }
+        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at, ..ResetGrant::default() }
     }
 
     fn at(day: u32) -> DateTime<Utc> {

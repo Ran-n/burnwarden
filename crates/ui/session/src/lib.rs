@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/15 20:03:11.890125
++ Revised: 	2026/12/22 10:35:03.125898
 */
 
 //! The running app's state, shared by every screen.
@@ -15,6 +15,7 @@ mod hiding;
 mod meter;
 mod notice;
 mod preferences;
+mod reset_use;
 mod save_order;
 mod services;
 
@@ -25,6 +26,7 @@ pub use clock::Clock;
 pub use hiding::{HideRequested, LogonChoice, LogonSync};
 pub use meter::MeterState;
 pub use notice::Notice;
+pub use reset_use::{Check, ResetUse};
 pub use services::Services;
 
 pub struct Session {
@@ -33,6 +35,9 @@ pub struct Session {
     /// The system's language, read once at start: reading it on every frame is needless work.
     system_language: Language,
     meter: MeterState,
+    reset_use: ResetUse,
+    /// A report on its way set out before something it should show (a reset); one more follows it.
+    wants_refresh_again: bool,
     notice: Option<Notice>,
     hiding: hiding::HidingState,
     /// The next automatic refresh; replaced whenever the schedule changes.
@@ -52,6 +57,8 @@ impl Session {
             settings,
             system_language: system_language(),
             meter: MeterState::default(),
+            reset_use: ResetUse::default(),
+            wants_refresh_again: false,
             notice,
             hiding: hiding::HidingState::default(),
             refresh_timer: None,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/21 17:40:54.233366
++ Revised: 	2026/12/22 10:35:03.378450
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -81,6 +81,21 @@ texts! {
     ResetExpired => "Expired on {}", "Vencido el {}";
     ResetUsed => "Used", "Usado";
     ResetUseBy => "Use by {}", "Úsalo antes del {}";
+    ResetUseNow => "Use reset", "Usar reinicio";
+    ResetOffer => "Free reset available: {}", "Tienes un reinicio gratis: {}";
+    ResetConfirm => "Use this reset now? It can't be undone.", "¿Usar este reinicio ahora? No se puede deshacer.";
+    ResetConfirmYes => "Use it", "Usarlo";
+    ResetConfirmNo => "Not now", "Ahora no";
+    ResetUsing => "Using the reset…", "Usando el reinicio…";
+    ResetDone => "Reset used: your limits are clear again.", "Reinicio usado: tus límites vuelven a estar libres.";
+    ResetRefused => "The reset wasn't used: {}", "No se usó el reinicio: {}";
+    ResetUnconfirmed => "It isn't known whether the reset was used; the figures will show it in a moment.",
+        "No se sabe si se usó el reinicio; las cifras lo mostrarán en un momento.";
+    ReasonResetNotNext => "the service takes its resets in another order", "el servicio usa sus reinicios en otro orden";
+    ReasonResetGone => "it is no longer available", "ya no está disponible";
+    ReasonResetOther => "the service refused it", "el servicio lo rechazó";
+    ReasonResetNotUnderstood => "the service didn't understand BurnWarden's request; an update should fix it",
+        "el servicio no entendió la petición de BurnWarden; una actualización debería arreglarlo";
     ApiCreditsTitle => "API credits", "Créditos de API";
     ApiLinked => "Linked {}", "Vinculada el {}";
     ApiBalance => "{} in credits", "{} en créditos";

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.350365
-+ Revised: 	2026/12/15 20:03:10.775198
++ Revised: 	2026/12/22 10:24:44.365849
 */
 
 use std::io::{Read, Write};
@@ -17,13 +17,33 @@ fn serve_once(answer: &'static str) -> (String, mpsc::Receiver<String>) {
     let (sender, receiver) = mpsc::channel();
     std::thread::spawn(move || {
         let (mut stream, _) = listener.accept().unwrap();
-        let mut request = [0u8; 4096];
-        let read = stream.read(&mut request).unwrap();
+        let request = read_request(&mut stream);
         // A test that doesn't look at the request has dropped the receiver; that's fine.
-        let _ = sender.send(String::from_utf8_lossy(&request[..read]).into_owned());
+        let _ = sender.send(request);
         stream.write_all(answer.as_bytes()).unwrap();
     });
     (url, receiver)
+}
+
+/// The whole request, body included: a POST's body may come after its headers, and closing on
+/// unread bytes would reset the connection.
+fn read_request(stream: &mut impl Read) -> String {
+    let mut request = Vec::new();
+    let mut chunk = [0u8; 4096];
+    loop {
+        let read = stream.read(&mut chunk).unwrap();
+        request.extend_from_slice(&chunk[..read]);
+        let text = String::from_utf8_lossy(&request).into_owned();
+        let Some(end) = text.find("\r\n\r\n") else { if read == 0 { return text } else { continue } };
+        let length = text[..end]
+            .lines()
+            .find_map(|line| line.to_ascii_lowercase().strip_prefix("content-length:").map(|n| n.trim().to_owned()))
+            .and_then(|n| n.parse::<usize>().ok())
+            .unwrap_or(0);
+        if read == 0 || request.len() >= end + 4 + length {
+            return text;
+        }
+    }
 }
 
 fn options() -> HttpOptions {
@@ -102,4 +122,41 @@ fn a_closed_port_is_a_connection_failure() {
     let unused = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     let answer = plain_client().fetch(&format!("http://127.0.0.1:{unused}/x"), "*/*", 100);
     assert_eq!(answer, Err(HttpError::ConnectionFailed));
+}
+
+fn post(url: &str, headers: &[(&str, &str)], body: &[u8], limit: u64) -> Result<HttpReply, HttpError> {
+    plain_client().post(&HttpPost { url, headers, body, limit })
+}
+
+#[test]
+fn post_sends_the_body_and_headers_once() {
+    let (url, request) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}");
+    let reply = post(&url, &[("Content-Type", "application/json")], br#"{"a":1}"#, 100).unwrap();
+    assert_eq!(reply, HttpReply { status: 200, body: b"{}".to_vec() });
+    assert!(reply.is_success());
+    let request = request.recv().unwrap();
+    assert!(request.starts_with("POST /file "));
+    assert!(request.to_ascii_lowercase().contains("content-type: application/json"));
+    assert!(request.ends_with(r#"{"a":1}"#));
+}
+
+#[test]
+fn a_refused_post_keeps_its_status_and_body() {
+    let (url, _) = serve_once("HTTP/1.1 409 Conflict\r\nContent-Length: 16\r\n\r\n{\"error\":\"used\"}");
+    let reply = post(&url, &[], b"{}", 100).unwrap();
+    assert_eq!((reply.status, reply.is_success()), (409, false));
+    assert_eq!(reply.body, br#"{"error":"used"}"#);
+}
+
+#[test]
+fn a_post_is_not_redirected() {
+    let (url, _) =
+        serve_once("HTTP/1.1 307 Temporary Redirect\r\nLocation: http://127.0.0.1:9/x\r\nContent-Length: 0\r\n\r\n");
+    assert_eq!(post(&url, &[], b"{}", 100).unwrap().status, 307);
+}
+
+#[test]
+fn a_post_caps_the_answer() {
+    let (url, _) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\n0123456789");
+    assert_eq!(post(&url, &[], b"{}", 4), Err(HttpError::TooLarge));
 }

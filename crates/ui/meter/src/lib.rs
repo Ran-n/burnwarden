@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.412307
-+ Revised: 	2026/12/20 01:09:48.504329
++ Revised: 	2026/12/22 10:24:44.572082
 */
 
 //! The usage tabs. Reads the session's latest figures and draws them; the refresh button
@@ -12,6 +12,7 @@ mod bar;
 mod extras;
 mod gauge;
 mod locked;
+mod reset_offer;
 mod sections;
 mod tabs;
 mod view;

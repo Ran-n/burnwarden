@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/10 12:43:17.770516
++ Revised: 	2026/12/22 10:24:43.845199
 */
 
 use std::sync::Mutex;
@@ -34,6 +34,10 @@ impl HttpClient for FakeHttp {
         let authorization = header("Authorization");
         self.asked.lock().unwrap().push((url.to_owned(), authorization.unwrap_or_default().to_owned()));
         self.answers.lock().unwrap().remove(0)
+    }
+
+    fn post(&self, _: &network::HttpPost) -> Result<network::HttpReply, HttpError> {
+        unreachable!("reading usage never posts")
     }
 
     fn open(&self, _: &str, _: &str) -> Result<HttpBody, HttpError> {

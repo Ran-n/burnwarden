@@ -162,6 +162,7 @@
     "exhausted": [],
     "grants": [
       {
+        "id": "full-reset-2611",
         "label": "One full limit reset (November 2026)",
         "resets_total": 1,
         "resets_left": 0,
@@ -185,6 +186,7 @@
         "gives_back_weekly": false
       },
       {
+        "id": "launch-2610-fable",
         "label": "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium",
         "resets_total": 1,
         "resets_left": 1,
@@ -207,6 +209,7 @@
         "gives_back_weekly": true
       },
       {
+        "id": "launch-2610-fable-6mo",
         "label": "New model launch: one more Fable reset at 6 months' tenure",
         "resets_total": 1,
         "resets_left": 1,
@@ -229,7 +232,7 @@
         "gives_back_weekly": true
       }
     ],
-    "next_grant_id": null,
+    "next_grant_id": "launch-2610-fable",
     "weekly_resets_at": null,
     "cooldown_until": null,
     "event_props": null

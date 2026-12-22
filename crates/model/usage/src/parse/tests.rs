@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/20 00:23:17.611433
++ Revised: 	2026/12/22 10:24:44.007775
 */
 
 use chrono::TimeZone;
@@ -108,6 +108,22 @@ fn reset_grants_count_what_is_left() {
     assert_eq!(resets[1].left, 1);
     assert_eq!(resets[1].ends_at, Some(Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap()));
     assert_eq!(crate::resets_left(&resets), 2);
+}
+
+#[test]
+fn reset_grants_carry_their_id_and_the_next_one_is_named() {
+    let report = parse_usage(USAGE).unwrap();
+    assert_eq!(report.resets[1].id.as_deref(), Some("launch-2610-fable"));
+    assert!(report.resets[1].usable_now && !report.resets[0].usable_now);
+    assert_eq!(report.next_reset.as_deref(), Some("launch-2610-fable"));
+}
+
+#[test]
+fn a_grant_id_that_isnt_plain_is_dropped() {
+    let json =
+        br#"{"limits":[],"cedar_ember":{"next_grant_id":"../x","grants":[{"id":"a b","label":"L","resets_left":1}]}}"#;
+    let report = parse_usage(json).unwrap();
+    assert_eq!((report.resets[0].id.as_deref(), report.next_reset), (None, None));
 }
 
 #[test]

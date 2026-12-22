@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.445558
-+ Revised: 	2026/12/21 13:39:33.570857
++ Revised: 	2026/12/22 10:24:44.424821
 */
 
 //! Network access: plain HTTPS requests with failures named in words a user can read.
@@ -11,4 +11,4 @@
 
 mod http;
 
-pub use http::{HttpBody, HttpClient, HttpError, HttpOptions, UreqHttp};
+pub use http::{HttpBody, HttpClient, HttpError, HttpOptions, HttpPost, HttpReply, UreqHttp};

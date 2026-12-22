@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/20 01:09:48.560528
++ Revised: 	2026/12/22 10:24:44.654403
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
@@ -27,25 +27,26 @@ pub struct Figures<'a> {
     pub clock: Clock,
 }
 
-/// The blocks of `page`, top to bottom.
-pub fn content(page: Page, figures: Figures, cx: &App) -> Vec<AnyElement> {
+/// The blocks of `page`, top to bottom. `offer` is the free reset's line, shown on the Resets tab
+/// and while a limit is used up.
+pub fn content(page: Page, figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElement> {
     match page {
         Page::Credits => credits(figures, cx),
-        Page::Resets => resets(figures, cx),
+        Page::Resets => resets(figures, offer, cx),
         Page::Activity => activity(figures, cx),
-        Page::Meter | Page::Settings => usage(figures, cx),
+        Page::Meter | Page::Settings => usage(figures, offer, cx),
     }
 }
 
 /// The account in a line, then every limit's gauge in one row that wraps when the window is
 /// narrow; while a limit is used up, the countdown to its reset instead. A report with neither
 /// limits nor an account says so.
-fn usage(figures: Figures, cx: &App) -> Vec<AnyElement> {
+fn usage(figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElement> {
     let Figures { language, report, account, clock } = figures;
     let mut blocks: Vec<AnyElement> =
         account.map(|account| sections::account(language, account, cx)).into_iter().collect();
     if let Some(lockout) = usage::lockout(report) {
-        blocks.push(locked::render(figures, lockout, cx));
+        blocks.push(locked::render(figures, lockout, offer, cx));
     } else if !report.limits.is_empty() {
         let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
         let row = div().flex().flex_wrap().gap_2().children(gauges);
@@ -73,12 +74,13 @@ fn credits(figures: Figures, cx: &App) -> Vec<AnyElement> {
     vec![side_by_side(panels, PANEL_BASIS)]
 }
 
-fn resets(figures: Figures, cx: &App) -> Vec<AnyElement> {
-    let Figures { language, report, clock, .. } = figures;
+/// The grants; the free reset's line takes the title's place, so it costs no height.
+fn resets(figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElement> {
+    let Figures { language, report, .. } = figures;
     if report.resets.is_empty() {
         return vec![nothing(language, Text::NoResets, cx)];
     }
-    vec![extras::resets(language, &report.resets, clock, cx)]
+    vec![extras::resets(figures, offer, cx)]
 }
 
 fn activity(figures: Figures, cx: &App) -> Vec<AnyElement> {

@@ -1,12 +1,12 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:27.262790
-#+ Revised: 	2026/12/15 20:03:10.721016
+#+ Revised: 	2026/12/22 10:35:02.771691
 # ------------------------------------------------------------------------------
 
 [package]
 name = "burnwarden-network"
-description = "A small direct HTTPS client: named failures, size caps, streaming, extra headers"
+description = "A small direct HTTPS client: named failures, size caps, streaming, extra headers, a one-shot JSON POST"
 version.workspace = true
 edition.workspace = true
 
