@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.861412
-+ Revised: 	2026/12/10 09:39:35.389450
++ Revised: 	2026/12/22 19:55:58.152563
 */
 
-/// A problem with the app itself the user needs to see, kept until dismissed or replaced.
+/// A problem with the app itself the user needs to see, kept until dismissed.
 /// Usage problems are not notices: the meter shows them in place, beside the last figures.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Notice {
@@ -17,4 +17,54 @@ pub enum Notice {
     SettingsUnreadable,
     /// The log file couldn't be opened; the app runs on without one.
     LogsUnavailable,
+}
+
+/// The notices waiting to be dismissed, oldest first; the oldest shows.
+#[derive(Debug, Default)]
+pub(crate) struct Notices(Vec<Notice>);
+
+impl Notices {
+    pub(crate) fn new(waiting: Vec<Notice>) -> Self {
+        let mut notices = Self::default();
+        waiting.into_iter().for_each(|notice| notices.add(notice));
+        notices
+    }
+
+    pub(crate) fn shown(&self) -> Option<&Notice> {
+        self.0.first()
+    }
+
+    /// After those waiting; one already waiting isn't added twice.
+    pub(crate) fn add(&mut self, notice: Notice) {
+        if !self.0.contains(&notice) {
+            self.0.push(notice);
+        }
+    }
+
+    /// Takes away the one shown, so the next shows.
+    pub(crate) fn dismiss(&mut self) {
+        if !self.0.is_empty() {
+            self.0.remove(0);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_later_notice_waits_behind_the_one_shown() {
+        let mut notices = Notices::new(vec![Notice::SettingsDamaged, Notice::LogsUnavailable]);
+        notices.add(Notice::SettingsNotSaved);
+        notices.add(Notice::SettingsNotSaved);
+        assert_eq!(notices.shown(), Some(&Notice::SettingsDamaged));
+        notices.dismiss();
+        assert_eq!(notices.shown(), Some(&Notice::LogsUnavailable));
+        notices.dismiss();
+        assert_eq!(notices.shown(), Some(&Notice::SettingsNotSaved));
+        notices.dismiss();
+        notices.dismiss();
+        assert_eq!(notices.shown(), None);
+    }
 }

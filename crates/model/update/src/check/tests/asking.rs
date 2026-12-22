@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.136684
-+ Revised: 	2026/12/21 17:10:51.415597
++ Revised: 	2026/12/22 19:55:46.821509
 */
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -37,7 +37,10 @@ impl ReleaseSource for Fake {
 fn a_source_build_asks_nobody() {
     let fake = Fake::new("GitHub", Ok(release("9.0.0", "gh", &[])));
     let sources: Vec<Arc<dyn ReleaseSource>> = vec![fake.clone()];
-    assert_eq!(check(Want::portable(Build::Source), &version("1.0.0"), None, &sources), Status::SourceBuild);
+    assert_eq!(
+        check(Want { build: Build::Source, form: Form::Portable }, &version("1.0.0"), None, &sources),
+        Status::SourceBuild
+    );
     assert_eq!(fake.asked.load(Ordering::SeqCst), 0);
 }
 

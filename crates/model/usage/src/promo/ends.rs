@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:23:17.534315
-+ Revised: 	2026/12/22 11:55:28.669650
++ Revised: 	2026/12/22 19:55:50.015539
 */
 
 //! When a promotion ends, read from its notice ("… until Jan 3, 4pm PT …"), and when to check for
@@ -24,6 +24,8 @@ const SHORTEST_WAIT: Duration = Duration::from_secs(30 * 60);
 /// Waited past the end the notice gives, for a summer-time guess that is an hour out and for the
 /// service to drop the notice.
 const AFTER_END: Duration = Duration::from_secs(60 * 60);
+/// A notice still there this long past its end won't go soon: it is asked about as one with no end.
+const LEFT_ON: chrono::TimeDelta = chrono::TimeDelta::days(1);
 
 const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 
@@ -34,14 +36,18 @@ pub fn next_promotion_check(promotions: &[Promotion], now: DateTime<Utc>) -> Dur
     }
     let ends = promotions.iter().map(|promotion| promotion.ends_at(now)).collect::<Option<Vec<_>>>();
     let Some(last_end) = ends.and_then(|ends| ends.into_iter().max()) else { return CHECK_WHILE_ON };
-    // Past that with the notice still there, it is asked again soon, until it goes.
-    let until = (last_end + AFTER_END - now).to_std().unwrap_or(SHORTEST_WAIT);
-    until.clamp(SHORTEST_WAIT, LONGEST_WAIT)
+    match (last_end + AFTER_END - now).to_std() {
+        Ok(until) => until.clamp(SHORTEST_WAIT, LONGEST_WAIT),
+        // Just past it with the notice still there, it is asked again soon, until it goes; a notice
+        // left on a day past its end won't go soon, so it is asked about as one with no end.
+        Err(_) if now - last_end > LEFT_ON => CHECK_WHILE_ON,
+        Err(_) => SHORTEST_WAIT,
+    }
 }
 
 impl Promotion {
-    /// The end the notice names ("until Jan 3, 4pm PT"), in the year that puts it nearest after
-    /// `now`; `None` when it names none this can read.
+    /// The end the notice names ("until Jan 3, 4pm PT"), in the year that puts it nearest to `now`
+    /// (so an end long past stays past, not a year ahead); `None` when it names none this can read.
     pub fn ends_at(&self, now: DateTime<Utc>) -> Option<DateTime<Utc>> {
         let lower = self.headline().to_ascii_lowercase();
         let after = &lower[lower.find("until ")? + "until ".len()..];
@@ -55,7 +61,7 @@ impl Promotion {
         [now.year() - 1, now.year(), now.year() + 1]
             .into_iter()
             .filter_map(|year| in_zone(NaiveDate::from_ymd_opt(year, month, day)?.and_time(time), zone))
-            .find(|end| *end > now - chrono::Duration::days(60))
+            .min_by_key(|end| (*end - now).num_seconds().unsigned_abs())
     }
 }
 
@@ -76,7 +82,9 @@ fn clock_time(word: &str) -> Option<NaiveTime> {
     NaiveTime::from_hms_opt(hour, minute.parse().ok()?, 0)
 }
 
-/// A wall-clock time in a US zone the notices use (PT, ET), or UTC.
+/// A wall-clock time in a US zone the notices use (PT, ET), or UTC. PST/PDT and EST/EDT are read
+/// as the region's clock on that date, whichever was written: notices often write "PST" in summer
+/// meaning Pacific time, and an hour late is worse than one early for a promotion's end.
 fn in_zone(local: chrono::NaiveDateTime, zone: &str) -> Option<DateTime<Utc>> {
     let standard_hours: i64 = match zone {
         "pt" | "pst" | "pdt" => 8,
@@ -119,6 +127,23 @@ mod tests {
     }
 
     #[test]
+    fn an_end_long_past_stays_past_rather_than_a_year_ahead() {
+        let notice = notice("2x usage until Feb 1, 4pm PT");
+        // Four months after it ended, the notice still on: this February's, not next year's.
+        assert_eq!(notice.ends_at(at("2026-06-01 00:00")), Some(at("2026-02-02 00:00")));
+        // Seen in December, a February end is the coming one.
+        assert_eq!(notice.ends_at(at("2026-12-01 00:00")), Some(at("2027-02-02 00:00")));
+    }
+
+    #[test]
+    fn a_standard_zone_named_in_summer_is_read_as_the_regions_clock() {
+        let local = NaiveDate::from_ymd_opt(2026, 7, 1).unwrap().and_hms_opt(16, 0, 0).unwrap();
+        assert_eq!(in_zone(local, "pst"), in_zone(local, "pdt"));
+        assert_eq!(in_zone(local, "est"), in_zone(local, "et"));
+        assert_eq!(chrono::Timelike::hour(&in_zone(local, "pst").unwrap()), 23);
+    }
+
+    #[test]
     fn summer_time_and_minutes_are_read() {
         let end = notice("2x until Jul 4, 11:30am ET").ends_at(at("2026-06-01 00:00"));
         assert_eq!(end, Some(at("2026-07-04 15:30")));
@@ -153,6 +178,8 @@ mod tests {
         assert_eq!(next_promotion_check(&promotions, at("2027-01-03 14:00")), Duration::from_secs(11 * 3600));
         // Past the end with the notice still there: not straight away again.
         assert_eq!(next_promotion_check(&promotions, at("2027-01-04 03:00")), SHORTEST_WAIT);
+        // A day and more past it: left on, so no sooner than one with no end.
+        assert_eq!(next_promotion_check(&promotions, at("2027-01-06 00:00")), CHECK_WHILE_ON);
     }
 
     #[test]

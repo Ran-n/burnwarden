@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/21 17:10:51.980724
++ Revised: 	2026/12/22 18:25:11.362673
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -85,6 +85,11 @@ pub struct Updater {
     pub(crate) session: Entity<Session>,
     pub(crate) status: Option<Status>,
     pub(crate) checking: bool,
+    /// The skipped version the settings held when the running check started; a different one by
+    /// the time it answers makes its answer stale.
+    pub(crate) asked_skipping: Option<Version>,
+    /// A check for newer data failed: the next timed check is one too, until one answers.
+    pub(crate) newer_pending: bool,
     pub(crate) phase: Phase,
     pub(crate) problem: Option<Problem>,
     /// The offer hidden with ×, until the next start or another version.
@@ -124,6 +129,8 @@ impl Updater {
             session: session.clone(),
             status,
             checking: false,
+            asked_skipping: None,
+            newer_pending: false,
             phase: Phase::Idle,
             problem,
             dismissed: None,

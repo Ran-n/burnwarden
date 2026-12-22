@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.654015
-+ Revised: 	2026/12/15 20:03:10.981965
++ Revised: 	2026/12/22 19:55:50.172858
 */
 
 //! The first copy's ear: one message at a time, a silent caller dropped after a while.
@@ -74,7 +74,15 @@ fn serve_in_background(
 ) -> io::Result<(u16, JoinHandle<()>)> {
     let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let port = server.local_addr()?.port();
-    std::fs::write(&instance.port_file, port.to_string())?;
+    if let Err(error) = std::fs::write(&instance.port_file, port.to_string()) {
+        // Half a port file would keep later launches waiting on it: none is left instead.
+        if let Err(removal) = std::fs::remove_file(&instance.port_file)
+            && removal.kind() != io::ErrorKind::NotFound
+        {
+            tracing::warn!(target: LOG, error = %removal, "a half-written port file wasn't removed");
+        }
+        return Err(error);
+    }
     let spawned = std::thread::Builder::new()
         .name("single-instance".to_owned())
         .spawn(move || serve(server.incoming(), &stopping, &on_show));

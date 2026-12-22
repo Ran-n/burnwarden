@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.947728
-+ Revised: 	2026/12/21 17:40:53.734713
++ Revised: 	2026/12/22 18:25:09.702927
 */
 
 //! Finishing an update an older version made. Up to 0.5.0 the updater swapped only the program,
@@ -9,6 +9,7 @@
 //! first start after such an update, the app fetches its own version's setup, verified like any
 //! update, and runs it once: the setup closes the app, renews everything, and reopens it.
 
+use std::io::Write;
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
@@ -45,7 +46,9 @@ pub fn run(services: &UpdateServices, setup: &RunSetup, reopen: Reopen) -> Refre
         return Refresh::NotFetched;
     }
     // Before the setup runs: one that fails then isn't run again at every start.
-    if let Err(error) = std::fs::write(services.download_folder.join(TRIED_NOTE), services.current.to_string()) {
+    let note = services.download_folder.join(TRIED_NOTE);
+    let written = desktop::create_fresh(&note).and_then(|mut file| write!(file, "{}", services.current));
+    if let Err(error) = written {
         tracing::warn!(target: LOG, %error, "the refresh's note couldn't be written; the installer isn't started");
         return Refresh::NotStarted;
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.778807
-+ Revised: 	2026/12/15 20:03:11.459156
++ Revised: 	2026/12/22 23:27:07.772061
 */
 
 //! The README's screenshots: one SVG per screen that holds the light and the dark baseline and
@@ -22,7 +22,7 @@ use crate::snapshot::updating;
 pub const SCREENSHOTS: [(&str, &str, &str); 3] = [
     ("meter", "meter-light-normal", "meter-dark-normal"),
     ("settings", "settings-light-normal", "settings-dark-normal"),
-    ("meter-es", "meter-light-normal-es", "meter-dark-normal-es"),
+    ("meter-gl", "meter-light-normal-gl", "meter-dark-normal-gl"),
 ];
 
 fn repository() -> PathBuf {

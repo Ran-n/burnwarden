@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 14:11:02.360987
-+ Revised: 	2026/12/22 14:11:02.360987
++ Revised: 	2026/12/22 18:25:11.154926
 */
 
 //! Breren's logo forming, played when it is clicked on the About page: the hillfort's huts settle
@@ -49,15 +49,36 @@ const RAMPARTS: [Rampart; 3] = [
     },
 ];
 
-/// The huts: centre, radius, and when each settles (seconds).
-const HUTS: [(f32, f32, f32, f32); 6] = [
-    (256.0, 216.7, 15.6, 0.4),
-    (291.5, 244.4, 12.0, 0.7),
-    (280.2, 289.3, 13.2, 0.25),
-    (235.2, 284.7, 10.8, 0.85),
-    (215.2, 242.7, 14.4, 0.55),
-    (256.0, 256.0, 18.0, 0.1),
+/// A hut: its centre, its radius, and when it settles (seconds).
+#[derive(Clone, Copy)]
+struct Hut {
+    x: f32,
+    y: f32,
+    radius: f32,
+    delay: f32,
+}
+
+const HUTS: [Hut; 6] = [
+    Hut { x: 256.0, y: 216.7, radius: 15.6, delay: 0.4 },
+    Hut { x: 291.5, y: 244.4, radius: 12.0, delay: 0.7 },
+    Hut { x: 280.2, y: 289.3, radius: 13.2, delay: 0.25 },
+    Hut { x: 235.2, y: 284.7, radius: 10.8, delay: 0.85 },
+    Hut { x: 215.2, y: 242.7, radius: 14.4, delay: 0.55 },
+    Hut { x: 256.0, y: 256.0, radius: 18.0, delay: 0.1 },
 ];
+
+/// A CSS `cubic-bezier(x1, y1, x2, y2)` easing: its two control points.
+#[derive(Clone, Copy)]
+struct Easing {
+    x1: f32,
+    y1: f32,
+    x2: f32,
+    y2: f32,
+}
+
+/// The ramparts trace in and out gently; the huts pop a little past their size.
+const DRAW_EASING: Easing = Easing { x1: 0.65, y1: 0., x2: 0.35, y2: 1. };
+const POP_EASING: Easing = Easing { x1: 0.34, y1: 1.56, x2: 0.64, y2: 1. };
 
 /// The still logo's colours: outer, middle, inner rampart, then the huts.
 fn colours(scheme: Scheme) -> [&'static str; 4] {
@@ -96,7 +117,7 @@ fn distance(a: (f32, f32), b: (f32, f32)) -> f32 {
 }
 
 /// CSS `cubic-bezier(x1, y1, x2, y2)` at time `t` (0…1).
-fn cubic_bezier((x1, y1, x2, y2): (f32, f32, f32, f32), t: f32) -> f32 {
+fn cubic_bezier(Easing { x1, y1, x2, y2 }: Easing, t: f32) -> f32 {
     let curve = |a: f32, b: f32, s: f32| 3. * (1. - s) * (1. - s) * s * a + 3. * (1. - s) * s * s * b + s * s * s;
     // x(s) rises steadily from 0 to 1, so halving finds the s whose x is t.
     let (mut low, mut high) = (0_f32, 1_f32);
@@ -108,7 +129,7 @@ fn cubic_bezier((x1, y1, x2, y2): (f32, f32, f32, f32), t: f32) -> f32 {
 }
 
 /// How far an animation `seconds` long that starts at `delay` has gone at `now`, 0…1, eased.
-fn eased(now: f32, delay: f32, seconds: f32, easing: (f32, f32, f32, f32)) -> f32 {
+fn eased(now: f32, delay: f32, seconds: f32, easing: Easing) -> f32 {
     let t = ((now - delay) / seconds).clamp(0., 1.);
     if t <= 0. || t >= 1. { t } else { cubic_bezier(easing, t) }
 }
@@ -131,7 +152,7 @@ pub fn frame(progress: f32, scheme: Scheme) -> String {
 
 /// A rampart as far as it is traced at `now`; nothing before it starts, the plain still path once done.
 fn traced(rampart: &Rampart, length: f32, stroke: &str, now: f32) -> String {
-    let drawn = eased(now, rampart.delay, DRAW_SECONDS, (0.65, 0., 0.35, 1.));
+    let drawn = eased(now, rampart.delay, DRAW_SECONDS, DRAW_EASING);
     if drawn <= 0. {
         return String::new();
     }
@@ -145,8 +166,8 @@ fn traced(rampart: &Rampart, length: f32, stroke: &str, now: f32) -> String {
 }
 
 /// A hut as grown at `now`: it pops up a little past its size, then settles.
-fn settled((x, y, radius, delay): (f32, f32, f32, f32), colour: &str, now: f32) -> String {
-    let grown = eased(now, delay, POP_SECONDS, (0.34, 1.56, 0.64, 1.));
+fn settled(Hut { x, y, radius, delay }: Hut, colour: &str, now: f32) -> String {
+    let grown = eased(now, delay, POP_SECONDS, POP_EASING);
     let opacity = grown.clamp(0., 1.);
     if opacity <= 0. {
         return String::new();
@@ -184,8 +205,8 @@ mod tests {
     fn lengths_and_easing_are_measured_right() {
         // A straight quadratic from (0,0) to (10,0), closed back: 20.
         assert!((path_length("M 0 0 Q 5 0 10 0 Z") - 20.).abs() < 0.01);
-        let linear = (0.25, 0.25, 0.75, 0.75);
+        let linear = Easing { x1: 0.25, y1: 0.25, x2: 0.75, y2: 0.75 };
         assert!((cubic_bezier(linear, 0.3) - 0.3).abs() < 0.001);
-        assert!(cubic_bezier((0.34, 1.56, 0.64, 1.), 0.6) > 1., "the pop overshoots");
+        assert!(cubic_bezier(POP_EASING, 0.6) > 1., "the pop overshoots");
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/22 14:29:14.859460
++ Revised: 	2026/12/22 18:25:10.934194
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, and
@@ -47,7 +47,7 @@ pub fn account(language: Language, account: &Account, boost: Option<u32>, cx: &A
             .flex_none()
             .gap_1()
             .font_weight(FontWeight::SEMIBOLD)
-            .text_color(theme.success)
+            .text_color(ui::green_text(cx))
             .child(words::plan_name(language, plan))
             .children(multiple)
     });

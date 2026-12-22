@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/22 11:55:29.271446
++ Revised: 	2026/12/22 23:27:07.715962
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -45,6 +45,9 @@ pub fn cases() -> Vec<Case> {
         ("dark", "spanish", NORMAL, "normal-es"),
         // The longer language at the smallest window: what clips first.
         ("light", "spanish", MINIMUM, "min-es"),
+        ("light", "galician", NORMAL, "normal-gl"),
+        ("dark", "galician", NORMAL, "normal-gl"),
+        ("light", "galician", MINIMUM, "min-gl"),
     ];
     for (tab, opens) in tabs() {
         for (theme, language, size, tag) in variants {

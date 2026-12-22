@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/22 14:29:14.603027
++ Revised: 	2026/12/22 23:55:14.203641
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -42,6 +42,7 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
         "meter": meter_state(session.meter()),
         "reset": reset_state(session),
         "promotions": session.promotions().len(),
+        "pictures_asked_to_play": ui::plays_asked(),
         "has_tray": session.has_tray(),
         "tray_area": tray_area,
         "update": update_state(updater),
@@ -58,9 +59,10 @@ fn impersonal(state: Value, words: &[String]) -> Result<Value, String> {
         return Err("the account and profile names are unknown, so nothing personal can be ruled out".to_owned());
     }
     match find_personal(&state, words) {
-        Some(word) => {
-            Err(format!("personal data in the app's state ({} characters); nothing may be captured", word.len()))
-        }
+        Some(word) => Err(format!(
+            "personal data in the app's state ({} characters); nothing may be captured",
+            word.chars().count()
+        )),
         None => Ok(state),
     }
 }
@@ -78,23 +80,8 @@ fn meter_state(meter: &session::MeterState) -> Value {
 }
 
 fn reset_state(session: &session::Session) -> Value {
-    let state = match session.reset_use() {
-        session::ResetUse::Idle => "idle".to_owned(),
-        session::ResetUse::Confirming(_) => "confirming".to_owned(),
-        session::ResetUse::Using(_) => "using".to_owned(),
-        session::ResetUse::Checking(_) => "checking".to_owned(),
-        session::ResetUse::Used { .. } => "used".to_owned(),
-        session::ResetUse::Failed(error) => format!("failed {error:?}"),
-    };
-    let max_percent = session
-        .meter()
-        .report
-        .as_ref()
-        .map(|report| report.limits.iter().map(|limit| limit.percent).fold(0., f64::max));
     json!({
         "offered": session.usable_reset().and_then(|grant| grant.id.clone()),
-        "state": state,
-        "max_percent": max_percent,
     })
 }
 
@@ -136,6 +123,7 @@ fn colors(cx: &App) -> Value {
         "border": hex(theme.border),
         "warning": hex(theme.warning),
         "gold_text": hex(ui::gold_text(cx)),
+        "green_text": hex(ui::green_text(cx)),
         "muted": hex(theme.muted),
         "muted_foreground": hex(theme.muted_foreground),
         "success": hex(theme.success),

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/21 17:40:53.616427
++ Revised: 	2026/12/22 19:55:45.827984
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs) or, for an
@@ -81,13 +81,31 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
         keys: trusted_keys(),
         build: update::build(),
         form,
+        failed_setup: setup::failed_setup(
+            &download_folder,
+            &setup::Now { running: &update::current_version(), record_is_current: &|| record_is_current(&program) },
+        ),
         current: update::current_version(),
-        failed_setup: setup::take_failed_setup(&download_folder),
         download_folder,
         replacer,
         program,
         automatic_checks: checks == AutomaticChecks::Allowed,
     }
+}
+
+/// Whether the installed-app record names this program's folder and the running version. A
+/// record that can't be read, or that names another folder (this is a portable copy, and the note
+/// is the installed copy's), doesn't.
+fn record_is_current(program: &Path) -> bool {
+    let Some(folder) = program.parent() else { return false };
+    let record = WindowsRecord::per_user();
+    let answer = update::is_installed_copy(&record, folder).and_then(|installed| {
+        Ok(installed && !update::is_behind_its_program(&record, folder, &update::current_version())?)
+    });
+    answer.unwrap_or_else(|error| {
+        tracing::warn!(target: "burnwarden::update", %error, "the installed-app record couldn't be read");
+        false
+    })
 }
 
 /// The program's folder when it is the copy the installer put in place.

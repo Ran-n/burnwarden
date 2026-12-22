@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/15 20:03:09.625266
++ Revised: 	2026/12/22 19:55:47.182226
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -55,13 +55,7 @@ pub fn helper_arguments(download: &Path) -> Vec<String> {
 /// Writes `bytes` into a file created fresh at `path`: whatever stands there (a leftover, or a
 /// link) is removed first, never written through.
 fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    match std::fs::remove_file(path) {
-        Ok(()) => {}
-        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
-    }
-    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
-    io::Write::write_all(&mut file, bytes)
+    io::Write::write_all(&mut desktop::create_fresh(path)?, bytes)
 }
 
 /// Runs the helper for a verified download. The download's signature is written beside it first,

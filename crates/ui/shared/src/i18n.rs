@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.471370
-+ Revised: 	2026/12/10 10:04:37.388076
++ Revised: 	2026/12/22 23:27:07.331672
 */
 
 //! Every word on screen, in every supported language.
@@ -12,7 +12,7 @@
 use settings::Language;
 
 macro_rules! texts {
-    ($($key:ident => $english:literal, $spanish:literal;)*) => {
+    ($($key:ident => $english:literal, $spanish:literal, $galician:literal;)*) => {
         /// A text shown on screen; [`tr`] gives it in a language.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
         pub enum Text { $($key,)* }
@@ -25,6 +25,7 @@ macro_rules! texts {
                     $(
                         (Text::$key, settings::Language::English) => $english,
                         (Text::$key, settings::Language::Spanish) => $spanish,
+                        (Text::$key, settings::Language::Galician) => $galician,
                     )*
                 }
             }
@@ -52,12 +53,32 @@ pub fn tr_with(language: Language, text: Text, arguments: &[&str]) -> String {
         result.push_str(argument);
         result.push_str(part);
     }
-    result
+    one_oclock(language, result)
+}
+
+/// Spanish says *a la 01:05* and Galician *á 01:05* for the one o'clock hour, *a las* and *ás* for
+/// every other: the texts are written for the plural, so a time in the 01 hour takes the singular.
+fn one_oclock(language: Language, text: String) -> String {
+    match language {
+        Language::English => text,
+        Language::Spanish => text.replace("a las 01:", "a la 01:"),
+        Language::Galician => text.replace("ás 01:", "á 01:"),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_oclock_takes_the_singular_in_spanish_and_galician() {
+        assert_eq!(tr_with(Language::Spanish, Text::UpdatedAt, &["01:05"]), "Actualizado a la 01:05");
+        assert_eq!(tr_with(Language::Spanish, Text::UpdatedAt, &["13:05"]), "Actualizado a las 13:05");
+        assert_eq!(tr_with(Language::Spanish, Text::BackAt, &["01:30"]), "Vuelves a la 01:30");
+        assert_eq!(tr_with(Language::English, Text::UpdatedAt, &["01:05"]), "Updated 01:05");
+        assert_eq!(tr_with(Language::Galician, Text::UpdatedAt, &["01:05"]), "Actualizado á 01:05");
+        assert_eq!(tr_with(Language::Galician, Text::BackAt, &["13:30"]), "Volves ás 13:30");
+    }
 
     #[test]
     fn fills_placeholders_in_order() {

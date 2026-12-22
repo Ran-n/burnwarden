@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 14:29:14.540237
++ Revised: 	2026/12/23 01:22:56.817400
 -->
 
 # Changelog
@@ -14,14 +14,55 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Added
 
+- Added Galician: the whole app (window, tray, dialogs and the installer) is in Galician too, chosen at **Settings › General › Language** or followed from a Galician Windows; it comes first in the list
 - Added animations to About's pictures, played on a click: BurnWarden's flame flickers while its eye blinks twice to rehydrate itself, and Breren's logo forms, its huts settling and its walls tracing in from the inside out. Nothing plays when Windows asks for fewer animations
 
 ### Changed
 
+- Changed the update and free-reset buttons to have more room around their labels
 - Changed the usage promotion's line to say its multiple and count down to its end to the second, in every unit (*2× usage · 12d 4h 30m 33s left*), translated, in gold
 - Changed the account line to start with the plan, its name in green and its multiple in gold; during a promotion the multiple includes it (*Max 5×* reads *Max 10×* under 2× usage)
 - Changed About's layout so it fits the smallest window: Breren's logo sits beside the app's name and *Read the licence* beside the licence
+- Changed the README's badges to the download button, the three forges' releases, the version and the licence
 - Moved the checks CI runs into `packaging/ci.sh`, which `bash packaging/ci.sh` runs on the maintainer's PC before a push, so local and CI results match
+
+### Fixed
+
+- Fixed the free reset's button being refused by Anthropic's service: it is now **Use on claude.ai** and opens claude.ai's usage page, where the reset is used. BurnWarden no longer sends any request that changes the account
+- Fixed the plan's name, a used reset's *Used* and the keep-on-top pin being too faint to read easily in the light theme: green on the window is a deeper green now
+- Fixed a promotion notice left on months after its end counting down to the same date a year later, and being asked about every half hour for as long as it stayed: after a day past its end it is checked every twelve hours
+- Fixed a reset grant whose total the answer leaves out, or gives wrongly, reading *1 of 0 left*: it says only how many are left
+- Fixed a promotion multiple in brackets (*(3x)*) being skipped, and a headline with several (*2x, 3x on weekends*) reading the last one: the first now counts
+- Fixed Claude Code's state file being read whole if it grew past the size limit after its size was checked
+- Fixed a promotion headline with a *1x* before its real multiple showing no multiple
+- Fixed answer fields of the wrong kind (a yes/no given as text, a reset total that isn't a number) being read as *no* or zero without a line in the log
+- Fixed old update downloads dated in the future, after the computer's clock was set back, being kept until the clock caught up
+- Fixed an account or organisation id being accepted on length alone before it went into a request; it must have a UUID's shape now
+- Fixed **Skip this version** or **Stop skipping** pressed while an update check was running being undone when it finished (the version offered again, or left skipped with no offer for up to a day): such a check is asked again at once, whatever it answered
+- Fixed a failed check started by newer data (the app finding a newer version on disk) not being retried: the next timed check asks again for it
+- Fixed a refresh asked for while one was running going out at once even when the first had just been refused for too many requests, instead of waiting its turn
+- Fixed the installer's note being left behind when the installer couldn't start, so the next start reported an update that had stopped part-way
+- Fixed an update that installed fully but couldn't delete its note being reported at the next start as one that stopped part-way
+- Fixed a second copy started while the installer was still updating reporting that update as stopped part-way: the installer now holds a mark while it runs, and a copy starting meanwhile leaves the update's note alone
+- Fixed the promotions check giving up on a sign-in Claude Code had just renewed: like the usage requests, it reads the sign-in again once and retries
+- Fixed a portable copy deleting, unreported, the note of an installed copy's update that had stopped part-way
+- Fixed a usage answer whose limits had all changed shape showing as an account without limits instead of a problem
+- Fixed **Settings › ←** going to the Usage tab after a restart instead of the usage tab last shown
+- Fixed keep-on-top staying off for good after Windows refused it once: it is tried again at the next change
+- Fixed settings that couldn't be saved on the way out being lost without a word: a message says so once the app has closed, and what to do
+- Fixed a settings file far too large to be BurnWarden's being read whole: it is set aside as damaged
+- Fixed the faded limits under a used-up limit's countdown being too faint to read (about 2:1): they are now in the muted text colour
+- Fixed the **Dismiss** and × buttons on a red problem bar being drawn in the page's text colour, hard to read on the red: they take the bar's own
+- Fixed a second problem with the app (settings not saved, logs unavailable) hiding the first: they now wait in turn, the next showing once one is dismissed
+- Fixed a failed check for newer data being forgotten when a **Check now** that failed came after it
+- Fixed the Spanish *a las 01:05* for times in the one o'clock hour: *a la 01:05*
+- Fixed the Spanish *Úsalo antes del* for a reset's last day, which excluded that day: *Úsalo hasta el*
+- Fixed the installer's log, named in the *stopped part-way* bar, being deleted with old downloads 40 minutes later
+- Fixed a claudemeter copy whose takeover stopped before any file was replaced not coming back: the old program is reopened
+- Fixed the update-installer note being written through whatever stood at its name
+- Fixed the installer kept for an update and the note of an installed copy's first-start refresh being written through whatever stood at their names; like the updater's other files, they are created fresh
+- Fixed a failure to cloak the test window being reported with an unrelated system message
+- Pinned `cargo-audit` in CI and gave the checks job a time limit
 
 ## [0.6.0] - 2026-12-22
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/21 17:40:54.060136
++ Revised: 	2026/12/22 19:55:50.210656
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -33,6 +33,16 @@ pub struct TestApp {
     stderr: PathBuf,
     /// Errors the case causes on purpose, each by a part of its line: allowed, and required.
     expected_errors: Vec<String>,
+}
+
+/// The longest [`TestApp::settle`] waits for the window to stop changing.
+pub const SETTLE_LIMIT: Duration = Duration::from_secs(5);
+
+/// Stops a child that can't be left running, saying so when it can't be.
+fn stop_or_say(child: &mut std::process::Child) {
+    if let Err(error) = child.kill().and_then(|()| child.wait()) {
+        eprintln!("the copy {} couldn't be stopped: {error}", child.id());
+    }
 }
 
 /// The debug app binary next to this test's own build.
@@ -76,8 +86,14 @@ impl TestApp {
             .map_err(|error| error.to_string())?;
         let deadline = Instant::now() + QUIT_TIMEOUT;
         while Instant::now() < deadline {
-            if let Some(status) = second.try_wait().map_err(|error| error.to_string())? {
-                return Ok(status);
+            match second.try_wait() {
+                Ok(Some(status)) => return Ok(status),
+                Ok(None) => {}
+                Err(error) => {
+                    // Not left running: a child isn't stopped when it is dropped.
+                    stop_or_say(&mut second);
+                    return Err(format!("the second copy couldn't be watched: {error}"));
+                }
             }
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -164,6 +180,24 @@ impl TestApp {
         std::thread::sleep(Duration::from_millis(150));
         let capture = desktop::test_window::capture(window).map_err(|error| error.to_string())?;
         Ok(Image { width: capture.width, height: capture.height, rgba: capture.rgba })
+    }
+
+    /// Waits until the window shows what its state says: two captures a moment apart agree. Fails
+    /// if it keeps changing for [`SETTLE_LIMIT`], so a test never goes on with a half-drawn window.
+    pub fn settle(&self) -> Result<(), String> {
+        let deadline = Instant::now() + SETTLE_LIMIT;
+        let mut last = self.capture()?;
+        loop {
+            std::thread::sleep(Duration::from_millis(100));
+            let next = self.capture()?;
+            if next.rgba == last.rgba {
+                return Ok(());
+            }
+            if Instant::now() > deadline {
+                return Err(format!("the window kept changing for {} s", SETTLE_LIMIT.as_secs()));
+            }
+            last = next;
+        }
     }
 
     /// A click at physical client coordinates, posted to the window.
@@ -291,9 +325,10 @@ impl TestApp {
 
 impl Drop for TestApp {
     fn drop(&mut self) {
-        if !self.has_exited() {
-            let _ = self.child.kill();
-            let _ = self.child.wait();
+        if !self.has_exited()
+            && let Err(error) = self.child.kill().and_then(|()| self.child.wait().map(drop))
+        {
+            eprintln!("the test app {} couldn't be stopped: {error}", self.child.id());
         }
     }
 }

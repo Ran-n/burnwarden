@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/22 14:29:15.022041
++ Revised: 	2026/12/22 23:27:07.489660
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -15,7 +15,7 @@ use crate::{Text, tr, tr_with};
 fn decimal_separator(language: Language) -> char {
     match language {
         Language::English => '.',
-        Language::Spanish => ',',
+        Language::Spanish | Language::Galician => ',',
     }
 }
 
@@ -28,12 +28,12 @@ pub fn format_decimal(language: Language, value: f64) -> String {
     text.replace('.', &decimal_separator(language).to_string())
 }
 
-/// `24.7%` in English, `24,7 %` in Spanish, `45%` (no decimal when there is none).
+/// `24.7%` in English, `24,7 %` in Spanish and Galician, `45%` (no decimal when there is none).
 pub fn format_percent(language: Language, percent: f64) -> String {
     let number = format_decimal(language, percent);
     match language {
         Language::English => format!("{number}%"),
-        Language::Spanish => format!("{number} %"),
+        Language::Spanish | Language::Galician => format!("{number} %"),
     }
 }
 
@@ -93,14 +93,16 @@ pub fn reset_line(language: Language, now: DateTime<Utc>, at: DateTime<Utc>) -> 
     }
 }
 
-/// A day as people write it: `Mar 9, 2027` in English, `9 mar 2027` in Spanish.
+/// A day as people write it: `Mar 9, 2027` in English, `9 mar 2027` in Spanish and Galician.
 pub fn format_date(language: Language, at: DateTime<FixedOffset>) -> String {
     const ENGLISH: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const SPANISH: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+    const GALICIAN: [&str; 12] = ["xan", "feb", "mar", "abr", "mai", "xuñ", "xul", "ago", "set", "out", "nov", "dec"];
     let month = at.month0() as usize;
     match language {
         Language::English => format!("{} {}, {}", ENGLISH[month], at.day(), at.year()),
         Language::Spanish => format!("{} {} {}", at.day(), SPANISH[month], at.year()),
+        Language::Galician => format!("{} {} {}", at.day(), GALICIAN[month], at.year()),
     }
 }
 
@@ -125,12 +127,12 @@ pub fn format_moment(
     tr_with(language, on_day, &[&day])
 }
 
-/// `1,234.00 EUR` in English, `1234,00 EUR` and `12.345,00 EUR` in Spanish.
+/// `1,234.00 EUR` in English, `1234,00 EUR` and `12.345,00 EUR` in Spanish and Galician.
 pub fn format_money(language: Language, money: &Money) -> String {
-    // Spanish groups the thousands only from five digits on.
+    // Spanish and Galician group the thousands only from five digits on.
     let grouping = match language {
         Language::English => Grouping { separator: ',', from_digits: 4 },
-        Language::Spanish => Grouping { separator: '.', from_digits: 5 },
+        Language::Spanish | Language::Galician => Grouping { separator: '.', from_digits: 5 },
     };
     money.formatted(decimal_separator(language), grouping)
 }
@@ -176,6 +178,8 @@ mod tests {
         let day = Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap().fixed_offset();
         assert_eq!(format_date(Language::English, day), "Mar 9, 2027");
         assert_eq!(format_date(Language::Spanish, day), "9 mar 2027");
+        assert_eq!(format_date(Language::Galician, day), "9 mar 2027");
+        assert_eq!(format_percent(Language::Galician, 24.7), "24,7 %");
     }
 
     #[test]

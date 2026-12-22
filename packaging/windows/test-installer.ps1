@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/22 12:13:23.981155
++ Revised: 	2026/12/22 19:55:59.407248
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -388,15 +388,28 @@ try {
         if ($isLegacy) { Test-LegacyTakenOver }
         $records = @(Get-ChildItem (Split-Path $UninstallKey) | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq $displayName })
         Assert-That ($records.Count -eq 1) "$($records.Count) installed-app records after the upgrade"
+        Assert-That ((Invoke-Uninstall) -eq 0) 'the uninstall after the upgrade failed'
+        $deadline = (Get-Date).AddSeconds(20)
+        while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+        Assert-That (-not (Test-Path $installDir)) "files were left in $installDir after the upgrade"
         Write-Output 'upgrade over the previous release: ok'
     }
     $passed = $true
 }
 finally {
-    Stop-Installed $running
+    # Every copy from the test's folder, not only the one last started: a failure part-way may
+    # leave one Setup reopened running.
+    # Each on its own: one that ended meanwhile mustn't keep the others running.
+    $copies = @(Get-CimInstance Win32_Process -Filter "Name = 'burnwarden.exe' or Name = '$LegacyName.exe'" |
+        Where-Object { $_.ExecutablePath -like "$installDir\*" })
+    foreach ($copy in $copies) {
+        try { Stop-Process -Id $copy.ProcessId -Force -ErrorAction Stop }
+        catch { if (Get-Process -Id $copy.ProcessId -ErrorAction SilentlyContinue) { Write-Warning "the test copy $($copy.ProcessId) couldn't be stopped: $_" } }
+    }
     # A failure part-way leaves a real record and shortcuts: take them away again.
     if (Test-Path $uninstaller) {
-        Invoke-Uninstall | Out-Null
+        $code = Invoke-Uninstall
+        if ($code -ne 0) { Write-Warning "the test installation's uninstaller exited with $code; remove it by hand" }
         Start-Sleep -Seconds 2
     }
     # Your entry as it was: put back, or, if you had none, the test's own taken away.
@@ -412,7 +425,14 @@ finally {
     if (-not $passed) {
         $kept = Join-Path $buildRoot 'installer-test-logs'
         New-Item -ItemType Directory -Force $kept | Out-Null
-        try { Get-ChildItem $scratch -Filter '*.log' -ErrorAction Stop | Copy-Item -Destination $kept -ErrorAction Stop }
+        # Recursive: the own-update runs log into the scratch updates folder; named by their folder,
+        # so two setup.log files don't overwrite each other.
+        try {
+            Get-ChildItem $scratch -Filter '*.log' -Recurse -ErrorAction Stop | ForEach-Object {
+                $name = ($_.FullName.Substring($scratch.Length).TrimStart('\') -replace '[\\ ]', '-')
+                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $kept $name) -ErrorAction Stop
+            }
+        }
         catch { Write-Warning "Setup's logs couldn't be kept: $_" }
         Write-Output "Setup's logs are kept in $kept"
     }

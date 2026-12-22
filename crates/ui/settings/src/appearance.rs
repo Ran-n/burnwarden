@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.108610
-+ Revised: 	2026/12/20 01:09:48.720219
++ Revised: 	2026/12/22 23:27:07.661132
 */
 
 //! Settings › General, the look: theme and language.
@@ -36,6 +36,7 @@ pub fn language(view: &SettingsView, shown_in: Language, cx: &mut Context<Settin
     let current = view.session.read(cx).settings().language;
     let choices = [
         (None, Text::LanguageSystem),
+        (Some(Language::Galician), Text::LanguageGalician),
         (Some(Language::English), Text::LanguageEnglish),
         (Some(Language::Spanish), Text::LanguageSpanish),
     ];

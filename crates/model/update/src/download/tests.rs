@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.507234
-+ Revised: 	2026/12/15 20:03:09.568735
++ Revised: 	2026/12/22 19:55:47.082397
 */
 
 use std::sync::Arc;
@@ -73,7 +73,7 @@ impl Fixture {
     }
 
     pub(super) fn files_left(&self) -> usize {
-        std::fs::read_dir(self.folder.path()).map(|entries| entries.count()).unwrap_or(0)
+        std::fs::read_dir(self.folder.path()).expect("the test's download folder").count()
     }
 }
 

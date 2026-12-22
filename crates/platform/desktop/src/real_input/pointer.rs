@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.328429
-+ Revised: 	2026/12/15 10:54:11.338375
++ Revised: 	2026/12/22 18:25:10.326641
 */
 
 //! Pressing and moving: the mouse, one key, and the pointer put back afterwards.
@@ -47,7 +47,10 @@ impl Cursor {
 impl Drop for Cursor {
     fn drop(&mut self) {
         // SAFETY: plain integers.
-        unsafe { SetCursorPos(self.0.x, self.0.y) };
+        if unsafe { SetCursorPos(self.0.x, self.0.y) } == 0 {
+            // Only the real-input tests use this, with no log set up: their own output says it.
+            eprintln!("the pointer couldn't be put back: {}", std::io::Error::last_os_error());
+        }
     }
 }
 

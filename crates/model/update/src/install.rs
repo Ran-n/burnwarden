@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/21 17:40:53.898518
++ Revised: 	2026/12/22 18:25:09.797622
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -168,7 +168,7 @@ fn clean_entry(entry: io::Result<DirEntry>, now: SystemTime) -> bool {
     }
 }
 
-/// Whether the entry is a plain file named as a download and older than [`LEFTOVER_AGE`].
+/// Whether the entry is a plain file named as a download and dated more than [`LEFTOVER_AGE`] from now.
 /// A file whose age can't be read is an error, not "not old": it is logged, not silently kept.
 fn is_old_download(entry: &DirEntry, now: SystemTime) -> io::Result<bool> {
     let name = entry.file_name().to_string_lossy().into_owned();
@@ -180,7 +180,10 @@ fn is_old_download(entry: &DirEntry, now: SystemTime) -> io::Result<bool> {
         return Ok(false);
     }
     let modified = meta.modified()?;
-    Ok(now.duration_since(modified).is_ok_and(|age| age > LEFTOVER_AGE))
+    // Dated far ahead means the clock was set back since: as stale as one far behind. A few
+    // minutes ahead (a clock nudged back) may still be another copy's live download.
+    let apart = now.duration_since(modified).unwrap_or_else(|ahead| ahead.duration());
+    Ok(apart > LEFTOVER_AGE)
 }
 
 #[cfg(test)]
@@ -207,6 +210,18 @@ mod tests {
         assert_eq!(clean_leftovers(folder.path(), SystemTime::now()), 2);
         assert!(!old.exists() && !legacy.exists());
         assert!(young.exists() && other.exists() && folder.path().join("burnwarden-update-folder").exists());
+    }
+
+    #[test]
+    fn a_download_dated_far_ahead_is_stale_but_one_a_little_ahead_may_be_live() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = touch(folder.path(), "burnwarden-update-ahead", Duration::ZERO);
+        // Seen from five minutes before its date (a clock nudged back): kept.
+        assert_eq!(clean_leftovers(folder.path(), SystemTime::now() - Duration::from_secs(5 * 60)), 0);
+        assert!(file.exists());
+        // Seen from two hours before (the clock set back): deleted.
+        assert_eq!(clean_leftovers(folder.path(), SystemTime::now() - Duration::from_secs(2 * 60 * 60)), 1);
+        assert!(!file.exists());
     }
 
     #[test]

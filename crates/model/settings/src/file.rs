@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/20 00:23:15.467358
++ Revised: 	2026/12/22 19:55:45.864012
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -55,6 +55,22 @@ impl JsonSettingsFile {
     }
 }
 
+/// Settings are a few hundred bytes; a file past this isn't ours, and is never read whole.
+const SIZE_LIMIT: u64 = 1024 * 1024;
+
+/// The file's text, or `None` when it is larger than [`SIZE_LIMIT`].
+/// The size is checked before the text is decoded: a cut through a character mustn't read as a
+/// file that can't be read at all.
+fn read_limited(path: &Path) -> std::io::Result<Option<String>> {
+    use std::io::Read;
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?.take(SIZE_LIMIT + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > SIZE_LIMIT {
+        return Ok(None);
+    }
+    String::from_utf8(bytes).map(Some).map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+}
+
 /// Deletes a `.partial` left by a failed save. Its absence is the normal case; any other failure
 /// is logged, since a stale partial file is harmless but should not be silent.
 fn discard_partial(partial: &Path) {
@@ -69,8 +85,12 @@ fn discard_partial(partial: &Path) {
 
 impl SettingsStore for JsonSettingsFile {
     fn load(&self) -> Result<Settings, SettingsError> {
-        let text = match std::fs::read_to_string(&self.path) {
-            Ok(text) => text,
+        let text = match read_limited(&self.path) {
+            Ok(Some(text)) => text,
+            Ok(None) => {
+                tracing::warn!(target: "burnwarden::settings", limit = SIZE_LIMIT, "settings file is far too large");
+                return Err(SettingsError::Damaged(format!("larger than {SIZE_LIMIT} bytes")));
+            }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 tracing::info!(target: "burnwarden::settings", file = %self.file_name(), "no settings yet, using defaults");
                 return Ok(Settings::default());
@@ -167,6 +187,18 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("settings.json");
         std::fs::write(&path, "{not json").unwrap();
+        assert!(matches!(JsonSettingsFile::new(path).load(), Err(SettingsError::Damaged(_))));
+    }
+
+    #[test]
+    fn a_far_too_large_file_is_damaged_and_never_read_whole() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        // Valid settings padded past the limit, ending in a character the cut splits: only the size
+        // makes it damaged, and the cut doesn't make it unreadable.
+        let settings = r#"{"theme":"dark"}"#;
+        let padding = " ".repeat(usize::try_from(SIZE_LIMIT).unwrap() - settings.len());
+        std::fs::write(&path, format!("{settings}{padding}é")).unwrap();
         assert!(matches!(JsonSettingsFile::new(path).load(), Err(SettingsError::Damaged(_))));
     }
 

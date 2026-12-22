@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.432234
-+ Revised: 	2026/12/21 17:40:52.432234
++ Revised: 	2026/12/22 18:25:10.537515
 */
 
 //! Installed-update tests (Windows, opt-in): a real installation, updated the way an older
@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 use ui_tests::update_bar::{Bar, find_banner, primary_button};
-use world::{Installed, World};
+use world::{Installed, World, take_cleanup_failures};
 
 type Case = (&'static str, fn(&World) -> Result<(), String>);
 
@@ -45,7 +45,14 @@ fn main() -> ExitCode {
     let mut failed = 0;
     for (name, case) in cases {
         let started = Instant::now();
-        match case(&world) {
+        let outcome = case(&world);
+        let failures = take_cleanup_failures();
+        let outcome = match (outcome, failures.is_empty()) {
+            (outcome, true) => outcome,
+            (Ok(()), false) => Err(format!("its clean-up failed: {}", failures.join("; "))),
+            (Err(error), false) => Err(format!("{error}; its clean-up failed too: {}", failures.join("; "))),
+        };
+        match outcome {
             Ok(()) => println!("ok      {name} ({:.1} s)", started.elapsed().as_secs_f64()),
             Err(error) => {
                 failed += 1;
@@ -95,7 +102,7 @@ fn update_through_setup(world: &World) -> Result<(), String> {
     app.show(json!({"page":"settings","settings_tab":"updates","theme":"light","language":"english"}), (460, 360))?;
     app.send(json!({ "cmd": "check" }))?;
     app.wait_for(Duration::from_secs(20), |state| state["update"]["status"] == "available 9.9.9")?;
-    std::thread::sleep(Duration::from_millis(400));
+    app.settle()?;
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
     app.click(primary_button(&image, &colors, bar)?.center())?;
     let printed = wait_for_exit(&mut app)?;

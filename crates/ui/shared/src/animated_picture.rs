@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 14:11:02.399793
-+ Revised: 	2026/12/22 14:29:15.289089
++ Revised: 	2026/12/22 19:55:58.227158
 */
 
 //! A picture that plays a short animation once when asked (a click), drawn frame by frame from
@@ -9,6 +9,7 @@
 //! made for the moment, and drawn at the exact device-pixel size it is shown at. At rest, and once
 //! the animation ends, the caller shows its still picture.
 
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -29,6 +30,15 @@ pub type FrameSvg = fn(progress: f32, scheme: Scheme) -> String;
 
 /// How often a new frame is drawn while playing.
 const FRAME: Duration = Duration::from_micros(16_667);
+
+/// How many times any picture was asked to play, played or not: the test driver shows it, so a
+/// case can tell a click that landed from one that missed.
+static PLAYS_ASKED: AtomicU32 = AtomicU32::new(0);
+
+/// How many times any picture was asked to play since the app started.
+pub fn plays_asked() -> u32 {
+    PLAYS_ASKED.load(Ordering::Relaxed)
+}
 
 /// One animation, played on demand; meant to live in a `static`.
 pub struct AnimatedPicture {
@@ -65,6 +75,7 @@ impl AnimatedPicture {
     /// Starts it from the beginning, unless it is already playing or the system asks for reduced
     /// motion. The caller refreshes the window so the first frame shows.
     pub fn play(&self, cx: &App) {
+        PLAYS_ASKED.fetch_add(1, Ordering::Relaxed);
         if cx.reduce_motion() {
             tracing::debug!(picture = self.name, "reduced motion: the animation is not played");
             return;

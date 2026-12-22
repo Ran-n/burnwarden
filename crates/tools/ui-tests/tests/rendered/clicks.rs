@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/22 11:55:29.177194
++ Revised: 	2026/12/22 23:55:15.070886
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -24,8 +24,8 @@ pub fn cases() -> Vec<Case> {
         ("click settings tabs".to_owned(), Box::new(click_settings_tabs)),
         ("click refresh".to_owned(), Box::new(click_refresh)),
         ("click keep on top".to_owned(), Box::new(click_keep_on_top)),
-        ("click use reset".to_owned(), Box::new(|_: &mut Shared| click_use_reset(USED))),
-        ("click use reset refused".to_owned(), Box::new(|_: &mut Shared| click_use_reset(REFUSED))),
+        ("reset offer".to_owned(), Box::new(|_: &mut Shared| reset_offer(LIGHT))),
+        ("reset offer spanish".to_owned(), Box::new(|_: &mut Shared| reset_offer(DARK_SPANISH))),
     ]
 }
 
@@ -45,51 +45,33 @@ fn filled(image: &ui_tests::Image, color: [u8; 3], band: Option<Rect>, tolerance
     Some(Rect { x: left, y: top, width: right - left + 1, height: bottom - top + 1 })
 }
 
-/// On the Usage tab of a used-up session, the free reset's button asks to confirm, and confirming
-/// uses it once: the stand-in clears the limits, or refuses and the figures stay. An app of its
-/// own, since it changes the stand-in's figures.
-/// A reset case: the stand-in's answer, the theme, the language, the window's size, and the name
-/// its screenshots start with.
+/// A reset case: the theme, the language, the window's size, and its screenshot's name.
 struct ResetCase {
-    answer: Option<&'static str>,
     theme: &'static str,
     language: &'static str,
     size: (u32, u32),
     name: &'static str,
 }
 
-const USED: ResetCase =
-    ResetCase { answer: None, theme: "light", language: "english", size: NORMAL, name: "reset-light" };
-const REFUSED: ResetCase =
-    ResetCase { answer: Some("refused"), theme: "dark", language: "spanish", size: MINIMUM, name: "reset-dark-min-es" };
+const LIGHT: ResetCase = ResetCase { theme: "light", language: "english", size: NORMAL, name: "reset-light" };
+const DARK_SPANISH: ResetCase =
+    ResetCase { theme: "dark", language: "spanish", size: MINIMUM, name: "reset-dark-min-es" };
 
-fn click_use_reset(case: ResetCase) -> Result<(), String> {
-    let ResetCase { answer, theme, language, size, name } = case;
+/// On the Usage tab of a used-up session, the free reset is offered with its button. Not clicked:
+/// it opens claude.ai in the user's own browser. An app of its own, since its session is used up.
+fn reset_offer(case: ResetCase) -> Result<(), String> {
+    let ResetCase { theme, language, size, name } = case;
     let home = ui_tests::Home::new(name)?;
-    let mut environment = vec![("BURNWARDEN_UI_TEST_USED_UP", "session".to_owned())];
-    environment.extend(answer.map(|answer| ("BURNWARDEN_UI_TEST_RESET", answer.to_owned())));
-    let mut app = home.launch(&environment)?;
+    let mut app = home.launch(&[("BURNWARDEN_UI_TEST_USED_UP", "session".to_owned())])?;
     app.show(json!({"page":"meter","theme":theme,"language":language}), size)?;
     app.wait_for(SOON, |state| state["reset"]["offered"].is_string() && state["meter"]["limits"] == 3)?;
     let colors = Colors::from_state(&app.state()?)?;
     // The button is the only patch of the primary colour in the window's lower half (the plan's
-    // name above may share it); its confirmation, the only label in the danger colour on its row.
+    // name above may share it).
     let image = app.capture()?;
     let lower = Rect { x: 0, y: image.height / 2, width: image.width, height: image.height / 2 };
-    let use_reset = filled(&image, colors.primary, Some(lower), 0).ok_or("no Use reset button")?;
-    app.click(use_reset.center())?;
-    app.wait_for(SOON, |state| state["reset"]["state"] == "confirming")?;
-    let confirming = app.capture()?;
-    snapshot::check(&format!("{name}-confirm"), &confirming)?;
-    let yes = filled(&confirming, colors.danger, Some(use_reset), 24).ok_or("no Use it button")?;
-    app.click(yes.center())?;
-    let done = if answer.is_some() { "failed Refused(\"not_next_grant\")" } else { "used" };
-    let state = app.wait_for(SOON, |state| state["reset"]["state"] == done && state["meter"]["refreshing"] == false)?;
-    let cleared = state["reset"]["max_percent"] == 0.;
-    if cleared == answer.is_some() {
-        return Err(format!("after the reset the fullest limit reads {}", state["reset"]["max_percent"]));
-    }
-    snapshot::check(&format!("{name}-after"), &app.capture()?)?;
+    filled(&image, colors.primary, Some(lower), 0).ok_or("no button for the free reset")?;
+    snapshot::check(name, &image)?;
     app.quit().map(drop)
 }
 
@@ -104,9 +86,10 @@ fn click_keep_on_top(shared: &mut Shared) -> Result<(), String> {
         app.click(pin.center())?;
         app.wait_for(SOON, |state| state["settings"]["meter"]["always_on_top"] == true)?;
         let on = app.capture()?.crop(pin);
-        // On, the pin is drawn in the app's green.
-        let green = (0..on.height)
-            .any(|y| (0..on.width).any(|x| on.pixel(x, y).iter().zip(colors.success).all(|(a, b)| a.abs_diff(b) <= 3)));
+        // On, the pin is drawn in the green for the window (deeper in light, for contrast).
+        let green = (0..on.height).any(|y| {
+            (0..on.width).any(|x| on.pixel(x, y).iter().zip(colors.green_text).all(|(a, b)| a.abs_diff(b) <= 3))
+        });
         if !green {
             return Err("the pin isn't green while on".to_owned());
         }

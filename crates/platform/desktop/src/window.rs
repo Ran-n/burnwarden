@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.159082
-+ Revised: 	2026/12/20 01:09:48.237439
++ Revised: 	2026/12/22 18:25:10.384718
 */
 
 /// Shows a window that was created hidden, cloaked: it renders (so it can be captured and receive
@@ -14,6 +14,13 @@ pub fn show_hidden(hwnd: isize) {
     if let Err(error) = try_show_hidden(hwnd) {
         tracing::warn!(target: "burnwarden::desktop", %error, "the test window could not be cloaked");
     }
+}
+
+/// An HRESULT as an error: zero is S_OK, anything else a failure code (not an OS error number, so it
+/// is shown as the code itself).
+#[cfg(any(windows, test))]
+fn hresult_error(result: i32, what: &str) -> Option<std::io::Error> {
+    (result != 0).then(|| std::io::Error::other(format!("{what} failed (HRESULT {:#010x})", result.cast_unsigned())))
 }
 
 /// [`show_hidden`] with the failure returned. Only `DwmSetWindowAttribute`'s result signals
@@ -30,9 +37,8 @@ pub fn try_show_hidden(hwnd: isize) -> std::io::Result<()> {
     let result = unsafe {
         DwmSetWindowAttribute(window, DWMWA_CLOAK as u32, (&cloak as *const i32).cast(), size_of::<i32>() as u32)
     };
-    // An HRESULT: zero is S_OK, anything else is a failure code.
-    if result != 0 {
-        return Err(std::io::Error::from_raw_os_error(result));
+    if let Some(error) = hresult_error(result, "cloaking the window") {
+        return Err(error);
     }
     // SAFETY: as above; a plain show on the same handle.
     unsafe { ShowWindow(window, SW_SHOWNOACTIVATE) };
@@ -301,6 +307,13 @@ pub fn set_stacking(hwnd: isize, stacking: Stacking) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_hresult_failure_shows_its_code_and_success_is_no_error() {
+        assert!(hresult_error(0, "cloaking the window").is_none());
+        let error = hresult_error(0x8007_0005_u32.cast_signed(), "cloaking the window").unwrap();
+        assert_eq!(error.to_string(), "cloaking the window failed (HRESULT 0x80070005)");
+    }
 
     #[test]
     fn a_place_is_scaled_to_the_screen() {

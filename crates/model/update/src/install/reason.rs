@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/15 20:03:09.849712
++ Revised: 	2026/12/22 18:25:09.885039
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -9,7 +9,6 @@
 //! app treats it as untrusted: it is size-capped, only its first line is used, and only a known
 //! code is turned into a translated sentence. The detail is for the log.
 
-use std::fs::OpenOptions;
 use std::io::{Read, Write};
 use std::path::Path;
 
@@ -73,15 +72,7 @@ pub struct Note {
 /// Writes the note beside the download, into a file created fresh: whatever stood at its name (a
 /// note left by an interrupted run, or a link) is removed first, never written through.
 pub fn write_note(download: &Path, reason: HelperReason, detail: &str) -> std::io::Result<()> {
-    let path = sibling(download, NOTE_SUFFIX);
-    // A note left by an interrupted run is taken away first; the new one is still created fresh,
-    // never written through whatever stands at that name.
-    match std::fs::remove_file(&path) {
-        Ok(()) => {}
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
-        Err(error) => return Err(error),
-    }
-    let mut file = OpenOptions::new().write(true).create_new(true).open(&path)?;
+    let mut file = desktop::create_fresh(&sibling(download, NOTE_SUFFIX))?;
     // One line: control characters in the detail become spaces; the separator is written by us.
     let detail: String = detail.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     writeln!(file, "{}\t{detail}", reason.code())

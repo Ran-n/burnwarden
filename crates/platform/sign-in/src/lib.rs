@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.539053
-+ Revised: 	2026/12/21 13:39:33.653204
++ Revised: 	2026/12/22 19:55:50.134019
 */
 
 //! Claude Code's sign-in, as it stores it: `<config>/.credentials.json`, where `<config>` is
@@ -116,14 +116,18 @@ impl CredentialsFile {
 
 impl ReadSignIn for CredentialsFile {
     fn read(&self) -> Result<SignIn, SignInError> {
-        let metadata = std::fs::metadata(&self.path).map_err(|error| match error.kind() {
+        use std::io::Read;
+        let unreadable = |error: std::io::Error| SignInError::Unreadable(error.to_string());
+        let file = std::fs::File::open(&self.path).map_err(|error| match error.kind() {
             std::io::ErrorKind::NotFound => SignInError::Missing(self.path.clone()),
-            _ => SignInError::Unreadable(error.to_string()),
+            _ => unreadable(error),
         })?;
-        if metadata.len() > SIZE_LIMIT {
+        // Read through the limit, not checked before: a file growing meanwhile is never read whole.
+        let mut bytes = Vec::new();
+        file.take(SIZE_LIMIT + 1).read_to_end(&mut bytes).map_err(unreadable)?;
+        if bytes.len() as u64 > SIZE_LIMIT {
             return Err(SignInError::Unreadable("the file is far larger than a credentials file".to_owned()));
         }
-        let bytes = std::fs::read(&self.path).map_err(|error| SignInError::Unreadable(error.to_string()))?;
         parse(&bytes)
     }
 }

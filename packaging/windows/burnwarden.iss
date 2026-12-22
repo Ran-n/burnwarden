@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/22 11:55:30.909177
+;+ Revised: 	2026/12/22 23:55:15.987388
 ; ------------------------------------------------------------------------------
 
 ; BurnWarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
@@ -45,6 +45,9 @@
 ; (crates/model/update/src/registration.rs checks the two agree).
 AppId={{{#AppGuid}}
 AppName={#AppDisplayName}
+; Held while Setup runs: a copy starting meanwhile leaves the update's note to it
+; (crates/platform/desktop/src/setup_mark.rs spells the same name).
+SetupMutex=burnwarden-setup-running
 AppVersion={#AppVersion}
 ; The plain name: "BurnWarden version X" would go stale after an in-app update.
 AppVerName={#AppDisplayName}
@@ -77,6 +80,8 @@ VersionInfoVersion={#NumericVersion}
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+; Not among the translations Inno Setup ships: its user-contributed one, kept here unchanged.
+Name: "galician"; MessagesFile: "languages\Galician.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -105,6 +110,7 @@ Type: files; Name: "{app}\burnwarden.exe.probe"
 [CustomMessages]
 english.StillRunning=BurnWarden is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
 spanish.StillRunning=BurnWarden está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
+galician.StillRunning=BurnWarden está en marcha. Péchao desde a súa icona da bandexa (Saír) e preme Aceptar para seguir, ou Cancelar para parar.
 
 [Code]
 // The running mark of a copy in this install folder, as the app names it (folder_mutex_name in
@@ -263,6 +269,10 @@ begin
   if Reopen = '' then
     Exit;
   ProgramPath := AddBackslash(SwitchValue('DIR')) + 'burnwarden.exe';
+  // A takeover of an old-name copy that stopped before its files were in place: the old program
+  // is still there, so it comes back instead.
+  if not FileExists(ProgramPath) then
+    ProgramPath := AddBackslash(SwitchValue('DIR')) + '{#LegacyName}.exe';
   if not FileExists(ProgramPath) then
   begin
     Log('The app could not be reopened: ' + ProgramPath + ' is missing.');

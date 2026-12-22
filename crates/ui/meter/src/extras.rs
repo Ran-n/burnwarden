@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/22 10:24:44.532017
++ Revised: 	2026/12/22 18:25:10.867806
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -63,6 +63,16 @@ fn is_spent(grant: &ResetGrant, now: DateTime<Utc>) -> bool {
     grant.is_used_up() || grant.ends_at.is_some_and(|ends| ends <= now)
 }
 
+/// How many of a grant's resets are left, out of how many it gave when the answer says.
+fn resets_left(language: Language, grant: &ResetGrant) -> String {
+    match (grant.left, grant.total) {
+        (1, Some(total)) => tr_with(language, Text::ResetsLeftOne, &[&total.to_string()]),
+        (left, Some(total)) => tr_with(language, Text::ResetsLeft, &[&left.to_string(), &total.to_string()]),
+        (1, None) => tr(language, Text::ResetsLeftOneOfUnknown).to_owned(),
+        (left, None) => tr_with(language, Text::ResetsLeftOfUnknown, &[&left.to_string()]),
+    }
+}
+
 fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let used_up = grant.is_used_up();
@@ -70,12 +80,7 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
     let (count, color) = if used_up {
         (tr(language, Text::ResetUsed).to_owned(), theme.muted_foreground)
     } else {
-        let left = if grant.left == 1 {
-            tr_with(language, Text::ResetsLeftOne, &[&grant.total.to_string()])
-        } else {
-            tr_with(language, Text::ResetsLeft, &[&grant.left.to_string(), &grant.total.to_string()])
-        };
-        (left, if spent { theme.muted_foreground } else { theme.foreground })
+        (resets_left(language, grant), if spent { theme.muted_foreground } else { theme.foreground })
     };
     let until = (!used_up).then_some(grant.ends_at).flatten().map(|at| {
         let date = format_date(language, clock.local(at));
@@ -151,7 +156,7 @@ mod tests {
     use super::*;
 
     fn grant(left: u32, ends_at: Option<DateTime<Utc>>) -> ResetGrant {
-        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at, ..ResetGrant::default() }
+        ResetGrant { label: "Reset".to_owned(), left, total: Some(2), ends_at, ..ResetGrant::default() }
     }
 
     fn at(day: u32) -> DateTime<Utc> {
@@ -172,5 +177,14 @@ mod tests {
     fn a_grant_without_an_end_is_spent_only_when_used_up() {
         assert!(!is_spent(&grant(1, None), at(10)));
         assert!(is_spent(&grant(0, None), at(10)));
+    }
+
+    #[test]
+    fn the_count_leaves_out_a_total_the_answer_doesnt_give() {
+        let grant = |left, total| ResetGrant { left, total, ..ResetGrant::default() };
+        assert_eq!(resets_left(Language::English, &grant(2, Some(3))), "2 of 3 left");
+        assert_eq!(resets_left(Language::English, &grant(1, Some(1))), "1 of 1 left");
+        assert_eq!(resets_left(Language::English, &grant(2, None)), "2 left");
+        assert_eq!(resets_left(Language::Spanish, &grant(1, None)), "Queda 1");
     }
 }

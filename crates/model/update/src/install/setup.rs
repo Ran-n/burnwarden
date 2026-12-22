@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:49.010956
-+ Revised: 	2026/12/21 17:10:49.010956
++ Revised: 	2026/12/22 19:55:47.664378
 */
 
 //! An installed copy updates through its installer, so the shortcuts, the uninstaller and the
@@ -88,9 +88,11 @@ pub struct PendingSetup {
 }
 
 impl PendingSetup {
-    /// One line each: version, page, log.
+    /// One line each: version, page, log. A forge's page with a line break in it would shift the
+    /// lines, so control characters are left out of it.
     pub fn to_text(&self) -> String {
-        format!("{}\n{}\n{}\n", self.version, self.page, self.log.display())
+        let page: String = self.page.chars().filter(|c| !c.is_control()).collect();
+        format!("{}\n{page}\n{}\n", self.version, self.log.display())
     }
 
     /// The note read back; `None` for anything else, which the caller logs and deletes.
@@ -116,6 +118,18 @@ pub fn setup_log_name(version: &Version) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_with_a_line_break_cant_shift_the_note() {
+        let pending = PendingSetup {
+            version: Version::new(1, 2, 0),
+            page: "https://example.invalid/v1.2.0\nC:\\elsewhere.log".to_owned(),
+            log: PathBuf::from(r"C:\cache\setup.log"),
+        };
+        let read = PendingSetup::parse(&pending.to_text()).unwrap();
+        assert_eq!(read.log, PathBuf::from(r"C:\cache\setup.log"));
+        assert_eq!(read.page, "https://example.invalid/v1.2.0C:\\elsewhere.log");
+    }
 
     #[test]
     fn the_setup_runs_silent_into_the_running_folder_and_reopens_the_app() {

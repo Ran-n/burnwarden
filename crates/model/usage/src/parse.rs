@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/22 11:55:28.423679
++ Revised: 	2026/12/22 19:55:49.940309
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -25,15 +25,21 @@ use credits::{credits, money};
 
 const LOG: &str = "burnwarden::usage";
 
-/// Usage JSON into a report. An error is JSON that isn't an object, or one with no field for the
-/// limits at all (a changed answer must not look like an account without limits). A limit field
+/// Usage JSON into a report. An error is JSON that isn't an object, one with no field for the
+/// limits at all, or listed limits none of which can be read (a changed answer must not look like an account without limits). A limit field
 /// that is there but null is the service saying "none now", and counts as an answer; a null
 /// `limits` beside the older fields leaves the answer to them.
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
     let root = object(bytes)?;
     let limits = match root.get("limits") {
         Some(Value::Array(entries)) => {
-            entries.iter().filter_map(|entry| read_or_warn(entry, "usage limit", listed_limit)).collect()
+            let limits: Vec<Limit> =
+                entries.iter().filter_map(|entry| read_or_warn(entry, "usage limit", listed_limit)).collect();
+            // Entries none of which can be read are a changed answer, not an account without limits.
+            if limits.is_empty() && !entries.is_empty() {
+                return Err(UsageError::Unreadable("no listed limit could be read".to_owned()));
+            }
+            limits
         }
         _ if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => legacy_limits(&root),
         Some(Value::Null) => Vec::new(),
@@ -90,9 +96,11 @@ pub fn parse_prepaid_balance(bytes: &[u8]) -> Result<Option<Money>, UsageError> 
     Ok(money(&object(bytes)?["balance"]["money"], "prepaid balance"))
 }
 
-/// Only a plain id goes into a request path.
+/// Only a plain id goes into a request path: hex digits in groups of 8, 4, 4, 4 and 12.
 pub(crate) fn is_uuid(text: &str) -> bool {
-    text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+    let groups: Vec<&str> = text.split('-').collect();
+    groups.iter().map(|group| group.len()).eq([8, 4, 4, 4, 12])
+        && groups.iter().all(|group| group.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
 fn is_api_only(organization: &Value) -> bool {
@@ -112,6 +120,15 @@ fn text(value: &Value) -> Option<String> {
 
 fn time(value: &Value) -> Option<DateTime<Utc>> {
     value.as_str().and_then(|text| DateTime::parse_from_rfc3339(text).ok()).map(|time| time.with_timezone(&Utc))
+}
+
+/// A yes/no as given; absent is `no`, and a present one that isn't a yes/no is logged by kind and
+/// read as `no`.
+pub(super) fn flag_or_warn(value: &Value, what: &'static str) -> bool {
+    if !value.is_null() && !value.is_boolean() {
+        tracing::warn!(target: LOG, field = what, "a field that isn't a yes/no was read as no");
+    }
+    value.as_bool().unwrap_or(false)
 }
 
 /// A time as given; a present one that isn't a time is logged by kind and left out.
@@ -202,13 +219,15 @@ fn resets(root: &Value) -> Vec<ResetGrant> {
 }
 
 fn reset_grant(grant: &Value) -> Option<ResetGrant> {
+    let left = u32::try_from(grant["resets_left"].as_u64()?).ok()?;
+    let read_total = |total: &Value| u32::try_from(total.as_u64()?).ok().filter(|total| *total >= left);
     Some(ResetGrant {
         id: grant_id(&grant["id"], "reset grant's id"),
         label: text(&grant["label"])?,
-        left: u32::try_from(grant["resets_left"].as_u64()?).ok()?,
-        total: u32::try_from(grant["resets_total"].as_u64().unwrap_or(0)).ok()?,
+        left,
+        total: read_or_warn(&grant["resets_total"], "reset grant's total", read_total),
         ends_at: time_or_warn(&grant["ends_at"], "reset grant's end"),
-        usable_now: grant["usable_now"].as_bool().unwrap_or(false),
+        usable_now: flag_or_warn(&grant["usable_now"], "reset grant's usable now"),
     })
 }
 
@@ -227,7 +246,7 @@ fn grant_id(value: &Value, what: &'static str) -> Option<String> {
     plain
 }
 
-/// Whether `id` is a plain grant id (`full-reset-2612`): it goes back to the service in a request.
+/// Whether `id` is a plain grant id (`full-reset-2612`): anything else is no id of the service's.
 pub fn is_grant_id(id: &str) -> bool {
     (1..=100).contains(&id.len()) && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }

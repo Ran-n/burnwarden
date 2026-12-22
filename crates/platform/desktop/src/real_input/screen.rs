@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.367078
-+ Revised: 	2026/12/20 00:23:18.066543
++ Revised: 	2026/12/22 18:25:10.356748
 */
 
 //! What is where on the screen: windows' places and owners, a popup menu, the taskbar's hidden
@@ -168,7 +168,10 @@ impl Drop for HiddenIconsClosed {
     fn drop(&mut self) {
         if let Some(button) = hidden_icons_button().filter(|_| !self.was_open && shows_hidden_icons()) {
             // SAFETY: a posted click on a live button; it carries no pointers.
-            unsafe { PostMessageW(button, BM_CLICK, 0, 0) };
+            if unsafe { PostMessageW(button, BM_CLICK, 0, 0) } == 0 {
+                // Only the real-input tests use this, with no log set up: their own output says it.
+                eprintln!("the hidden icons couldn't be closed again: {}", std::io::Error::last_os_error());
+            }
         }
     }
 }

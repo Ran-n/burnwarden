@@ -1,20 +1,23 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/20 01:09:49.129866
++ Revised: 	2026/12/22 19:55:58.729775
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, IconName, Sizable};
-use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, SharedString, Styled, div};
+use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
-use ui::{Text, format_decimal, tr, tr_with};
+use ui::{Text, bar_button, format_decimal, on_problem_bar, tr, tr_with};
 use update::{Progress, Status};
 
 use crate::words::problem_line;
 use crate::{Phase, Stage, Updater};
+
+/// The bar's height with one line; its buttons take most of it.
+const BAR_HEIGHT: f32 = 32.;
 
 /// The banner, or `None` when there is nothing to say.
 pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<AnyElement> {
@@ -32,12 +35,13 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> Option
             .justify_between()
             .gap_2()
             .px_3()
-            .py_1p5()
+            .py(px(if is_problem { 6. } else { 4. }))
+            .min_h(px(BAR_HEIGHT))
             .text_xs()
             .bg(background)
             .text_color(foreground)
             .child(div().flex_1().min_w_0().child(message))
-            .child(div().flex().gap_2().children(buttons))
+            .child(div().flex().items_center().gap_2().children(buttons))
             .into_any_element(),
     )
 }
@@ -69,7 +73,7 @@ fn content(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<Co
         },
         (Phase::Idle, Some(problem), _) => Content {
             message: problem_line(language, problem, &state.services.program.display().to_string()),
-            buttons: vec![close_problem(updater, language)],
+            buttons: vec![close_problem(updater, language, cx)],
             is_problem: true,
         },
         (Phase::Idle, None, Some(Status::Available(offer))) if !state.is_dismissed(&offer.release.version) => {
@@ -103,13 +107,9 @@ fn downloading(language: Language, version: &semver::Version, progress: Option<P
     }
 }
 
-fn button(id: &'static str, label: &str) -> Button {
-    Button::new(id).xsmall().label(SharedString::from(label.to_owned()))
-}
-
 fn install(updater: &Entity<Updater>, language: Language) -> AnyElement {
     let updater = updater.clone();
-    button("update-install", tr(language, Text::UpdateAndRestart))
+    bar_button("update-install", tr(language, Text::UpdateAndRestart))
         .primary()
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.update_and_restart(cx)))
         .into_any_element()
@@ -117,7 +117,7 @@ fn install(updater: &Entity<Updater>, language: Language) -> AnyElement {
 
 fn skip(updater: &Entity<Updater>, language: Language, version: &semver::Version) -> AnyElement {
     let (updater, version) = (updater.clone(), version.clone());
-    button("update-skip", tr(language, Text::UpdateSkip))
+    bar_button("update-skip", tr(language, Text::UpdateSkip))
         .ghost()
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.skip(version.clone(), cx)))
         .into_any_element()
@@ -135,11 +135,9 @@ fn close_offer(updater: &Entity<Updater>, language: Language, version: &semver::
         .into_any_element()
 }
 
-fn close_problem(updater: &Entity<Updater>, language: Language) -> AnyElement {
+fn close_problem(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyElement {
     let updater = updater.clone();
-    Button::new("update-problem-dismiss")
-        .xsmall()
-        .ghost()
+    on_problem_bar(Button::new("update-problem-dismiss").xsmall(), cx)
         .icon(IconName::Close)
         .tooltip(tr(language, Text::Dismiss))
         .accessibility_label(tr(language, Text::Dismiss))
@@ -149,7 +147,7 @@ fn close_problem(updater: &Entity<Updater>, language: Language) -> AnyElement {
 
 pub(crate) fn cancel(updater: &Entity<Updater>, language: Language) -> AnyElement {
     let updater = updater.clone();
-    button("update-cancel", tr(language, Text::UpdateCancel))
+    bar_button("update-cancel", tr(language, Text::UpdateCancel))
         .ghost()
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.cancel_download(cx)))
         .into_any_element()

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.279300
-+ Revised: 	2026/12/21 17:10:51.239489
++ Revised: 	2026/12/22 19:55:47.009416
 */
 
 //! Asking every source at once and deciding what, if anything, to offer.
@@ -31,12 +31,6 @@ pub const CHECK_DEADLINE: Duration = Duration::from_secs(90);
 pub struct Want {
     pub build: Build,
     pub form: Form,
-}
-
-impl Want {
-    pub fn portable(build: Build) -> Self {
-        Self { build, form: Form::Portable }
-    }
 }
 
 /// A release with this target's program, checksum and signature.
@@ -83,7 +77,7 @@ pub fn own_release(want: Want, current: &Version, sources: &[Arc<dyn ReleaseSour
     gather(sources, CHECK_DEADLINE)
         .into_iter()
         .filter_map(|answer| {
-            answer.inspect_err(|error| tracing::debug!(target: "burnwarden::update", %error, "a source failed")).ok()
+            answer.inspect_err(|error| tracing::warn!(target: "burnwarden::update", %error, "a source failed")).ok()
         })
         .filter(|release| release.version == *current)
         .find_map(|release| tally::offer_for(release, target, want.form))

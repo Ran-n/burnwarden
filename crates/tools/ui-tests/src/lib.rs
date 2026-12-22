@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.682721
-+ Revised: 	2026/12/21 17:40:54.114252
++ Revised: 	2026/12/22 18:25:10.472126
 */
 
 //! The rendered UI test harness: the real app in its test-driver mode, on the stand-in usage, in
@@ -19,7 +19,7 @@ pub mod scratch;
 pub mod snapshot;
 pub mod update_bar;
 
-pub use app::TestApp;
+pub use app::{SETTLE_LIMIT, TestApp};
 pub use home::Home;
 pub use image::Image;
 pub use scratch::Scratch;

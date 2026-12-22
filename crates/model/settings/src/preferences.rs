@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/10 11:29:37.851745
++ Revised: 	2026/12/22 23:27:07.580213
 */
 
 use serde::{Deserialize, Serialize};
@@ -18,16 +18,19 @@ use crate::{
 pub enum Language {
     English,
     Spanish,
+    Galician,
 }
 
 impl Language {
-    pub const ALL: [Language; 2] = [Language::English, Language::Spanish];
+    /// Galician first: every Breren app ships it, above all.
+    pub const ALL: [Language; 3] = [Language::Galician, Language::English, Language::Spanish];
 
     /// The BCP 47 code the locale files are named after.
     pub fn code(self) -> &'static str {
         match self {
             Language::English => "en",
             Language::Spanish => "es",
+            Language::Galician => "gl",
         }
     }
 
@@ -68,6 +71,9 @@ pub struct Settings {
     /// The tab Settings opens on.
     #[serde(deserialize_with = "or_default")]
     pub settings_tab: SettingsTab,
+    /// The usage tab shown last, which Settings' Back goes to, after a restart too.
+    #[serde(deserialize_with = "or_default")]
+    pub usage_page: Page,
     /// Where and how big the window was; `None` until it has been moved or resized.
     #[serde(deserialize_with = "or_default")]
     pub window: Option<WindowPlacement>,
@@ -87,7 +93,16 @@ impl Settings {
     /// The tab to draw: Activity is a tab only while the breakdown is shown, so without it the
     /// limits show instead.
     pub fn shown_page(&self) -> Page {
-        if self.page == Page::Activity && !self.meter.show_breakdown { Page::Meter } else { self.page }
+        self.drawable(self.page)
+    }
+
+    /// The usage tab Settings' Back goes to, drawn as [`Settings::shown_page`] would; never Settings.
+    pub fn back_page(&self) -> Page {
+        if self.usage_page.shows_usage() { self.drawable(self.usage_page) } else { Page::default() }
+    }
+
+    fn drawable(&self, page: Page) -> Page {
+        if page == Page::Activity && !self.meter.show_breakdown { Page::Meter } else { page }
     }
 }
 
@@ -116,7 +131,9 @@ mod tests {
         assert_eq!(Language::for_locale("es-ES"), Language::Spanish);
         assert_eq!(Language::for_locale("ES_mx"), Language::Spanish);
         assert_eq!(Language::for_locale("en-GB"), Language::English);
-        assert_eq!(Language::for_locale("gl-ES"), Language::English);
+        assert_eq!(Language::for_locale("gl-ES"), Language::Galician);
+        assert_eq!(Language::for_locale("GL"), Language::Galician);
+        assert_eq!(Language::for_locale("fr-FR"), Language::English);
         assert_eq!(Language::for_locale(""), Language::English);
     }
 
@@ -168,11 +185,23 @@ mod tests {
     }
 
     #[test]
+    fn back_goes_to_the_last_usage_tab_that_can_be_drawn() {
+        let mut settings = Settings { usage_page: Page::Credits, page: Page::Settings, ..Settings::default() };
+        assert_eq!(settings.back_page(), Page::Credits);
+        settings.usage_page = Page::Settings;
+        assert_eq!(settings.back_page(), Page::Meter, "a damaged file never sends Back to Settings");
+        settings.usage_page = Page::Activity;
+        settings.meter.show_breakdown = false;
+        assert_eq!(settings.back_page(), Page::Meter);
+    }
+
+    #[test]
     fn settings_round_trip_through_json() {
         let settings = Settings {
             language: Some(Language::Spanish),
             page: Page::Settings,
             settings_tab: SettingsTab::Updates,
+            usage_page: Page::Credits,
             meter: MeterPreferences { refresh_minutes: 15, always_on_top: true, show_breakdown: false },
             window: Some(WindowPlacement { x: 1., y: 2., width: 300., height: 400., maximized: false, layout: 1 }),
             ..Settings::default()

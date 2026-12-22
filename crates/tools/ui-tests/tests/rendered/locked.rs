@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 01:00:20.355247
-+ Revised: 	2026/12/20 01:09:49.438054
++ Revised: 	2026/12/22 18:25:10.739668
 */
 
 //! A plan limit used up, on an app of its own whose stand-in says so: the countdown takes the
-//! gauges' place, and it runs by itself.
+//! gauges' place. The test clock stands still, so the capture is steady; the countdown's ticking
+//! is covered by the unit tests of its format (`ui::format_live`).
 
 use std::time::Duration;
 

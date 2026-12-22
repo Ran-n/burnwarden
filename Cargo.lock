@@ -1029,6 +1029,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]
@@ -1038,7 +1039,6 @@ dependencies = [
  "burnwarden-network",
  "burnwarden-sign-in",
  "chrono",
- "getrandom 0.3.4",
  "serde_json",
  "thiserror 2.0.21",
  "tracing",

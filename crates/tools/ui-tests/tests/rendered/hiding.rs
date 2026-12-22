@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/20 00:23:20.422765
++ Revised: 	2026/12/22 18:25:10.710017
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -98,7 +98,7 @@ fn hidden_by_the_button() -> Result<(), String> {
     }
     tray(&mut app, "open")?;
     app.wait_for(SOON, is_shown)?;
-    std::thread::sleep(Duration::from_millis(600));
+    app.settle()?;
     let colors = Colors::from_state(&app.state()?)?;
     header_controls(&app.capture()?, &colors).map_err(|error| format!("came back without its content: {error}"))?;
     app.quit().map(drop)

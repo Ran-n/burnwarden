@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.910585
-+ Revised: 	2026/12/20 00:23:16.349280
++ Revised: 	2026/12/22 19:55:49.530883
 */
 
 //! Release keys: the public keys built into the app and the secret key only the signing tool holds.
@@ -9,6 +9,7 @@
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 use ed25519_dalek::{SigningKey, VerifyingKey};
+use zeroize::Zeroizing;
 
 use super::{KeyError, from_hex, to_hex};
 use crate::debug;
@@ -89,20 +90,18 @@ pub struct SecretKey {
 
 impl SecretKey {
     pub fn generate() -> Result<Self, KeyError> {
-        let mut bytes = [0u8; 32];
-        getrandom::fill(&mut bytes).map_err(|_| KeyError::NoRandomness)?;
-        let key = SigningKey::from_bytes(&bytes);
-        bytes.fill(0);
-        Ok(Self { key })
+        let mut bytes = Zeroizing::new([0u8; 32]);
+        getrandom::fill(&mut *bytes).map_err(|_| KeyError::NoRandomness)?;
+        Ok(Self { key: SigningKey::from_bytes(&bytes) })
     }
 
     /// One line of hex; whitespace around it (a piped newline) is ignored.
     pub fn from_hex(text: &str) -> Result<Self, KeyError> {
-        let mut bytes: [u8; 32] =
-            from_hex(text.trim()).ok_or(KeyError::NotHex)?.try_into().map_err(|_| KeyError::WrongLength)?;
-        let key = SigningKey::from_bytes(&bytes);
-        bytes.fill(0);
-        Ok(Self { key })
+        // Every copy of the secret is wiped as it goes: the decoded text and the fixed-size bytes.
+        let decoded = Zeroizing::new(from_hex(text.trim()).ok_or(KeyError::NotHex)?);
+        let bytes: Zeroizing<[u8; 32]> =
+            Zeroizing::new(decoded.as_slice().try_into().map_err(|_| KeyError::WrongLength)?);
+        Ok(Self { key: SigningKey::from_bytes(&bytes) })
     }
 
     pub fn to_hex(&self) -> String {

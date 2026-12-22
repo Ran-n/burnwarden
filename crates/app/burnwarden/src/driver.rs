@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.203378
-+ Revised: 	2026/12/20 01:18:06.076500
++ Revised: 	2026/12/22 18:25:09.520959
 */
 
 //! The rendered UI test driver: debug builds started with `BURNWARDEN_UI_TEST=1` read one JSON
@@ -52,6 +52,15 @@ pub fn keeps_tray() -> bool {
     std::env::var_os("BURNWARDEN_UI_TEST_TRAY").is_some_and(|value| value == "1")
 }
 
+/// Whether animations play. Driven, Windows' setting is left out, so a run doesn't depend on the
+/// computer's: on, unless `BURNWARDEN_UI_TEST_MOTION=off`.
+pub fn shows_animations() -> bool {
+    if is_active() {
+        return std::env::var_os("BURNWARDEN_UI_TEST_MOTION").is_none_or(|value| value != "off");
+    }
+    desktop::shows_animations()
+}
+
 pub struct Driver {
     pub session: Entity<Session>,
     pub updater: Entity<Updater>,
@@ -94,7 +103,11 @@ fn read_stdin() -> mpsc::Receiver<String> {
     receiver
 }
 
+/// Prints one answer; nothing for `null`, what Quit returns once it has answered for itself.
 fn answer(reply: Value) {
+    if reply.is_null() {
+        return;
+    }
     let mut stdout = std::io::stdout().lock();
     if writeln!(stdout, "@@{reply}").and_then(|()| stdout.flush()).is_err() {
         tracing::error!(target: "burnwarden::driver", "the test driver couldn't answer");
@@ -135,9 +148,10 @@ async fn execute(driver: &Driver, command: Command, cx: &mut AsyncApp) -> Result
             Ok(json!({ "ok": true }))
         }
         Command::Quit => {
-            answer(json!({ "ok": true }));
+            // Answered before quitting, since nothing may run after; the loop answers nothing more.
+            answer(json!({ "ok": true, "quitting": true }));
             cx.update(|cx| cx.quit());
-            Ok(json!({ "ok": true, "quitting": true }))
+            Ok(Value::Null)
         }
     }
 }

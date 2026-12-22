@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.157982
-+ Revised: 	2026/12/10 08:01:56.046703
++ Revised: 	2026/12/22 18:25:10.769645
 */
 
 //! Offer, install and restart; skip; settings before a check; cancel and quit mid-download;
-//! quit during a hanging check.
+//! quit during a hanging check; Stop skipping while a check runs.
 
 use std::time::Duration;
 
@@ -25,6 +25,7 @@ pub fn cases() -> Vec<Case> {
         ("update cancel mid-download".to_owned(), Box::new(|_| cancel_download())),
         ("update quit mid-download".to_owned(), Box::new(|_| quit_mid_download())),
         ("update quit during a hanging check".to_owned(), Box::new(|_| quit_during_check())),
+        ("update stop skipping during a check".to_owned(), Box::new(|_| stop_skipping_during_check())),
     ]
 }
 
@@ -96,13 +97,19 @@ fn cancel_download() -> Result<(), String> {
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
     app.click(primary_button(&image, &colors, bar)?.center())?;
     app.wait_for(Duration::from_secs(10), |s| s["update"]["phase"].as_str().unwrap_or("").starts_with("downloading"))?;
-    std::thread::sleep(Duration::from_millis(600));
-    // No baseline here: the percentage moves while it downloads.
-    let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
-    app.click(last_control(&image, bar, colors.accent)?.center())?;
-    app.wait_for(Duration::from_secs(10), |s| s["update"]["phase"] == "idle")?;
-    std::thread::sleep(Duration::from_secs(1));
-    rig.no_downloads_left()?;
+    // No baseline here: the percentage moves while it downloads. Its Cancel is drawn a moment
+    // after the phase changes, so it is looked for until it shows.
+    let cancel = poll(Duration::from_secs(5), || {
+        let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
+        last_control(&image, bar, colors.accent)
+    })?;
+    app.click(cancel.center())?;
+    // Back to the offer, with nothing left of the download.
+    app.wait_for(Duration::from_secs(10), |s| {
+        s["update"]["phase"] == "idle"
+            && s["update"]["status"].as_str().is_some_and(|status| status.starts_with("available"))
+    })?;
+    poll(Duration::from_secs(5), || rig.no_downloads_left())?;
     rig.program_unchanged()?;
     app.quit().map(drop)
 }
@@ -133,4 +140,36 @@ fn quit_during_check() -> Result<(), String> {
     app.send(json!({ "cmd": "check" }))?;
     app.wait_for(Duration::from_secs(5), |s| s["update"]["checking"] == true)?;
     app.quit().map(drop)
+}
+
+/// Stop skipping pressed while a slow check that still skips the version runs: its answer is not
+/// kept, the check is asked again, and the version is offered.
+fn stop_skipping_during_check() -> Result<(), String> {
+    let rig = Rig::new("update-unskip")?;
+    rig.forge.route("/github", Reply::ok(rig.github_release()).paced(40, Duration::from_millis(100)));
+    let mut app = rig.launch()?;
+    app.show(json!({"updates":{"skipped_version":NEW}}), crate::screens::NORMAL)?;
+    app.send(json!({ "cmd": "check" }))?;
+    app.wait_for(Duration::from_secs(5), |s| s["update"]["checking"] == true)?;
+    app.show(json!({"updates":{"skipped_version":null}}), crate::screens::NORMAL)?;
+    app.wait_for(Duration::from_secs(60), |s| {
+        s["update"]["checking"] == false && s["update"]["status"].as_str().unwrap_or_default().starts_with("available")
+    })?;
+    if rig.forge.hits("/github") < 2 {
+        return Err("the check wasn't asked again after Stop skipping".to_owned());
+    }
+    app.quit().map(drop)
+}
+
+/// Tries `attempt` until it succeeds, a fifth of a second apart, for at most `limit`; the last
+/// failure is the answer.
+fn poll<T>(limit: Duration, mut attempt: impl FnMut() -> Result<T, String>) -> Result<T, String> {
+    let deadline = std::time::Instant::now() + limit;
+    loop {
+        match attempt() {
+            Ok(value) => return Ok(value),
+            Err(error) if std::time::Instant::now() > deadline => return Err(error),
+            Err(_) => std::thread::sleep(Duration::from_millis(200)),
+        }
+    }
 }

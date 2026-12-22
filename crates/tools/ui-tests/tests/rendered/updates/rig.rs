@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.988645
-+ Revised: 	2026/12/15 20:03:11.720973
++ Revised: 	2026/12/22 18:25:10.835478
 */
 
 //! An app that believes it is a Windows release build, a local forge with a signed release, a
@@ -62,14 +62,21 @@ impl Rig {
         self.forge.route("/dl/b3", Reply::ok(checksum_line(&digest(bytes), &name)));
         self.forge.route("/dl/sig", Reply::ok(self.signature(&self.key, bytes)));
         let url = |path: &str| self.forge.url(path);
+        let gitlab =
+            json!({ "tag_name": format!("v{NEW}"), "_links": { "self": url("/page") }, "assets": { "links": [] } });
+        self.forge.route("/github", Reply::ok(self.github_release()));
+        self.forge.route("/gitlab", Reply::ok(gitlab.to_string()));
+    }
+
+    /// GitHub's answer announcing 9.9.9, with its program, checksum and signature.
+    pub fn github_release(&self) -> String {
+        let name = Rig::asset();
+        let url = |path: &str| self.forge.url(path);
         let github = json!({ "tag_name": format!("v{NEW}"), "html_url": url("/page"), "assets": [
             { "name": name, "browser_download_url": url(BINARY) },
             { "name": format!("{name}.b3"), "browser_download_url": url("/dl/b3") },
             { "name": format!("{name}.minisig"), "browser_download_url": url("/dl/sig") } ] });
-        let gitlab =
-            json!({ "tag_name": format!("v{NEW}"), "_links": { "self": url("/page") }, "assets": { "links": [] } });
-        self.forge.route("/github", Reply::ok(github.to_string()));
-        self.forge.route("/gitlab", Reply::ok(gitlab.to_string()));
+        github.to_string()
     }
 
     /// A signature over `bytes` and the matching statement, by `key`.
@@ -100,7 +107,7 @@ impl Rig {
     pub fn check_until_offered(&self, app: &mut TestApp) -> Result<(), String> {
         app.send(json!({ "cmd": "check" }))?;
         app.wait_for(Duration::from_secs(20), |state| state["update"]["status"] == format!("available {NEW}"))?;
-        std::thread::sleep(Duration::from_millis(400));
+        app.settle()?;
         Ok(())
     }
 
@@ -110,7 +117,12 @@ impl Rig {
     }
 
     pub fn no_downloads_left(&self) -> Result<(), String> {
-        let left = std::fs::read_dir(&self.downloads).map(|entries| entries.count()).unwrap_or(0);
+        // A folder that is gone holds nothing; one that can't be read proves nothing.
+        let left = match std::fs::read_dir(&self.downloads) {
+            Ok(entries) => entries.count(),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => 0,
+            Err(error) => return Err(format!("the download folder couldn't be read: {error}")),
+        };
         if left == 0 { Ok(()) } else { Err(format!("{left} files left in the download folder")) }
     }
 }

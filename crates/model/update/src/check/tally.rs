@@ -1,10 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:58:00.215878
-+ Revised: 	2026/12/21 17:10:51.297035
++ Revised: 	2026/12/22 18:25:09.766260
 */
 
-//! The sources' answers folded into one picture: the newest installable offer, the newest offered version, and why each failed source failed.
+//! The sources' answers folded into one picture: the newest installable offer, the newest offered
+//! version, and why each failed source failed.
 
 use semver::Version;
 

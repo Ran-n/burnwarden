@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/22 14:29:14.570651
++ Revised: 	2026/12/22 23:27:07.250978
 -->
 
 <div align="center">
@@ -21,9 +21,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="https://codeberg.org/Ran-n/burnwarden/releases"><img src="assets/badges/codeberg-releases.svg" alt="Codeberg releases"></a>
 
 <a href="https://github.com/Ran-n/burnwarden/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/burnwarden?include_prereleases&label=version" alt="Latest version"></a>
-<a href="#download-and-install"><img src="assets/badges/platforms.svg" alt="Runs on Windows 10 and 11"></a>
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
-<a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
 <img src="assets/screenshots/meter.svg" width="460" alt="BurnWarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the plan, Max 5× (its multiple in gold), then the account, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
@@ -41,7 +39,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 Your plan's limits live on a web page you have to open, sign in to and refresh. BurnWarden shows the same figures in a small window and in the tray, and keeps them current by itself.
 
 - **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
-- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button to use it. During a usage promotion such as 2× usage, the bottom line counts down to its end and the plan shows the boosted multiple (Max 5× reads Max 10×).
+- **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch. When one is used up, the window turns into a live countdown to when you can go on, and tells you when a free limit reset is waiting, with a button that opens claude.ai to use it. During a usage promotion such as 2× usage, the bottom line counts down to its end and the plan shows the boosted multiple (Max 5× reads Max 10×).
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows (one click on the pin) and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
 - **Polite to the service.** It asks every 5 minutes by default (or 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
@@ -56,7 +54,7 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 |---|---|
 | **Usage** | Your account and plan, a gauge per limit with its reset countdown and, at a pace that runs out first, when that will be; a live countdown while a limit is used up |
 | **Credits** | Your extra-usage credits and your linked API organisation |
-| **Resets** | The limit resets your plan grants, how many are left and until when, and a button to use the next one |
+| **Resets** | The limit resets your plan grants, how many are left and until when, and a button that opens claude.ai's usage page to use one |
 | **Activity** | Where the week's usage went |
 | **Settings** (the gear) | General, Updates and About, with an arrow back |
 
@@ -66,7 +64,7 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 <td align="center" width="50%"><img src="assets/screenshots/settings.svg" width="300" alt="Settings › General: refresh interval, theme and language, then switches for always on top, the breakdown, the tray and logon"><br><b>Settings</b><br>Refresh, theme, language, on top, tray and logon</td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="assets/screenshots/meter-es.svg" width="300" alt="The Usage tab in Spanish"><br><b>En español</b><br>The whole app is in English and Spanish</td>
+<td align="center" width="50%"><img src="assets/screenshots/meter-gl.svg" width="300" alt="The Usage tab in Galician"><br><b>En galego</b><br>The whole app is in Galician, English and Spanish</td>
 <td></td>
 </tr>
 </table>
@@ -139,7 +137,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 - **No account of its own, no telemetry.** BurnWarden talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
 - **What it keeps.** Your settings in `%APPDATA%\Breren\burnwarden\config\settings.json`, a log (one file a day, the last 14) in `%APPDATA%\Breren\burnwarden\data\logs`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\burnwarden\cache\updates`. Your usage figures stay in memory and are gone when it quits.
-- **What Anthropic sees.** The same requests Claude Code makes for `/usage` and for its usage-promotion notices, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads, with one exception you start yourself: when you press **Use reset** and then **Use it**, it asks the service to use that limit reset, as Claude Code's `/limit-reset` does. Nothing else on your account is ever changed.
+- **What Anthropic sees.** The same requests Claude Code makes for `/usage` and for its usage-promotion notices, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads: nothing on your account is ever changed. Its button for a free limit reset opens claude.ai in your browser, where you use the reset yourself.
 
 ---
 
@@ -219,7 +217,7 @@ The [development guide](docs/development.md) covers the layout, the tests and re
 
 ## Contributing
 
-Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Contributors are recorded in [CONTRIBUTORS](CONTRIBUTORS), which is also the license's revenue-share record.
+Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Contributors are recorded in [CONTRIBUTORS](CONTRIBUTORS), which is also the licence's revenue-share record.
 
 ---
 

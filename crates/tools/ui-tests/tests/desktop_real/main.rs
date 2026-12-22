@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.156659
-+ Revised: 	2026/12/19 22:48:39.963121
++ Revised: 	2026/12/22 19:55:50.245842
 */
 
 //! Real-input UI tests (Windows, opt-in): the real mouse and keyboard, with the window shown, for
@@ -77,6 +77,10 @@ fn main() -> ExitCode {
         .filter(|(name, _)| filter.is_empty() || filter.iter().any(|f| name.contains(f.as_str())))
         .collect();
     let total = cases.len();
+    if total == 0 {
+        eprintln!("no case matches {filter:?}");
+        return ExitCode::FAILURE;
+    }
     let mut failures = 0;
     for (name, case) in cases {
         let started = Instant::now();

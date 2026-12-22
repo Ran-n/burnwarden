@@ -25,6 +25,7 @@ env:
 jobs:
   checks:
     runs-on: windows-2022
+    timeout-minutes: 60
     defaults:
       run:
         shell: bash
@@ -37,6 +38,6 @@ jobs:
       # warnings (most come from GPUI's own dependencies) and are read at each release instead.
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2
         with:
-          tool: cargo-audit
+          tool: cargo-audit@0.22.2
       - name: Checks
         run: bash packaging/ci.sh

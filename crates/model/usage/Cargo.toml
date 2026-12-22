@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:26.215979
-#+ Revised: 	2026/12/22 10:35:02.722015
+#+ Revised: 	2026/12/22 17:50:39.073147
 # ------------------------------------------------------------------------------
 
 [package]
@@ -18,7 +18,6 @@ network.workspace = true
 sign_in.workspace = true
 chrono.workspace = true
 serde_json.workspace = true
-getrandom.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 01:00:20.493476
-+ Revised: 	2026/12/22 10:24:44.611213
++ Revised: 	2026/12/22 19:55:53.422670
 */
 
 //! The Usage tab while a plan limit is used up: one live countdown to when work can go on takes
@@ -24,8 +24,11 @@ const COUNTDOWN_SIZE: f32 = 46.;
 const COUNTDOWN_SIZE_WITH_CREDITS: f32 = 34.;
 /// The same when both do.
 const COUNTDOWN_SIZE_WITH_BOTH: f32 = 26.;
-/// How faint a limit that doesn't matter before the countdown ends is drawn.
-const FADED: f32 = 0.35;
+
+/// Between the panel's lines; less when both the credits line and the free reset share it, so its
+/// foot still shows in the smallest window.
+const GAP: f32 = 4.;
+const GAP_WITH_BOTH: f32 = 1.;
 
 /// The countdown's panel; `offer`, the free reset's line, goes at its foot.
 pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx: &App) -> AnyElement {
@@ -34,7 +37,8 @@ pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx:
     let others = report.limits.iter().filter(|limit| !std::ptr::eq(*limit, lockout.limit));
     let others = others.map(|limit| {
         let line = other(language, limit);
-        if lockout.leaves_relevant(limit) { line } else { line.opacity(FADED) }
+        // Faded in the muted text colour, not see-through: still readable (4.5:1) on the panel.
+        if lockout.leaves_relevant(limit) { line } else { line.text_color(theme.muted_foreground) }
     });
     let credits = report.credits.as_ref().filter(|credits| credits.can_be_spent());
     let size = match (credits.is_some(), offer.is_some()) {
@@ -47,7 +51,7 @@ pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx:
         .flex_1()
         .items_center()
         .justify_center()
-        .gap_1()
+        .gap(px(if credits.is_some() && offer.is_some() { GAP_WITH_BOTH } else { GAP }))
         .text_center()
         .child(
             div()

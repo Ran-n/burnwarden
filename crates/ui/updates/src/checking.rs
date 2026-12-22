@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/21 17:10:51.922142
++ Revised: 	2026/12/22 19:55:58.764242
 */
 
 //! The schedule and the check itself.
 
 use std::time::Duration;
 
-use gpui_kit::Context;
+use gpui_kit::{App, Context};
 use semver::Version;
 use update::{Build, ReleaseError, Status, Want, check, forge_sources, next_check_at};
 
@@ -55,7 +55,8 @@ impl Updater {
     /// The automatic check, unless the schedule changed since its timer was armed.
     fn check_if_current(&mut self, generation: u64, cx: &mut Context<Self>) {
         if self.generation == generation {
-            self.check_now(CheckOrigin::Timer, cx);
+            let origin = if self.newer_pending { CheckOrigin::NewerData } else { CheckOrigin::Timer };
+            self.check_now(origin, cx);
         }
     }
 
@@ -89,16 +90,10 @@ impl Updater {
     pub fn check_now(&mut self, origin: CheckOrigin, cx: &mut Context<Self>) {
         let slot = if self.checking { CheckSlot::Taken } else { CheckSlot::Free };
         if !may_start_check(slot, self.services.build, &self.phase) {
+            tracing::info!(target: LOG, ?origin, "a check was asked while another or a download ran; not started");
             return;
         }
-        // Newer data ignores a skipped version, and un-hides a dismissed offer, so it is shown.
-        let skipped = match origin {
-            CheckOrigin::NewerData => None,
-            _ => self.session.read(cx).settings().updates.skipped().and_then(|text| Version::parse(text).ok()),
-        };
-        if origin == CheckOrigin::NewerData {
-            self.dismissed = None;
-        }
+        let skipped = self.skipped_for(origin, cx);
         let http = match (self.services.http_for)(Purpose::Check) {
             Ok(http) => http,
             Err(error) => return self.finish_check(all_sources_failed(&ReleaseError::Http(error)), origin, cx),
@@ -131,6 +126,19 @@ impl Updater {
 
     fn finish_check(&mut self, status: Status, origin: CheckOrigin, cx: &mut Context<Self>) {
         self.checking = false;
+        // Newer data ignores the skipped version, so its answer holds whatever was pressed.
+        if origin != CheckOrigin::NewerData && is_stale(self.asked_skipping.as_ref(), self.skipped_now(cx).as_ref()) {
+            // Skip or Stop skipping was pressed while it ran, whatever came of it: its answer was
+            // made with the old choice, so it is asked again at once, by the same asker. The timer
+            // is armed first, in case that check is refused.
+            tracing::info!(target: LOG, "the skipped version changed during the check; checking again");
+            self.schedule(cx);
+            return self.check_now(origin, cx);
+        }
+        // Only a newer-data check that answered settles it; any other check leaves it pending.
+        if origin == CheckOrigin::NewerData {
+            self.newer_pending = matches!(status, Status::Failed(_));
+        }
         match status {
             Status::Failed(reasons) => {
                 tracing::warn!(target: LOG, ?reasons, "update check failed");
@@ -159,6 +167,22 @@ impl Updater {
         cx.notify();
     }
 
+    /// The skipped version a check asks with, noted to tell whether it changes while the check runs.
+    /// Newer data ignores a skipped version, and un-hides a dismissed offer, so it is shown.
+    fn skipped_for(&mut self, origin: CheckOrigin, cx: &App) -> Option<Version> {
+        self.asked_skipping = self.skipped_now(cx);
+        if origin == CheckOrigin::NewerData {
+            self.dismissed = None;
+            return None;
+        }
+        self.asked_skipping.clone()
+    }
+
+    /// The version the settings say is skipped now.
+    fn skipped_now(&self, cx: &App) -> Option<Version> {
+        self.session.read(cx).settings().updates.skipped().and_then(|text| Version::parse(text).ok())
+    }
+
     /// Quiet about this version (and older ones) until a newer one comes out.
     pub fn skip(&mut self, version: Version, cx: &mut Context<Self>) {
         let text = version.to_string();
@@ -178,6 +202,11 @@ impl Updater {
         }
         self.check_now(CheckOrigin::User, cx);
     }
+}
+
+/// Whether a check's answer was made while the skipped version was another than it is now.
+fn is_stale(asked: Option<&Version>, now: Option<&Version>) -> bool {
+    asked != now
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.220425
-+ Revised: 	2026/12/20 00:23:20.256892
++ Revised: 	2026/12/22 18:25:10.503077
 */
 
 //! The window under the real mouse: the system's move loop from the header (the app's own title
@@ -44,6 +44,24 @@ fn place(app: &TestApp) -> Result<Area, String> {
     window_area(app.window()?).map_err(|error| error.to_string())
 }
 
+/// Where the window is once it has stopped moving: two reads a moment apart agree, within
+/// [`ui_tests::SETTLE_LIMIT`].
+fn settled_place(app: &TestApp) -> Result<Area, String> {
+    let deadline = std::time::Instant::now() + ui_tests::SETTLE_LIMIT;
+    let mut last = place(app)?;
+    loop {
+        sleep(Duration::from_millis(100));
+        let next = place(app)?;
+        if next == last {
+            return Ok(next);
+        }
+        if std::time::Instant::now() > deadline {
+            return Err("the window kept moving".to_owned());
+        }
+        last = next;
+    }
+}
+
 fn is_near(a: Area, b: Area) -> bool {
     [(a.left, b.left), (a.top, b.top), (a.right, b.right), (a.bottom, b.bottom)]
         .iter()
@@ -77,8 +95,7 @@ fn dragged_by_the_header() -> Result<(), String> {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         drag(from, (from.0 + SHIFT.0, from.1 + SHIFT.1), &of_process(pid)).map_err(|error| error.to_string())?;
     }
-    sleep(Duration::from_millis(300));
-    let after = place(&app)?;
+    let after = settled_place(&app)?;
     let expected = Area {
         left: before.left + SHIFT.0,
         top: before.top + SHIFT.1,
@@ -122,8 +139,7 @@ fn resized_from_the_corner() -> Result<(), String> {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         drag(from, (from.0 + SHIFT.0, from.1 + SHIFT.1), &of_process(pid)).map_err(|error| error.to_string())?;
     }
-    sleep(Duration::from_millis(300));
-    let after = place(&app)?;
+    let after = settled_place(&app)?;
     let grown = (after.width() - before.width(), after.height() - before.height());
     if (grown.0 - SHIFT.0).abs() > SLACK || (grown.1 - SHIFT.1).abs() > SLACK {
         return Err(format!("resized by {SHIFT:?}, the window grew by {grown:?}"));

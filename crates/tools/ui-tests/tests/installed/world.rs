@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/22 12:08:47.541270
++ Revised: 	2026/12/23 00:01:30.759116
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -19,8 +19,14 @@ use update::signature::hashes::{checksum_line, digest};
 use update::signature::minisign::{sign, statement};
 use update::{Form, Target, asset_name, current_version};
 
-use crate::system::{TEST_GUID, TEST_NAME, powershell, record_key, refuse_if_installed, running, same_path, shortcuts};
+use crate::system::{
+    TEST_GUID, TEST_NAME, powershell, powershell_within, record_key, refuse_if_installed, run_within, running,
+    same_path, shortcuts,
+};
 use crate::wait_until;
+
+/// The longest the silent install may take before the test gives it up.
+const INSTALL_LIMIT: Duration = Duration::from_secs(5 * 60);
 
 const SETUP_PATH: &str = "/dl/setup";
 const SILENT: [&str; 3] = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART"];
@@ -48,12 +54,14 @@ impl World {
         }
         let build = Scratch::new("installed-build")?;
         let script = repo().join("packaging/windows/build-installer.ps1");
-        let printed = powershell(&format!(
+        // Compiling and compressing the installer takes minutes on a busy machine, not seconds.
+        let command = format!(
             "& '{}' -Binary '{}' -OutputDir '{}' -TestIdentity | Select-Object -Last 1",
             script.display(),
             program.display(),
             build.path().display()
-        ))?;
+        );
+        let printed = powershell_within(&command, INSTALL_LIMIT)?;
         let setup = PathBuf::from(printed.lines().last().unwrap_or_default().trim());
         if !setup.is_file() {
             return Err(format!("the installer wasn't built: {printed}"));
@@ -96,7 +104,9 @@ impl Installed {
         arguments.push(format!("/DIR={}", installed.folder.display()));
         arguments.push("/TASKS=desktopicon".to_owned());
         arguments.push(format!("/LOG={}", log.display()));
-        let status = Command::new(&world.setup).args(&arguments).status().map_err(|e| e.to_string())?;
+        let status = run_within(Command::new(&world.setup).args(&arguments), INSTALL_LIMIT)
+            .map_err(|error| format!("the installer: {error}"))?
+            .status;
         if !status.success() {
             return Err(format!("the installer exited with {status}"));
         }
@@ -248,7 +258,7 @@ impl Drop for Installed {
              ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"
         );
         if let Err(error) = powershell(&script) {
-            eprintln!("the test's copies couldn't be stopped: {error}");
+            cleanup_failed(format!("the test's copies couldn't be stopped: {error}"));
         }
         // A stopped copy holds its running mark until it is gone, and the uninstaller refuses until then.
         let folder = self.folder.clone();
@@ -256,24 +266,41 @@ impl Drop for Installed {
             Ok(!running()?.iter().any(|(path, _)| Path::new(path).starts_with(&folder)))
         });
         if let Err(error) = gone {
-            eprintln!("{error}");
+            cleanup_failed(error);
         }
         let uninstaller = self.folder.join("unins000.exe");
         if uninstaller.is_file() {
-            match Command::new(&uninstaller).args(SILENT).status() {
-                Ok(status) if status.success() => std::thread::sleep(Duration::from_secs(3)),
-                Ok(status) => eprintln!("the uninstaller exited with {status}"),
-                Err(error) => eprintln!("the uninstaller couldn't start: {error}"),
+            match run_within(Command::new(&uninstaller).args(SILENT), INSTALL_LIMIT) {
+                Ok(output) if output.status.success() => std::thread::sleep(Duration::from_secs(3)),
+                Ok(output) => cleanup_failed(format!("the uninstaller exited with {}", output.status)),
+                Err(error) => cleanup_failed(format!("the uninstaller: {error}")),
             }
         }
+        // The uninstaller removes the folder; anything left would refuse the next run.
+        if self.folder.join("unins000.exe").exists() || self.folder.join("burnwarden.exe").exists() {
+            cleanup_failed(format!("the test installation is still in {}", self.folder.display()));
+        }
         let leftovers = format!(
-            "Remove-Item -Path 'HKCU:\\{}' -ErrorAction Ignore; \
+            "if (Test-Path 'HKCU:\\{0}') {{ Remove-Item -Path 'HKCU:\\{0}' -ErrorAction Stop }}; \
              foreach ($folder in [Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop')) {{ \
              Get-ChildItem $folder -Filter '{TEST_NAME}.lnk' | Remove-Item }}",
             record_key()
         );
         if let Err(error) = powershell(&leftovers) {
-            eprintln!("the test installation's record or shortcuts couldn't be removed: {error}");
+            cleanup_failed(format!("the test installation's record or shortcuts couldn't be removed: {error}"));
         }
     }
+}
+
+/// What a case's clean-up couldn't do, which `Drop` can't return: the case fails with it, as a
+/// leftover installation would refuse the next run.
+static CLEANUP_FAILURES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn cleanup_failed(failure: String) {
+    CLEANUP_FAILURES.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(failure);
+}
+
+/// The clean-up failures since the last call, taken.
+pub fn take_cleanup_failures() -> Vec<String> {
+    std::mem::take(&mut *CLEANUP_FAILURES.lock().unwrap_or_else(std::sync::PoisonError::into_inner))
 }

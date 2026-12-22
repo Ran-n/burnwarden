@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.122320
-+ Revised: 	2026/12/10 09:39:36.182223
++ Revised: 	2026/12/22 18:25:11.333224
 */
 
 use semver::Version;
@@ -43,4 +43,14 @@ fn a_check_that_cannot_start_names_every_source() {
     let Status::Failed(reasons) = status else { panic!("not a failure") };
     let names: Vec<&str> = reasons.iter().map(|(name, _)| name.as_str()).collect();
     assert_eq!(names, ["GitHub", "GitLab"]);
+}
+
+#[test]
+fn an_answer_is_stale_when_skip_or_stop_skipping_came_while_it_ran() {
+    let version = Version::new(1, 2, 0);
+    // Skip pressed during the check, and Stop skipping pressed during one.
+    assert!(is_stale(None, Some(&version)));
+    assert!(is_stale(Some(&version), None));
+    assert!(!is_stale(Some(&version), Some(&version)));
+    assert!(!is_stale(None, None));
 }

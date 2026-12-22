@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/20 01:09:49.251319
++ Revised: 	2026/12/22 19:55:58.926905
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -34,8 +34,6 @@ pub struct Workspace {
     pub(crate) updater: Entity<Updater>,
     meter: Entity<MeterView>,
     settings: Entity<SettingsView>,
-    /// The usage tab Settings goes back to.
-    pub(crate) usage_page: Page,
     applied_theme: Option<ThemeMode>,
     applied_stacking: Option<Stacking>,
     placement_save: Option<Task<()>>,
@@ -65,7 +63,6 @@ impl Workspace {
             updater,
             meter,
             settings,
-            usage_page: Page::default(),
             applied_theme: None,
             applied_stacking: None,
             placement_save: None,
@@ -73,6 +70,11 @@ impl Workspace {
         };
         workspace.sync_window(window, cx);
         workspace
+    }
+
+    /// The usage tab Settings' Back goes to.
+    pub(crate) fn back_page(&self, cx: &App) -> Page {
+        self.session.read(cx).settings().back_page()
     }
 
     pub(crate) fn show(&mut self, page: Page, cx: &mut Context<Self>) {
@@ -102,9 +104,12 @@ impl Workspace {
 
     /// Follows the usage tab shown, and applies the theme and the on-top setting when they changed.
     fn sync_window(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let page = self.session.read(cx).settings().shown_page();
-        if page.shows_usage() {
-            self.usage_page = page;
+        let (page, last) = {
+            let settings = self.session.read(cx).settings();
+            (settings.shown_page(), settings.usage_page)
+        };
+        if page.shows_usage() && page != last {
+            self.session.update(cx, |session, cx| session.update_settings(|s| s.usage_page = page, cx));
         }
         let (mode, stacking) = {
             let settings = self.session.read(cx).settings();
@@ -115,8 +120,7 @@ impl Workspace {
             apply_theme(mode, Some(window), cx);
             self.applied_theme = Some(mode);
         }
-        if self.applied_stacking != Some(stacking) {
-            on_top::apply(window, stacking);
+        if self.applied_stacking != Some(stacking) && on_top::apply(window, stacking) {
             self.applied_stacking = Some(stacking);
         }
         cx.notify();

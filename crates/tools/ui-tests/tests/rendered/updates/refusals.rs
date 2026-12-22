@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.249024
-+ Revised: 	2026/12/21 17:10:51.801391
++ Revised: 	2026/12/22 18:25:10.802500
 */
 
 //! A wrong signature or a wrong checksum is refused with a plain sentence, and nothing is replaced.
@@ -32,7 +32,7 @@ fn try_update(rig: &Rig, expected: &str) -> Result<ui_tests::TestApp, String> {
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
     app.click(primary_button(&image, &colors, bar)?.center())?;
     app.wait_for(Duration::from_secs(20), |s| s["update"]["problem"].as_str().is_some_and(|p| p.contains(expected)))?;
-    std::thread::sleep(Duration::from_millis(400));
+    app.settle()?;
     Ok(app)
 }
 
@@ -67,7 +67,7 @@ fn installer_stopped() -> Result<(), String> {
     std::fs::write(rig.downloads.join(update::PENDING_NOTE), note.to_text()).map_err(|e| e.to_string())?;
     let mut app = rig.launch()?;
     app.wait_for(Duration::from_secs(20), |s| s["update"]["problem"].as_str().is_some_and(|p| p.contains("Setup")))?;
-    std::thread::sleep(Duration::from_millis(400));
+    app.settle()?;
     app.expect_error("the installer stopped before it finished");
     let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
     snapshot::check("banner-installer-stopped-light", &image)?;

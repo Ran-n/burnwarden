@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/22 14:29:14.632298
++ Revised: 	2026/12/22 20:12:35.650301
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -40,7 +40,7 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCo
             |error| tracing::warn!(target: "burnwarden", %error, "the installer can't tell the app is running"),
         )
         .ok();
-    let mut wiring = match composition::wire(paths) {
+    let wiring = match composition::wire(paths) {
         Ok(wiring) => wiring,
         Err(error) => {
             tracing::error!(target: "burnwarden", %error, "could not start");
@@ -49,9 +49,6 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCo
             return ExitCode::FAILURE;
         }
     };
-    if matches!(*log_file, LogFile::TerminalOnly) && wiring.notice.is_none() {
-        wiring.notice = Some(Notice::LogsUnavailable);
-    }
     let checks = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
     let update_services = updating::services(paths, checks);
     updating::start_up_chores(&update_services, start, checks);
@@ -69,6 +66,8 @@ struct Told {
     relaunch_failed: Arc<OnceLock<(Language, Text)>>,
     /// The window couldn't be opened, and with no tray the app had to quit.
     window_failed: Arc<OnceLock<Language>>,
+    /// The settings couldn't be saved on the way out: the last changes are lost.
+    unsaved: Arc<OnceLock<Language>>,
 }
 
 impl Told {
@@ -77,6 +76,9 @@ impl Told {
     fn tell(&self) -> ExitCode {
         if let Some((language, text)) = self.relaunch_failed.get() {
             tell_user_in(*language, *text);
+        }
+        if let Some(language) = self.unsaved.get() {
+            tell_user_in(*language, Text::SettingsLostOnQuit);
         }
         match self.window_failed.get() {
             Some(language) => {
@@ -105,9 +107,11 @@ impl Launch {
         // The app outlives its window while hidden in the tray.
         cx.set_quit_mode(QuitMode::Explicit);
         // GPUI doesn't read Windows' animation setting itself: About's pictures play only with it on.
-        cx.set_reduce_motion(!desktop::shows_animations());
+        cx.set_reduce_motion(!driver::shows_animations());
         let composition::Wiring { services, settings, notice } = self.wiring;
-        let session = cx.new(|cx| Session::new(services, settings, notice, cx));
+        let logs_missing = matches!(*self.log_file, LogFile::TerminalOnly).then_some(Notice::LogsUnavailable);
+        let notices = notice.into_iter().chain(logs_missing).collect();
+        let session = cx.new(|cx| Session::new(services, settings, notices, cx));
         let updater = cx.new(|cx| Updater::new(self.update_services, session.clone(), cx));
         let window_failed = self.told.window_failed.clone();
         let window = cx.new(|cx| AppWindow::new(session.clone(), updater.clone(), window_failed, cx));
@@ -117,6 +121,7 @@ impl Launch {
             window: window.clone(),
             listener: self.listener,
             relaunch_failed: self.told.relaunch_failed,
+            unsaved: self.told.unsaved,
             log_file: self.log_file,
         };
         // Done before returning: GPUI gives quit futures only a moment.
@@ -164,6 +169,7 @@ struct Quitting {
     window: Entity<AppWindow>,
     listener: Option<Listener>,
     relaunch_failed: Arc<OnceLock<(Language, Text)>>,
+    unsaved: Arc<OnceLock<Language>>,
     log_file: Arc<LogFile>,
 }
 
@@ -180,7 +186,16 @@ impl Quitting {
         tracing::info!(target: "burnwarden", "quitting: refresh timer stopped");
         match self.session.update(cx, |session, _| session.save_now()) {
             Ok(()) => tracing::info!(target: "burnwarden", "quitting: settings handed to the store"),
-            Err(error) => tracing::error!(target: "burnwarden", %error, "settings not saved on quit"),
+            Err(error) => {
+                tracing::error!(target: "burnwarden", %error, "settings not saved on quit");
+                // Under the test driver a dialog would hold the case up; the log line fails it.
+                // While an installer starts on this quit, it waits for this process to end, and a
+                // dialog would hold it past its limit: the log alone says it then.
+                let installs = plan.relaunch.is_some() && plan.replacer.installs_on_restart();
+                if !driver::is_active() && !installs && self.unsaved.set(self.session.read(cx).language()).is_err() {
+                    tracing::debug!(target: "burnwarden", "an unsaved quit was already noted");
+                }
+            }
         }
         // Before the relaunch: the new copy must find the lock free.
         drop(self.listener.take());

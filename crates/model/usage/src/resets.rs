@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:47:12.040032
-+ Revised: 	2026/12/22 10:24:44.182476
++ Revised: 	2026/12/22 18:25:10.241792
 */
 
 //! Limit resets the plan grants (`cedar_ember` in the usage answer): each wipes the usage of some
-//! limits once, on request, until it ends. BurnWarden shows them and, when the user asks, uses the
-//! one the service names as next ([`next_usable`]; the request is in `claim`).
+//! limits once, on request, until it ends. BurnWarden shows them and says when
+//! one can be used ([`next_usable`]); using it is done on claude.ai (design decision D21).
 
 use chrono::{DateTime, Utc};
 
@@ -18,7 +18,8 @@ pub struct ResetGrant {
     /// The service's English description ("One full limit reset (November 2026)").
     pub label: String,
     pub left: u32,
-    pub total: u32,
+    /// How many the grant gave; `None` when the answer doesn't say, or says fewer than are left.
+    pub total: Option<u32>,
     /// When unused resets of this grant lapse.
     pub ends_at: Option<DateTime<Utc>>,
     /// Whether the service says it can be used right now.
@@ -50,7 +51,7 @@ mod tests {
     use super::*;
 
     fn grant(left: u32) -> ResetGrant {
-        ResetGrant { label: "Reset".to_owned(), left, total: 1, ..ResetGrant::default() }
+        ResetGrant { label: "Reset".to_owned(), left, total: Some(1), ..ResetGrant::default() }
     }
 
     fn usable(id: &str, left: u32) -> ResetGrant {

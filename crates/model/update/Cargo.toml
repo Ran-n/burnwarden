@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:25.094386
-#+ Revised: 	2026/12/15 20:03:09.367161
+#+ Revised: 	2026/12/22 19:55:46.408438
 # ------------------------------------------------------------------------------
 
 [package]
@@ -26,6 +26,7 @@ serde_json.workspace = true
 tempfile.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+zeroize.workspace = true
 
 [dev-dependencies]
 minisign-verify.workspace = true

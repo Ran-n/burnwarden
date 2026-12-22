@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.641808
-+ Revised: 	2026/12/22 14:29:14.755731
++ Revised: 	2026/12/22 23:55:14.657805
 */
 
 //! Where things are on a captured screen, found from pixels and the theme's colour tokens.
@@ -21,6 +21,8 @@ pub struct Colors {
     pub warning: [u8; 3],
     /// Gold text on the window: the plan's multiple, a promotion's line.
     pub gold_text: [u8; 3],
+    /// Green on the window: the plan's name, a used reset, the keep-on-top pin.
+    pub green_text: [u8; 3],
     pub success: [u8; 3],
 }
 
@@ -36,6 +38,7 @@ impl Colors {
             danger: token("danger")?,
             warning: token("warning")?,
             gold_text: token("gold_text")?,
+            green_text: token("green_text")?,
             success: token("success")?,
         })
     }

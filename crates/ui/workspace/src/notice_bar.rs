@@ -1,17 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.322717
-+ Revised: 	2026/12/20 01:09:49.220695
++ Revised: 	2026/12/22 19:55:58.836572
 */
 
 //! The bar for something wrong with the app itself: its settings file or its log.
 
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::Button;
 use gpui_kit::component::{IconName, Sizable};
 use gpui_kit::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use session::Notice;
 use settings::Language;
-use ui::{Text, problem_bar, tr};
+use ui::{Text, on_problem_bar, problem_bar, tr};
 
 use crate::Workspace;
 
@@ -29,9 +29,7 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Option<AnyE
             .gap_3()
             .child(div().flex_1().min_w_0().child(message))
             .child(
-                Button::new("dismiss-notice")
-                    .xsmall()
-                    .ghost()
+                on_problem_bar(Button::new("dismiss-notice").xsmall(), cx)
                     .icon(IconName::Close)
                     .label(tr(language, Text::Dismiss))
                     .on_click(move |_, _, cx| entity.update(cx, |session, cx| session.dismiss_notice(cx))),

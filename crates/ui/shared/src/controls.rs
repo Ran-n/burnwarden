@@ -1,13 +1,44 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.357269
-+ Revised: 	2026/12/20 01:09:48.945935
++ Revised: 	2026/12/22 19:55:58.535831
 */
 
 //! Small building blocks used by several screens.
 
-use gpui_kit::component::ActiveTheme;
+use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants};
+use gpui_kit::component::{ActiveTheme, Sizable};
 use gpui_kit::{AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
+
+/// The height of [`bar_button`], for a line that keeps its height with or without one.
+pub const BAR_BUTTON_HEIGHT: f32 = 24.;
+const BAR_BUTTON_PADDING: f32 = 10.;
+const PAGE_BUTTON_HEIGHT: f32 = 28.;
+const PAGE_BUTTON_PADDING: f32 = 12.;
+
+/// A button with a label for a bar or a line of small text: the kit's smallest one, with room
+/// around its label, which it otherwise leaves almost touching the edges.
+pub fn bar_button(id: &'static str, label: impl Into<SharedString>) -> Button {
+    Button::new(id).xsmall().label(label).h(px(BAR_BUTTON_HEIGHT)).px(px(BAR_BUTTON_PADDING))
+}
+
+/// A button with a label for a page's own actions, with the same care for room.
+pub fn page_button(id: &'static str, label: impl Into<SharedString>) -> Button {
+    Button::new(id).small().label(label).h(px(PAGE_BUTTON_HEIGHT)).px(px(PAGE_BUTTON_PADDING))
+}
+
+/// A flat button drawn on a [`problem_bar`]: the bar's own text colour, which a plain ghost button
+/// (the page's text colour) doesn't keep readable on the danger red.
+pub fn on_problem_bar(button: Button, cx: &App) -> Button {
+    let theme = cx.theme();
+    button.custom(
+        ButtonCustomVariant::new(cx)
+            .foreground(theme.danger_foreground)
+            // The bar's own red: the kit's lighter hover red leaves white text under 4.5:1.
+            .hover(theme.danger)
+            .active(theme.danger),
+    )
+}
 
 /// A heading over a block of content.
 pub fn section_title(title: impl Into<SharedString>, cx: &App) -> Div {

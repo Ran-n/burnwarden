@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/22 10:24:43.845199
++ Revised: 	2026/12/22 19:55:49.579848
 */
 
 use std::sync::Mutex;
@@ -36,8 +36,15 @@ impl HttpClient for FakeHttp {
         self.answers.lock().unwrap().remove(0)
     }
 
-    fn post(&self, _: &network::HttpPost) -> Result<network::HttpReply, HttpError> {
-        unreachable!("reading usage never posts")
+    /// The promotions' query; a canned error that is a status comes back as that reply.
+    fn post(&self, post: &network::HttpPost) -> Result<network::HttpReply, HttpError> {
+        let authorization = post.headers.iter().find(|(name, _)| *name == "Authorization").map(|(_, value)| *value);
+        self.asked.lock().unwrap().push((post.url.to_owned(), authorization.unwrap_or_default().to_owned()));
+        match self.answers.lock().unwrap().remove(0) {
+            Ok(body) => Ok(network::HttpReply { status: 200, body }),
+            Err(HttpError::Status(status)) => Ok(network::HttpReply { status, body: Vec::new() }),
+            Err(error) => Err(error),
+        }
     }
 
     fn open(&self, _: &str, _: &str) -> Result<HttpBody, HttpError> {
@@ -81,6 +88,14 @@ fn a_refused_sign_in_is_read_again_once() {
     client(vec![token("old"), token("renewed")], http.clone()).account().unwrap();
     let used: Vec<String> = http.asked().into_iter().map(|(_, authorization)| authorization).collect();
     assert_eq!(used, ["Bearer old", "Bearer renewed", "Bearer renewed"]);
+}
+
+#[test]
+fn the_promotions_query_reads_a_refused_sign_in_again_too() {
+    let http = FakeHttp::new(vec![Err(HttpError::Status(401)), Ok(b"{}".to_vec())]);
+    client(vec![token("old"), token("renewed")], http.clone()).post_reading("/flags", b"{}", 1024).unwrap();
+    let used: Vec<String> = http.asked().into_iter().map(|(_, authorization)| authorization).collect();
+    assert_eq!(used, ["Bearer old", "Bearer renewed"]);
 }
 
 #[test]
@@ -179,3 +194,37 @@ fn the_client_name_is_claude_codes() {
 const PROFILE: &[u8] = include_bytes!("../../tests/fixtures/profile.json");
 const ACCOUNT: &[u8] = include_bytes!("../../tests/fixtures/account.json");
 const PREPAID: &[u8] = include_bytes!("../../tests/fixtures/prepaid.json");
+
+/// Answers a POST with one status and body, and records its address and sign-in.
+struct FakePost(u16, &'static str, Mutex<Vec<(String, String)>>);
+
+impl HttpClient for FakePost {
+    fn get(&self, _: &str, _: &[(&str, &str)], _: u64) -> Result<Vec<u8>, HttpError> {
+        unreachable!("promotions are asked with a POST")
+    }
+
+    fn post(&self, request: &network::HttpPost) -> Result<network::HttpReply, HttpError> {
+        let sign_in = request.headers.iter().find(|(name, _)| *name == "Authorization").map(|(_, value)| *value);
+        self.2.lock().unwrap().push((request.url.to_owned(), sign_in.unwrap_or_default().to_owned()));
+        Ok(network::HttpReply { status: self.0, body: self.1.as_bytes().to_vec() })
+    }
+
+    fn open(&self, _: &str, _: &str) -> Result<HttpBody, HttpError> {
+        unreachable!("the usage client never streams")
+    }
+}
+
+#[test]
+fn promotions_are_asked_with_the_sign_in_and_a_refusal_is_a_usage_error() {
+    use crate::ReadPromotions;
+    let flags = r#"{"features":{"tengu_rate_limit_promo_notices":{"on":true,"value":[{"text":"2x"}]}}}"#;
+    let asked_with = |fake: Arc<FakePost>| {
+        AnthropicUsage::new("https://api.test", Arc::new(FakeSignIn(Mutex::new(vec![token("tok")]))), fake)
+    };
+    let fake = Arc::new(FakePost(200, flags, Mutex::default()));
+    assert_eq!(asked_with(fake.clone()).promotions().unwrap()[0].text, "2x");
+    let expected = ("https://api.test/api/eval-authed/sdk-zAZezfDKGoZuXXKe".to_owned(), "Bearer tok".to_owned());
+    assert_eq!(*fake.2.lock().unwrap(), [expected]);
+    let refused = Arc::new(FakePost(401, "", Mutex::default()));
+    assert_eq!(asked_with(refused).promotions(), Err(UsageError::SignInExpired));
+}

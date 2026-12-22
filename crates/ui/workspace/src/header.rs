@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/22 11:55:30.413487
++ Revised: 	2026/12/22 19:55:58.799451
 */
 
 //! The header, which is also the window's title bar and its only bar: the usage tabs on the left,
@@ -118,7 +118,7 @@ fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -
         .accessibility_label(text)
         .on_click(cx.listener(move |workspace, _, _, cx| match current {
             SettingsTab::Licence => workspace.show_settings(SettingsTab::About, cx),
-            _ => workspace.show(workspace.usage_page, cx),
+            _ => workspace.show(workspace.back_page(cx), cx),
         }))
 }
 
@@ -126,26 +126,7 @@ fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -
 fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> [Button; 3] {
     let session = workspace.session.read(cx);
     let (language, has_tray) = (session.language(), session.has_tray());
-    let pinned = session.settings().meter.always_on_top;
-    let pin_text = tr(language, if pinned { Text::UnpinOnTop } else { Text::PinOnTop });
-    let pinner = workspace.session.clone();
-    // The same setting as the General tab's box: either one turns it on or off. On, the pin is the
-    // app's green with no background, so it never runs into the gear's highlight beside it.
-    let pin = Button::new("keep-on-top").small().icon(AssetIcon::Pin).tooltip(pin_text).accessibility_label(pin_text);
-    let pin = if pinned {
-        let theme = cx.theme();
-        pin.custom(
-            ButtonCustomVariant::new(cx)
-                .foreground(theme.success)
-                .hover(theme.secondary_hover)
-                .active(theme.secondary_active),
-        )
-    } else {
-        pin.ghost()
-    };
-    let pin = pin.on_click(move |_, _, cx| {
-        pinner.update(cx, |session, cx| session.update_settings(|s| s.meter.always_on_top = !pinned, cx))
-    });
+    let pin = pin_button(workspace, language, cx);
     let settings = Button::new("page-settings")
         .ghost()
         .small()
@@ -155,7 +136,8 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .selected(current == Page::Settings)
         // A second click goes back, as a switch would.
         .on_click(cx.listener(move |workspace, _, _, cx| {
-            workspace.show(if current == Page::Settings { workspace.usage_page } else { Page::Settings }, cx)
+            let page = if current == Page::Settings { workspace.back_page(cx) } else { Page::Settings };
+            workspace.show(page, cx)
         }));
     let hider = workspace.session.clone();
     let hide = Button::new("hide-to-tray")
@@ -167,6 +149,31 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .disabled(!has_tray)
         .on_click(move |_, _, cx| hider.update(cx, |session, cx| session.request_hide(cx)));
     [pin, settings, hide]
+}
+
+/// Keep-on-top: the same setting as the General tab's box, either one turns it on or off. On, the
+/// pin is the app's green with no background, so it never runs into the gear's highlight beside it.
+fn pin_button(workspace: &Workspace, language: Language, cx: &mut Context<Workspace>) -> Button {
+    let pinned = workspace.session.read(cx).settings().meter.always_on_top;
+    let pin_text = tr(language, if pinned { Text::UnpinOnTop } else { Text::PinOnTop });
+    let pinner = workspace.session.clone();
+    let pin = Button::new("keep-on-top").small().icon(AssetIcon::Pin).tooltip(pin_text).accessibility_label(pin_text);
+    let pin = if pinned {
+        let theme = cx.theme();
+        // In light the kit's hover grey leaves the deeper green under 4.5:1: the pin keeps the
+        // window's background there instead.
+        let (hover, active) = if theme.is_dark() {
+            (theme.secondary_hover, theme.secondary_active)
+        } else {
+            (theme.background, theme.background)
+        };
+        pin.custom(ButtonCustomVariant::new(cx).foreground(ui::green_text(cx)).hover(hover).active(active))
+    } else {
+        pin.ghost()
+    };
+    pin.on_click(move |_, _, cx| {
+        pinner.update(cx, |session, cx| session.update_settings(|s| s.meter.always_on_top = !pinned, cx))
+    })
 }
 
 /// The usage tabs, left to right; Activity only while the breakdown is shown.

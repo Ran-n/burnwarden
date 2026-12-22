@@ -1,26 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.957151
-+ Revised: 	2026/12/22 12:03:22.261354
++ Revised: 	2026/12/22 18:34:17.283554
 */
 
-//! The free reset at hand, with its button: on the Resets tab, and on the Usage tab while a limit
-//! is used up. Two steps (Use reset, then Use it) since a reset can't be given back; while the
-//! request is out or being checked no button is offered, and what came of it stays until
-//! dismissed, save a used reset's line, which goes at the next refresh.
+//! The free reset at hand, with a button to where it is used: on the Resets tab, and on the Usage
+//! tab while a limit is used up. The button opens claude.ai's usage page; BurnWarden can't use a
+//! reset itself, since the service refuses it with Claude Code's sign-in (design decision D21).
 
-use gpui_kit::component::ActiveTheme;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::{Disableable, Sizable};
+use gpui_kit::component::button::ButtonVariants;
 use gpui_kit::{AnyElement, App, Entity, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use session::{ResetUse, Session};
-use settings::Language;
-use ui::{Text, section_title, tr, tr_with};
+use session::Session;
+use ui::{BAR_BUTTON_HEIGHT, Text, bar_button, section_title, tr, tr_with};
 
-use crate::words;
-
+/// claude.ai's page with the plan's usage and its resets.
+const USAGE_PAGE_URL: &str = "https://claude.ai/settings/usage";
 /// The Resets tab's title line, kept at its height with a button in it.
-const TITLE_HEIGHT: f32 = 20.;
+const TITLE_HEIGHT: f32 = BAR_BUTTON_HEIGHT;
 
 /// Where the line goes, which says how the offer reads there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,86 +28,19 @@ pub enum Place {
     ResetsTitle,
 }
 
-/// The offer, the confirmation or the outcome as one line, for a panel to hold; `None` when there
-/// is nothing to say.
+/// The offer as one line, for a panel to hold; `None` when no reset can be used now.
 pub fn render(session: &Entity<Session>, place: Place, cx: &App) -> Option<AnyElement> {
     let state = session.read(cx);
     let language = state.language();
-    let use_state = state.reset_use().clone();
-    let grant = state.usable_reset().and_then(|grant| Some((grant.id.clone()?, grant.label.clone())));
-    let body = match (&use_state, grant) {
-        (ResetUse::Idle, Some((id, label))) => {
-            let text = match place {
-                Place::Countdown => row(tr_with(language, Text::ResetOffer, &[&label])),
-                Place::ResetsTitle => title_row(tr(language, Text::ResetsTitle), cx),
-            };
-            offer(language, session, id, text)
-        }
-        (ResetUse::Idle, None) => return None,
-        (ResetUse::Confirming(_), _) => confirm(language, session),
-        (other, _) => outcome(language, session, other, cx)?,
+    let grant = state.usable_reset()?;
+    let line = match place {
+        Place::Countdown => row(tr_with(language, Text::ResetOffer, &[&grant.label])),
+        Place::ResetsTitle => title_row(tr(language, Text::ResetsTitle), cx),
     };
-    Some(body)
-}
-
-fn offer(language: Language, session: &Entity<Session>, id: String, line: gpui_kit::Div) -> AnyElement {
-    let session = session.clone();
-    line.child(
-        Button::new("use-reset")
-            .xsmall()
-            .primary()
-            .label(tr(language, Text::ResetUseNow))
-            .on_click(move |_, _, cx| session.update(cx, |session, cx| session.ask_to_use_reset(&id, cx))),
-    )
-    .into_any_element()
-}
-
-fn confirm(language: Language, session: &Entity<Session>) -> AnyElement {
-    let (yes, no) = (session.clone(), session.clone());
-    row(tr(language, Text::ResetConfirm).to_owned())
-        .child(
-            div()
-                .flex()
-                .flex_none()
-                .gap_1()
-                .child(
-                    Button::new("use-reset-yes")
-                        .xsmall()
-                        .danger()
-                        .label(tr(language, Text::ResetConfirmYes))
-                        .on_click(move |_, _, cx| yes.update(cx, |session, cx| session.confirm_reset_use(cx))),
-                )
-                .child(
-                    Button::new("use-reset-no")
-                        .xsmall()
-                        .ghost()
-                        .label(tr(language, Text::ResetConfirmNo))
-                        .on_click(move |_, _, cx| no.update(cx, |session, cx| session.dismiss_reset_use(cx))),
-                ),
-        )
-        .into_any_element()
-}
-
-fn outcome(language: Language, session: &Entity<Session>, state: &ResetUse, cx: &App) -> Option<AnyElement> {
-    let text = words::reset_outcome(language, state)?;
-    let color = match state {
-        ResetUse::Used { .. } => cx.theme().success,
-        ResetUse::Failed(_) => cx.theme().danger,
-        _ => cx.theme().muted_foreground,
-    };
-    let session = session.clone();
-    let element = row(text)
-        .text_color(color)
-        .child(
-            Button::new("use-reset-dismiss")
-                .xsmall()
-                .ghost()
-                .label(tr(language, Text::Dismiss))
-                .disabled(state.is_busy())
-                .on_click(move |_, _, cx| session.update(cx, |session, cx| session.dismiss_reset_use(cx))),
-        )
-        .into_any_element();
-    Some(element)
+    let button = bar_button("use-reset", tr(language, Text::ResetUseNow))
+        .primary()
+        .on_click(|_, _, cx| cx.open_url(USAGE_PAGE_URL));
+    Some(line.child(button).into_any_element())
 }
 
 /// The section's title with room for a button at the right, as tall as the title alone.

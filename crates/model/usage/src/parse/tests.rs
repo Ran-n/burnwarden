@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/22 10:24:44.007775
++ Revised: 	2026/12/22 19:55:49.803579
 */
 
 use chrono::TimeZone;
@@ -104,7 +104,7 @@ fn a_profile_without_a_display_name_uses_the_full_name() {
 fn reset_grants_count_what_is_left() {
     let resets = parse_usage(USAGE).unwrap().resets;
     assert_eq!(resets.len(), 3);
-    assert_eq!((resets[0].left, resets[0].total), (0, 1));
+    assert_eq!((resets[0].left, resets[0].total), (0, Some(1)));
     assert_eq!(resets[1].left, 1);
     assert_eq!(resets[1].ends_at, Some(Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap()));
     assert_eq!(crate::resets_left(&resets), 2);
@@ -243,4 +243,50 @@ fn a_malformed_older_limit_costs_only_that_limit() {
     let limits = parse_usage(json).unwrap().limits;
     assert_eq!(limits.len(), 1);
     assert_eq!((&limits[0].kind, limits[0].percent), (&LimitKind::Weekly, 12.));
+}
+
+#[test]
+fn listed_limits_none_of_which_read_are_an_unreadable_answer() {
+    let json = br#"{"limits":[{"kind":"session","used":3},{"kind":7,"percent":2}]}"#;
+    assert!(matches!(parse_usage(json), Err(UsageError::Unreadable(_))));
+    let one_readable = br#"{"limits":[{"kind":"session","used":3},{"kind":"session","percent":2}]}"#;
+    assert_eq!(parse_usage(one_readable).unwrap().limits.len(), 1);
+    assert!(parse_usage(br#"{"limits":[]}"#).unwrap().limits.is_empty(), "an empty list is an answer");
+}
+
+#[test]
+fn a_yes_no_field_of_another_type_reads_as_no() {
+    let json = br#"{"limits":[],"extra_usage":{"is_enabled":"true","monthly_limit":5000,"used_credits":1.0,"currency":"USD","decimal_places":2}}"#;
+    assert!(!parse_usage(json).unwrap().credits.unwrap().is_enabled);
+}
+
+#[test]
+fn only_the_uuid_shape_counts_as_a_plain_id() {
+    assert!(super::is_uuid("0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d"));
+    for text in [
+        "-".repeat(36),
+        "0a1b2c3d4e5f-6a7b-8c9d-0e1f-2a3b4c5d".to_owned(),
+        "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5g".to_owned(),
+    ] {
+        assert!(!super::is_uuid(&text), "{text}");
+    }
+}
+
+#[test]
+fn a_reset_total_missing_malformed_or_below_what_is_left_is_unknown() {
+    let grant = |total: &str| {
+        let json =
+            format!(r#"{{"limits":[],"cedar_ember":{{"grants":[{{"label":"Reset","resets_left":2{total}}}]}}}}"#);
+        parse_usage(json.as_bytes()).unwrap().resets[0].total
+    };
+    assert_eq!(grant(r#","resets_total":3"#), Some(3));
+    for total in [
+        "",
+        r#","resets_total":null"#,
+        r#","resets_total":"3""#,
+        r#","resets_total":1"#,
+        r#","resets_total":99999999999"#,
+    ] {
+        assert_eq!(grant(total), None, "{total}");
+    }
 }

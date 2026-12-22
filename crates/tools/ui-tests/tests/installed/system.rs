@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.526714
-+ Revised: 	2026/12/21 17:40:52.526714
++ Revised: 	2026/12/23 00:01:31.957639
 */
 
 //! What the tests read and change on this computer: the test installation's record and
 //! shortcuts, and the copies running, through PowerShell.
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, Output, Stdio};
+use std::sync::mpsc;
+use std::time::Duration;
 
 use serde_json::Value;
 
@@ -21,13 +23,37 @@ pub fn record_key() -> String {
     format!(r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{{{TEST_GUID}}}_is1")
 }
 
+/// The longest a PowerShell query may take before the test gives it up.
+const POWERSHELL_LIMIT: Duration = Duration::from_secs(60);
+
+/// Runs `command` to the end and returns its output, or stops it (and what it started) and fails
+/// once `limit` passes, so a stuck program can't hang the run.
+pub fn run_within(command: &mut Command, limit: Duration) -> Result<Output, String> {
+    let child = command.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|error| error.to_string())?;
+    let id = child.id();
+    let (sender, receiver) = mpsc::channel();
+    std::thread::spawn(move || drop(sender.send(child.wait_with_output())));
+    match receiver.recv_timeout(limit) {
+        Ok(output) => output.map_err(|error| error.to_string()),
+        Err(_) => {
+            let killed = Command::new("taskkill").args(["/PID", &id.to_string(), "/T", "/F"]).status();
+            Err(format!("still running after {} s, stopped ({killed:?})", limit.as_secs()))
+        }
+    }
+}
+
 /// Runs a PowerShell command and returns what it printed.
 pub fn powershell(script: &str) -> Result<String, String> {
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-Command", script])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|error| format!("powershell couldn't start: {error}"))?;
+    powershell_within(script, POWERSHELL_LIMIT)
+}
+
+/// [`powershell`] for a script known to take longer, such as building the installer.
+pub fn powershell_within(script: &str, limit: Duration) -> Result<String, String> {
+    let output = run_within(
+        Command::new("powershell").args(["-NoProfile", "-NonInteractive", "-Command", script]).stdin(Stdio::null()),
+        limit,
+    )
+    .map_err(|error| format!("powershell: {error}"))?;
     if !output.status.success() {
         return Err(format!("powershell failed: {}", String::from_utf8_lossy(&output.stderr).trim()));
     }

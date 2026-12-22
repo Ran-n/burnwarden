@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/22 14:29:14.787847
++ Revised: 	2026/12/22 18:25:10.632739
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
@@ -34,6 +34,7 @@ const LOGO_TIMES: (Duration, Duration) = (Duration::from_millis(1000), Duration:
 const SAME: u8 = 8;
 
 pub fn cases() -> Vec<Case> {
+    let still: Case = ("about animations off".to_owned(), Box::new(|_: &mut Shared| nothing_plays_without_motion()));
     [("light", [0x6b, 0x44, 0x23]), ("dark", [0xc9, 0x94, 0x4f])]
         .into_iter()
         .flat_map(|(theme, hut)| -> [Case; 2] {
@@ -48,6 +49,7 @@ pub fn cases() -> Vec<Case> {
                 ),
             ]
         })
+        .chain([still])
         .collect()
 }
 
@@ -81,6 +83,36 @@ fn animations(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), Stri
     })();
     app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
     result
+}
+
+/// With animations off (Windows' setting, stood in for by `BURNWARDEN_UI_TEST_MOTION=off`), a click
+/// on either picture plays nothing.
+fn nothing_plays_without_motion() -> Result<(), String> {
+    let home = ui_tests::Home::new("about-still")?;
+    let mut app = home.launch(&[("BURNWARDEN_UI_TEST_MOTION", "off".to_owned())])?;
+    app.show(json!({"page":"settings","settings_tab":"about","theme":"light","language":"english"}), NORMAL)?;
+    let scale = app.state()?["window"]["scale"].as_f64().unwrap_or(1.);
+    let image = app.capture()?;
+    let logo = square_around(
+        marker_center(&image, [0x6b, 0x44, 0x23], 2, "the Breren logo's huts")?,
+        (0.5, 0.5),
+        LOGO_SIZE * scale,
+    );
+    let icon = square_around(marker_center(&image, ICON_EYE, 6, "the app icon's eye")?, ICON_MARKER, ICON_SIZE * scale);
+    for (what, area, (moving_at, _)) in [("the app icon", icon, ICON_TIMES), ("the Breren logo", logo, LOGO_TIMES)] {
+        let asked = app.state()?["pictures_asked_to_play"].as_u64().unwrap_or_default();
+        app.click(area.center())?;
+        sleep(moving_at);
+        let moved = changed(&image.crop(area), &app.capture()?.crop(area));
+        if moved > 0 {
+            return Err(format!("{what} moved with animations off: {moved} pixels differ"));
+        }
+        // The click must have reached the picture, or staying still would prove nothing.
+        if app.state()?["pictures_asked_to_play"].as_u64().unwrap_or_default() != asked + 1 {
+            return Err(format!("the click on {what} didn't reach it"));
+        }
+    }
+    app.quit().map(drop)
 }
 
 /// How many pixels differ between two captures of the same area.

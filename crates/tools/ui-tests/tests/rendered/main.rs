@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/22 11:11:24.188608
++ Revised: 	2026/12/22 19:55:51.091552
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
@@ -74,6 +74,10 @@ fn main() -> ExitCode {
         .flatten()
         .filter(|(name, _)| filter.is_empty() || filter.iter().any(|f| name.contains(f.as_str())))
         .collect();
+    if cases.is_empty() {
+        eprintln!("no case matches {filter:?}");
+        return ExitCode::FAILURE;
+    }
     let mut shared = match Shared::start() {
         Ok(shared) => shared,
         Err(error) => {

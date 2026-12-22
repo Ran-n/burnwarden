@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/22 11:11:24.133048
++ Revised: 	2026/12/22 19:55:49.680093
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
 
 use std::sync::Arc;
 
-use network::{HttpClient, HttpError, HttpPost, HttpReply};
+use network::{HttpClient, HttpError, HttpPost};
 use sign_in::{ReadSignIn, SignIn, SignInError};
 
 use crate::{
@@ -31,6 +31,13 @@ pub const BETA_HEADER: &str = "oauth-2025-04-20";
 /// Answers are a few kilobytes; anything past this is refused.
 const ANSWER_LIMIT: u64 = 1024 * 1024;
 
+/// A reading POST: where, what, and the most the answer may be.
+struct Post<'a> {
+    path: &'a str,
+    body: &'a [u8],
+    limit: u64,
+}
+
 /// [`UsageSource`] over HTTPS (Adapter over the HTTP client and the sign-in file).
 pub struct AnthropicUsage {
     base: String,
@@ -44,13 +51,18 @@ impl AnthropicUsage {
         Self { base: base.into(), sign_in, http }
     }
 
-    /// GETs `path` with the sign-in. A refused sign-in reads the file once more (Claude Code may
-    /// have renewed it meanwhile) and tries again; a second refusal means it has expired.
+    /// GETs `path` with the sign-in.
     pub(crate) fn get(&self, path: &str) -> Result<Vec<u8>, UsageError> {
-        match self.get_once(path, &self.current_sign_in()?) {
+        self.signed(|sign_in| self.get_once(path, sign_in))
+    }
+
+    /// Asks once with the sign-in. A refused sign-in reads the file once more (Claude Code may
+    /// have renewed it meanwhile) and tries again; a second refusal means it has expired.
+    fn signed(&self, ask: impl Fn(&SignIn) -> Result<Vec<u8>, HttpError>) -> Result<Vec<u8>, UsageError> {
+        match ask(&self.current_sign_in()?) {
             Err(HttpError::Status(401 | 403)) => {
                 tracing::info!(target: "burnwarden::usage", "sign-in refused; reading it again");
-                self.get_once(path, &self.current_sign_in()?).map_err(usage_error_from_http)
+                ask(&self.current_sign_in()?).map_err(usage_error_from_http)
             }
             answer => answer.map_err(usage_error_from_http),
         }
@@ -68,27 +80,12 @@ impl AnthropicUsage {
     }
 
     /// POSTs JSON that only reads (a query sent as a body) with the sign-in, read like a GET's
-    /// answer: a refusal is a [`UsageError`].
+    /// answer: a refusal is a [`UsageError`], and a refused sign-in is read again once.
     pub(crate) fn post_reading(&self, path: &str, body: &[u8], limit: u64) -> Result<Vec<u8>, UsageError> {
-        let sign_in = self.current_sign_in()?;
-        let authorization = format!("Bearer {}", sign_in.token.reveal());
-        let headers = [
-            ("Authorization", authorization.as_str()),
-            ("anthropic-beta", BETA_HEADER),
-            ("x-app", APP_HEADER),
-            ("Accept", "application/json"),
-            ("Content-Type", "application/json"),
-        ];
-        let url = format!("{}{path}", self.base);
-        let reply =
-            self.http.post(&HttpPost { url: &url, headers: &headers, body, limit }).map_err(usage_error_from_http)?;
-        if reply.is_success() { Ok(reply.body) } else { Err(usage_error_from_http(HttpError::Status(reply.status))) }
+        self.signed(|sign_in| self.post_once(&Post { path, body, limit }, sign_in))
     }
 
-    /// POSTs JSON to `path` once with the sign-in. Unlike [`Self::get`], a refusal isn't read
-    /// again and retried: the request changes something. The outer error means nothing was sent.
-    pub(crate) fn post(&self, path: &str, body: &[u8]) -> Result<Result<HttpReply, HttpError>, UsageError> {
-        let sign_in = self.current_sign_in()?;
+    fn post_once(&self, post: &Post<'_>, sign_in: &SignIn) -> Result<Vec<u8>, HttpError> {
         let authorization = format!("Bearer {}", sign_in.token.reveal());
         let headers = [
             ("Authorization", authorization.as_str()),
@@ -97,8 +94,9 @@ impl AnthropicUsage {
             ("Accept", "application/json"),
             ("Content-Type", "application/json"),
         ];
-        let url = format!("{}{path}", self.base);
-        Ok(self.http.post(&HttpPost { url: &url, headers: &headers, body, limit: ANSWER_LIMIT }))
+        let url = format!("{}{}", self.base, post.path);
+        let reply = self.http.post(&HttpPost { url: &url, headers: &headers, body: post.body, limit: post.limit })?;
+        if reply.is_success() { Ok(reply.body) } else { Err(HttpError::Status(reply.status)) }
     }
 
     /// The sign-in from the file; an expired one isn't sent at all.

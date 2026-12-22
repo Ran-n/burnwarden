@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.941098
-+ Revised: 	2026/12/20 00:23:23.422058
++ Revised: 	2026/12/22 18:47:56.418614
 */
 
 //! Settings › Updates: the version, the status line, and the controls (none on a source build).
@@ -9,11 +9,11 @@
 use chrono::DateTime;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{ActiveTheme, Disableable, Sizable};
-use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, SharedString, Styled, div};
+use gpui_kit::component::{ActiveTheme, Disableable};
+use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, Styled, div};
 use session::Session;
 use settings::Language;
-use ui::{Text, tr, tr_with};
+use ui::{Text, page_button, tr, tr_with};
 use update::Status;
 
 use crate::stages::cancel_applies;
@@ -83,29 +83,23 @@ fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>
 
 fn check_now(updater: &Entity<Updater>, language: Language) -> Button {
     let updater = updater.clone();
-    Button::new("update-check")
-        .small()
+    page_button("update-check", tr(language, Text::UpdateCheckNow))
         .outline()
-        .label(tr(language, Text::UpdateCheckNow))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.check_now(CheckOrigin::User, cx)))
 }
 
 fn stop_skipping(updater: &Entity<Updater>, language: Language, skipped: &str) -> AnyElement {
     let updater = updater.clone();
-    Button::new("update-unskip")
-        .small()
+    page_button("update-unskip", tr_with(language, Text::UpdateStopSkipping, &[skipped]))
         .ghost()
-        .label(SharedString::from(tr_with(language, Text::UpdateStopSkipping, &[skipped])))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.stop_skipping(cx)))
         .into_any_element()
 }
 
 fn install(updater: &Entity<Updater>, language: Language) -> AnyElement {
     let updater = updater.clone();
-    Button::new("update-install-settings")
-        .small()
+    page_button("update-install-settings", tr(language, Text::UpdateAndRestart))
         .primary()
-        .label(tr(language, Text::UpdateAndRestart))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.update_and_restart(cx)))
         .into_any_element()
 }

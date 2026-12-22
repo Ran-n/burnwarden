@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.407419
-+ Revised: 	2026/12/22 14:29:14.663068
++ Revised: 	2026/12/22 18:25:10.069566
 */
 
 //! Claude plan usage, without any window: what the usage service says, read tolerantly.
@@ -12,7 +12,6 @@
 //! The window, timers and tray live in the `ui/` and `app/` crates.
 
 mod account;
-mod claim;
 mod client;
 mod limit;
 mod lockout;
@@ -26,7 +25,6 @@ mod schedule;
 mod source;
 
 pub use account::{Account, LinkedOrg, Plan};
-pub use claim::{NOT_UNDERSTOOD, ResetError, UseReset, other_reset_path, reset_body, reset_path};
 pub use client::{
     ACCOUNT_PATH, API_BASE, AnthropicUsage, BETA_HEADER, CLAUDE_CODE_FALLBACK_VERSION, PROFILE_PATH, USAGE_PATH,
     claude_code_user_agent, prepaid_path,

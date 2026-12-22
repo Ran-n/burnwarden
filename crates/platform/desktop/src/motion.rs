@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 14:15:09.079145
-+ Revised: 	2026/12/22 14:29:15.255907
++ Revised: 	2026/12/22 19:55:50.096611
 */
 
 //! Whether Windows shows animations (Settings › Accessibility › Visual effects › Animation
@@ -18,14 +18,21 @@ pub fn shows_animations() -> bool {
         // SAFETY: SPI_GETCLIENTAREAANIMATION writes one BOOL through the pointer, which points at a
         // live local of that type for the whole call.
         let read = unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) };
-        if read == 0 {
-            tracing::warn!(target: "burnwarden::desktop", error = %std::io::Error::last_os_error(), "the animation setting couldn't be read; animations stay on");
-            return true;
-        }
-        on != 0
+        answer((read != 0).then_some(on != 0))
     }
     #[cfg(not(windows))]
     true
+}
+
+/// What Windows' answer means: the setting when it was read (`Some`); on, and logged, when it
+/// wasn't.
+#[cfg(any(windows, test))]
+fn answer(read: Option<bool>) -> bool {
+    read.unwrap_or_else(|| {
+        let error = std::io::Error::last_os_error();
+        tracing::warn!(target: "burnwarden::desktop", %error, "the animation setting couldn't be read; animations stay on");
+        true
+    })
 }
 
 #[cfg(test)]
@@ -33,8 +40,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_setting_reads_without_failing() {
-        // Either answer is right; reading it must not panic or need anything set up.
-        let _ = shows_animations();
+    fn a_setting_read_is_taken_and_one_not_read_leaves_animations_on() {
+        assert!(answer(Some(true)));
+        assert!(!answer(Some(false)));
+        assert!(answer(None), "unread means on");
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/22 11:55:27.866706
++ Revised: 	2026/12/22 18:25:09.915319
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -57,7 +57,7 @@ pub enum Registration {
 }
 
 /// Brings the record to the version `version` gives, when the running program is the installed one.
-/// The version is read only then, so a copy that isn't the installed one never runs its `--version`.
+/// The version is asked for only then, so a copy that isn't the installed one never reads it.
 pub fn sync_registration(
     record: &dyn InstallRecord,
     program_folder: &Path,

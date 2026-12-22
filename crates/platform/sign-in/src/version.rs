@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:46:38.241417
-+ Revised: 	2026/12/20 00:23:18.537844
++ Revised: 	2026/12/22 18:25:10.413084
 */
 
 //! Which Claude Code version runs here, from the `*Version` fields of Claude Code's own
@@ -25,26 +25,27 @@ pub fn installed_claude_code_version() -> Option<String> {
     version_in(&path)
 }
 
+/// The file at `path`, read no further than one byte past [`SIZE_LIMIT`], so a file that is (or grows)
+/// too large is told by its length and never read whole.
+fn read_limited(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut bytes = Vec::new();
+    std::io::Read::read_to_end(&mut std::io::Read::take(std::fs::File::open(path)?, SIZE_LIMIT + 1), &mut bytes)?;
+    Ok(bytes)
+}
+
 /// The newest version in the state file at `path`. Each reason it can't be given is logged: a
 /// missing file is normal (Claude Code never ran here), the others are worth a warning.
 fn version_in(path: &Path) -> Option<String> {
-    let size = match std::fs::metadata(path) {
-        Ok(meta) => meta.len(),
+    let bytes = match read_limited(path) {
+        Ok(bytes) if bytes.len() as u64 > SIZE_LIMIT => {
+            tracing::warn!(target: "burnwarden::sign_in", "Claude Code's state file is too large to read");
+            return None;
+        }
+        Ok(bytes) => bytes,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             tracing::debug!(target: "burnwarden::sign_in", "Claude Code's state file isn't there; its version is unknown");
             return None;
         }
-        Err(error) => {
-            tracing::warn!(target: "burnwarden::sign_in", %error, "Claude Code's state file can't be inspected");
-            return None;
-        }
-    };
-    if size > SIZE_LIMIT {
-        tracing::warn!(target: "burnwarden::sign_in", size, "Claude Code's state file is too large to read");
-        return None;
-    }
-    let bytes = match std::fs::read(path) {
-        Ok(bytes) => bytes,
         Err(error) => {
             tracing::warn!(target: "burnwarden::sign_in", %error, "Claude Code's state file unreadable");
             return None;

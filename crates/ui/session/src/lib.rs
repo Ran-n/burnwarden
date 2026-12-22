@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/22 11:23:17.797626
++ Revised: 	2026/12/22 19:55:58.029500
 */
 
 //! The running app's state, shared by every screen.
@@ -16,7 +16,6 @@ mod meter;
 mod notice;
 mod preferences;
 mod promotions;
-mod reset_use;
 mod save_order;
 mod services;
 
@@ -27,7 +26,6 @@ pub use clock::Clock;
 pub use hiding::{HideRequested, LogonChoice, LogonSync};
 pub use meter::MeterState;
 pub use notice::Notice;
-pub use reset_use::{Check, ResetUse};
 pub use services::Services;
 
 pub struct Session {
@@ -36,11 +34,9 @@ pub struct Session {
     /// The system's language, read once at start: reading it on every frame is needless work.
     system_language: Language,
     meter: MeterState,
-    reset_use: ResetUse,
     promotions: promotions::PromotionsState,
-    /// A report on its way set out before something it should show (a reset); one more follows it.
-    wants_refresh_again: bool,
-    notice: Option<Notice>,
+    /// The app-level problems waiting to be dismissed, oldest first; one shows at a time.
+    notices: notice::Notices,
     hiding: hiding::HidingState,
     /// The next automatic refresh; replaced whenever the schedule changes.
     refresh_timer: Option<Task<()>>,
@@ -53,16 +49,14 @@ pub struct Session {
 
 impl Session {
     /// Starts with the saved settings and asks for usage at once: it is what the app is for.
-    pub fn new(services: Services, settings: Settings, notice: Option<Notice>, cx: &mut Context<Self>) -> Self {
+    pub fn new(services: Services, settings: Settings, notices: Vec<Notice>, cx: &mut Context<Self>) -> Self {
         let mut session = Self {
             services,
             settings,
             system_language: system_language(),
             meter: MeterState::default(),
-            reset_use: ResetUse::default(),
             promotions: promotions::PromotionsState::default(),
-            wants_refresh_again: false,
-            notice,
+            notices: notice::Notices::new(notices),
             hiding: hiding::HidingState::default(),
             refresh_timer: None,
             settings_save: None,
@@ -90,6 +84,12 @@ impl Session {
         self.services.clock.now()
     }
 
+    /// The grant a reset can be used from now, as the last figures say.
+    pub fn usable_reset(&self) -> Option<&usage::ResetGrant> {
+        let report = self.meter.report.as_ref()?;
+        usage::next_usable(&report.resets, report.next_reset.as_deref())
+    }
+
     /// The clock the session reads, handed to screens that format times with it.
     pub fn clock(&self) -> Clock {
         self.services.clock
@@ -100,19 +100,21 @@ impl Session {
         self.services.clock.local(at)
     }
 
-    /// The app-level problem to show, if one is waiting to be dismissed.
+    /// The app-level problem to show: the oldest one waiting to be dismissed.
     pub fn notice(&self) -> Option<&Notice> {
-        self.notice.as_ref()
+        self.notices.shown()
     }
 
+    /// Dismisses the one shown; the next waiting one, if any, shows then.
     pub fn dismiss_notice(&mut self, cx: &mut Context<Self>) {
-        self.notice = None;
+        self.notices.dismiss();
         cx.notify();
     }
 
+    /// Adds a problem to show, after any already waiting; one already waiting isn't added twice.
     fn report(&mut self, notice: Notice, cx: &mut Context<Self>) {
         tracing::warn!(target: "burnwarden::session", ?notice, "shown to the user");
-        self.notice = Some(notice);
+        self.notices.add(notice);
         cx.notify();
     }
 

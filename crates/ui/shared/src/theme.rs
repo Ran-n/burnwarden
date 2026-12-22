@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.544522
-+ Revised: 	2026/12/22 14:29:15.122458
++ Revised: 	2026/12/22 19:55:58.696359
 */
 
 //! The app's look: its own light and dark palettes (`assets/theme/burnwarden.json`, drawn from
@@ -16,15 +16,24 @@ use settings::ThemeMode;
 
 const PALETTE: &str = include_str!("../../../../assets/theme/burnwarden.json");
 
-/// The light scheme's gold for text on the window's own background: the palette's gold (#a66915,
-/// also the gauges' amber, on white panels) reaches only 4.0:1 there.
+/// The light scheme's gold and green for text on the window's own background (#eef2f6): the
+/// palette's (#a66915 and #1a8666, also the gauges' fills, and text on the white panels) reach only
+/// 4.0:1 there.
 const LIGHT_GOLD_TEXT: u32 = 0x96600f;
+const LIGHT_GREEN_TEXT: u32 = 0x177a5d;
 
 /// Gold text on the window's background (the plan's multiple, a promotion's line): the palette's
 /// gold in dark, a deeper one in light.
 pub fn gold_text(cx: &App) -> Hsla {
     let theme = cx.theme();
     if theme.is_dark() { theme.warning } else { rgb(LIGHT_GOLD_TEXT).into() }
+}
+
+/// Green on the window's background (the plan's name, a used reset's *Used*, the pin): the
+/// palette's green in dark, a deeper one in light.
+pub fn green_text(cx: &App) -> Hsla {
+    let theme = cx.theme();
+    if theme.is_dark() { theme.success } else { rgb(LIGHT_GREEN_TEXT).into() }
 }
 
 /// Applies the chosen theme; `System` follows the window's appearance.
@@ -102,12 +111,28 @@ mod tests {
         assert!(contrast(light("warning.background"), light("muted.background")) >= 3.);
     }
 
+    /// A colour of the dark palette, as the JSON writes it.
+    fn dark(key: &str) -> (f64, f64, f64) {
+        let palette: serde_json::Value = serde_json::from_str(PALETTE).unwrap();
+        channels(palette["themes"][1]["colors"][key].as_str().unwrap())
+    }
+
+    fn channels(hex: &str) -> (f64, f64, f64) {
+        let hex = hex.trim_start_matches('#');
+        let channel = |range: std::ops::Range<usize>| f64::from(u8::from_str_radix(&hex[range], 16).unwrap()) / 255.;
+        (channel(0..2), channel(2..4), channel(4..6))
+    }
+
     #[test]
-    fn the_light_gold_text_reaches_text_contrast_on_the_window() {
-        // The plan's multiple and a promotion's line sit on the window; *Runs out in* on a panel.
-        let gold = |shift: u32| f64::from((LIGHT_GOLD_TEXT >> shift) & 0xff) / 255.;
-        assert!(contrast((gold(16), gold(8), gold(0)), light("background")) >= 4.5);
+    fn gold_and_green_text_reach_text_contrast_on_the_window_in_both_schemes() {
+        // The plan, a promotion's line and *Used* sit on the window; *Runs out in* on a panel.
+        for colour in [LIGHT_GOLD_TEXT, LIGHT_GREEN_TEXT] {
+            assert!(contrast(channels(&format!("{colour:06x}")), light("background")) >= 4.5, "{colour:06x}");
+        }
         assert!(contrast(light("warning.background"), WHITE) >= 4.5);
+        for key in ["warning.background", "success.background"] {
+            assert!(contrast(dark(key), dark("background")) >= 4.5, "{key}");
+        }
     }
 
     #[test]

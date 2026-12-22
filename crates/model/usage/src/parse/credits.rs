@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:55:25.225819
-+ Revised: 	2026/12/15 10:03:59.621836
++ Revised: 	2026/12/22 19:55:49.738602
 */
 
 //! Extra-usage credits and money amounts: the `spend` fields, the older `extra_usage` fields and
@@ -11,7 +11,7 @@
 
 use serde_json::Value;
 
-use super::{LOG, read_or_warn, text};
+use super::{LOG, flag_or_warn, read_or_warn, text};
 use crate::money::MAX_EXPONENT;
 use crate::{Credits, Money};
 
@@ -20,7 +20,7 @@ pub(super) fn credits(root: &Value) -> Option<Credits> {
     let spend = &root["spend"];
     if let Some(used) = money(&spend["used"], "spend used") {
         return Some(Credits {
-            is_enabled: spend["enabled"].as_bool().unwrap_or(false),
+            is_enabled: flag_or_warn(&spend["enabled"], "spend enabled"),
             monthly_limit: money(&spend["limit"], "spend limit"),
             used,
             disabled_reason: text(&spend["disabled_reason"]),
@@ -31,6 +31,8 @@ pub(super) fn credits(root: &Value) -> Option<Credits> {
 
 /// The decimal places an older answer means when it doesn't say: cents.
 const DEFAULT_EXPONENT: u32 = 2;
+/// 2^53: past it a float no longer holds every whole number.
+const MAX_EXACT_WHOLE: f64 = 9_007_199_254_740_992.0;
 
 /// The older `extra_usage` fields. Without a used amount the credits are unknown (`None`), never
 /// shown as zero.
@@ -49,13 +51,13 @@ fn legacy_credits(extra: &Value) -> Option<Credits> {
         return None;
     };
     // Past 2^53 a float no longer holds whole minor units: such an amount is refused, not shown.
-    if used.abs() >= 2f64.powi(53) {
+    if used.abs() >= MAX_EXACT_WHOLE {
         tracing::warn!(target: LOG, "an extra-usage used amount out of range was refused; the credits are shown as unknown");
         return None;
     }
     let amount = |minor: i64| Money { minor, currency: currency.clone(), exponent };
     Some(Credits {
-        is_enabled: extra["is_enabled"].as_bool().unwrap_or(false),
+        is_enabled: flag_or_warn(&extra["is_enabled"], "extra usage enabled"),
         monthly_limit: monthly_limit(&extra["monthly_limit"]).map(amount),
         used: amount(used.round() as i64),
         disabled_reason: text(&extra["disabled_reason"]),
@@ -69,7 +71,10 @@ fn monthly_limit(value: &Value) -> Option<i64> {
         return None;
     }
     let whole = value.as_i64().or_else(|| {
-        value.as_f64().filter(|number| number.fract() == 0. && number.abs() < 2f64.powi(53)).map(|number| number as i64)
+        value
+            .as_f64()
+            .filter(|number| number.fract() == 0. && number.abs() < MAX_EXACT_WHOLE)
+            .map(|number| number as i64)
     });
     if whole.is_none() {
         tracing::warn!(target: LOG, "an extra-usage monthly cap that isn't a whole number was refused");

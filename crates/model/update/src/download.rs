@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/21 17:10:51.531578
++ Revised: 	2026/12/22 19:55:47.117449
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -26,6 +26,8 @@ mod stream;
 use stream::stream;
 
 const LOG: &str = "burnwarden::update";
+/// The largest download believed: a release program is a few tens of mebibytes.
+const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 
 /// When a download is given up.
 #[derive(Debug, Clone, Copy)]
@@ -40,7 +42,7 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
-            max_bytes: 200 * 1024 * 1024,
+            max_bytes: MAX_DOWNLOAD,
             stall: Duration::from_secs(60),
             total: Duration::from_secs(30 * 60),
             chunk: CHUNK_SIZE,
