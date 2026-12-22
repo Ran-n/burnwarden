@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/22 11:32:13.680763
++ Revised: 	2026/12/22 12:08:47.541270
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -172,7 +172,8 @@ impl Installed {
     }
 
     /// A release build that asks the local forge, trusts the test key, downloads into the scratch
-    /// folder and reads the test installation's record.
+    /// folder, reads the test installation's record and an empty Claude Code folder (never the
+    /// tester's sign-in; the copies Setup reopens inherit it).
     fn overrides(&self) -> Vec<(&'static str, String)> {
         vec![
             ("BURNWARDEN_RELEASE_TARGET", "windows-x86_64".to_owned()),
@@ -180,6 +181,7 @@ impl Installed {
             ("BURNWARDEN_UPDATE_KEY", self.public_key.clone()),
             ("BURNWARDEN_UPDATE_DIR", self.downloads.display().to_string()),
             ("BURNWARDEN_UPDATE_RECORD", record_key()),
+            ("CLAUDE_CONFIG_DIR", self.scratch.path().join("claude").display().to_string()),
         ]
     }
 

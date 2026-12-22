@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/21 17:10:52.424032
++ Revised: 	2026/12/22 12:13:23.981155
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -27,6 +27,9 @@ $ErrorActionPreference = 'Stop'
 $version = Get-AppVersion
 $buildRoot = Join-Path $RepoRoot 'target'
 $scratch = Join-Path $buildRoot 'installer-test'
+# Every copy this test starts reads an empty Claude Code folder, never your sign-in: it runs signed
+# out and asks Anthropic nothing. Children inherit it, Setup's reopened copies included.
+$env:CLAUDE_CONFIG_DIR = Join-Path $scratch 'claude'
 # A real installation (its record or a shortcut of its name, or of claudemeter's, the name before
 # 0.4.0) means testing under the test identity.
 $realShortcuts = ((Get-Shortcuts).Values + (Get-Shortcuts $LegacyName).Values) | Where-Object { Test-Path $_ }
@@ -176,10 +179,16 @@ function Close-ToTray($process) {
     Assert-That (-not $process.HasExited) 'closing the window quit the app, though it should stay in the tray'
 }
 
+# A refused kill (seen once as "Access is denied" on a copy Setup reopened) is retried by id, and a
+# copy still running fails here rather than as an uninstaller refusing later.
 function Stop-Installed($process) {
     if ($process -and -not $process.HasExited) {
-        $process.Kill()
-        $process.WaitForExit(10000) | Out-Null
+        try { $process.Kill() }
+        catch {
+            Write-Output "the test copy $($process.Id) refused the kill ($($_.Exception.Message)); stopping it by id"
+            Stop-Process -Id $process.Id -Force
+        }
+        Assert-That ($process.WaitForExit(10000)) "the test copy $($process.Id) didnt stop"
     }
 }
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/22 11:55:30.622780
++ Revised: 	2026/12/22 12:08:55.679578
 -->
 
 # BurnWarden development guide
@@ -123,7 +123,7 @@ When the computer is locked or nobody can leave it alone, run the same on GitHub
 
 The tray case works wherever Windows puts the icon. A program at a new path can start on the taskbar and land among the hidden icons moments later, and Windows gives an icon there no place (`Shell_NotifyIconGetRect` fails, so the state's `tray_area` is null) until their flyout is open. The case then clicks the taskbar's *Show hidden icons* button, reads the place again before every press (the flyout closes when another window takes the focus), and closes the flyout when it ends. It fails as *unverified* where the icon is in neither place. The flyout's window names are Windows 10's; Windows 11's haven't been tried, so there the icon may have to be dragged onto the taskbar first.
 
-**Installed copies (opt-in).** A real installation updating itself, in its own binary because it installs: it builds the installer test's own installer (`-TestIdentity`, so your installation is never touched) from the debug program, installs it into a scratch folder under `%PUBLIC%\burnwarden-tests`, points the program at a local forge and a test key, and uninstalls it at the end, pass or fail. Three cases (D15): *Update and restart* on an installed copy downloads the setup (never the portable file), keeps it checked and would run it at the restart; an installed copy whose program an older updater swapped (record at another version, shortcuts spelled the old way) fetches its own setup at its first start, is closed and reopened in the tray by it, with the record, the shortcuts' spelling and the notes right and no second setup; and claudemeter's installed `claudemeter.exe`, swapped the same way, is taken over (D18). Needs Inno Setup 6; about a minute and a half. The `release` workflow runs it on its clean Windows runner.
+**Installed copies (opt-in).** A real installation updating itself, in its own binary because it installs: it builds the installer test's own installer (`-TestIdentity`, so your installation is never touched) from the debug program, installs it into a scratch folder under `%PUBLIC%\burnwarden-tests`, points the program at a local forge and a test key, and uninstalls it at the end, pass or fail; every copy it starts reads an empty Claude Code folder (`CLAUDE_CONFIG_DIR`), never your sign-in, as does every copy `test-installer.ps1` starts. Three cases (D15): *Update and restart* on an installed copy downloads the setup (never the portable file), keeps it checked and would run it at the restart; an installed copy whose program an older updater swapped (record at another version, shortcuts spelled the old way) fetches its own setup at its first start, is closed and reopened in the tray by it, with the record, the shortcuts' spelling and the notes right and no second setup; and claudemeter's installed `claudemeter.exe`, swapped the same way, is taken over (D18). Needs Inno Setup 6; about a minute and a half. The `release` workflow runs it on its clean Windows runner.
 
 ```sh
 cargo build -p burnwarden && cargo test -p burnwarden-ui-tests --test installed

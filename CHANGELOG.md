@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 11:55:27.107968
++ Revised: 	2026/12/22 12:08:55.430404
 -->
 
 # Changelog
@@ -25,6 +25,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 - Changed Settings › About: **Read the licence** opens BurnWarden's licence in full, with the libraries' licences after it, in place of the Credits link
 - Changed the installer to remove claudemeter's old program only once the install has finished, so a cancelled setup leaves it working
+- Changed the installer test and the installed-copy tests to start every copy with an empty Claude Code folder, so they never read your sign-in or ask Anthropic anything
 - Changed the release guide to say which old files Codeberg still holds
 - Changed how the name is written, from Burnwarden to BurnWarden, everywhere it shows: the window, the tray, the installer, Windows' list of apps and the docs
 - Changed how an installed copy updates: it runs the new version's installer without a window as it restarts, so its shortcuts, uninstaller and entry in Windows' list of apps are renewed with the program, and it comes back as it was; a portable copy still replaces its program
