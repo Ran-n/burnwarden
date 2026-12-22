@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/22 12:13:46.632327
++ Revised: 	2026/12/22 12:34:02.659696
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Changed
+
+- Moved the checks CI runs into `packaging/ci.sh`, which `bash packaging/ci.sh` runs on the maintainer's PC before a push, so local and CI results match
 
 ## [0.6.0] - 2026-12-22
 

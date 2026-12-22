@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/22 12:08:55.679578
++ Revised: 	2026/12/22 12:34:02.575389
 -->
 
 # BurnWarden development guide
@@ -50,13 +50,14 @@ One Cargo workspace; crates are grouped by layer (see [design decisions D1](desi
 | `tools/ui-tests` | `burnwarden-ui-tests` | Rendered UI tests and the README screenshots |
 | `tools/test-forge` | `burnwarden-test-forge` | A local stand-in for GitHub and GitLab |
 
-Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/theme` (the light and dark palettes), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `.github/workflows/` (`ci.yml` on every push to main and every pull request, `release.yml` on a tag).
+Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/theme` (the light and dark palettes), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `packaging/ci.sh` (the checks CI runs), `.github/workflows/` (`ci.yml` on every push to main and every pull request, `release.yml` on a tag).
 
 ---
 
 ## Build and test
 
 ```sh
+bash packaging/ci.sh                        # run before every push: the checks CI runs (format, Clippy, cargo audit, licence texts, tests)
 cargo run                                   # the app (a build from source: it never updates itself)
 cargo test --workspace                      # every unit and integration test
 cargo clippy --workspace --all-targets -- -D warnings
