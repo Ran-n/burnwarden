@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/21 17:40:53.503682
+#+ Revised: 	2026/12/23 03:12:51.752314
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -89,6 +89,8 @@ jobs:
           echo "BINARY=$bin/burnwarden${{ matrix.exe }}" >> "$GITHUB_ENV"
       - name: Installer (Windows)
         if: matrix.target == 'windows-x86_64'
+        # About a minute when well; a hang ends here, with its log, not when the runner gives out.
+        timeout-minutes: 20
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

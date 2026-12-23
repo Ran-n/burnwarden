@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/22 19:55:59.407248
++ Revised: 	2026/12/23 03:12:51.545670
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -88,9 +88,30 @@ function Remove-Scratch {
     }
 }
 
+# Waits for Setup or the uninstaller itself, not with -Wait: that also waits for every process it
+# starts, so a copy it reopens would hold the test for good. One stuck past $limit seconds (a
+# dialog nobody can answer) fails the test, with what was running then, instead of hanging it.
+function Wait-Ended([Diagnostics.Process]$process, [string]$what, [int]$limit = 180) {
+    if (-not $process.WaitForExit($limit * 1000)) {
+        $left = Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -like "$scratch\*" -or $_.Name -like '_iu*.tmp' -or $_.ExecutablePath -like '*\is-*\*.tmp' }
+        $left | ForEach-Object { Write-Host "still running: $($_.ProcessId) $($_.CommandLine)" }
+        $left | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        throw "installer test failed: $what was still running after $limit s"
+    }
+    $process.ExitCode
+}
+
+function Start-Tracked([string]$file, [string[]]$arguments) {
+    $process = Start-Process -FilePath $file -ArgumentList $arguments -PassThru
+    # Kept open now, or a process that ends early has no exit code to read later.
+    $null = $process.Handle
+    $process
+}
+
 function Invoke-Setup([string[]]$arguments, [string]$setup = $Installer) {
-    $process = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
-    Assert-That ($process.ExitCode -eq 0) "setup exited with $($process.ExitCode)"
+    $code = Wait-Ended (Start-Tracked $setup $arguments) 'setup'
+    Assert-That ($code -eq 0) "setup exited with $code"
 }
 
 # Starts Setup the way the app's own update does (crates/model/update/src/install/setup.rs), on the
@@ -115,7 +136,7 @@ function Wait-Reopened {
 }
 
 function Invoke-Uninstall {
-    (Start-Process -FilePath $uninstaller -ArgumentList $silent -Wait -PassThru).ExitCode
+    Wait-Ended (Start-Tracked $uninstaller $silent) 'the uninstaller'
 }
 
 function Get-ShortcutTarget([string]$path) {

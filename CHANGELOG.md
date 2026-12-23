@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/23 01:22:56.817400
++ Revised: 	2026/12/23 03:12:51.644820
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Fixed
+
+- Fixed the release build's installer test hanging for good when Setup or the uninstaller stalls: it now fails after 3 minutes, naming what was still running
 
 ## [0.7.0] - 2026-12-23
 
