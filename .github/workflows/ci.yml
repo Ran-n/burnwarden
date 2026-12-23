@@ -1,20 +1,19 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/10 07:49:00.870980
-#+ Revised: 	2026/12/22 12:34:02.491368
+#+ Revised: 	2026/12/24 00:56:18.076193
 # ------------------------------------------------------------------------------
 
-# On every push to main and every pull request (and before every release, called by release.yml): the checks
-# in packaging/ci.sh, which the maintainer runs on this PC before pushing (docs/development.md). The rendered UI
+# On every pull request and by hand (gh workflow run ci.yml --ref <branch>): the checks in packaging/ci.sh, which the
+# maintainer's PC runs before every push to main or of a version tag
+# (docs/development.md). The rendered UI
 # tests need a real desktop session and run on the maintainer's machine before each release; the real-input
 # ones can also run on demand on GitHub (desktop-real.yml).
 name: ci
 
 on:
-  push:
-    branches: [main]
   pull_request:
-  workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
