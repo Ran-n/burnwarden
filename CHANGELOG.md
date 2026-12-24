@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/24 00:56:18.338371
++ Revised: 	2026/12/24 03:08:36.074778
 -->
 
 # Changelog
@@ -19,6 +19,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 ### Fixed
 
 - Fixed the release build's installer test hanging for good when Setup or the uninstaller stalls: it now fails after 3 minutes, naming what was still running
+
+### Removed
+
+- Removed Codeberg from the README, the guides and the release steps; BurnWarden is published on GitHub and GitLab only
 
 ## [0.7.0] - 2026-12-23
 

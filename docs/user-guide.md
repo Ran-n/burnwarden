@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/22 23:27:07.129272
++ Revised: 	2026/12/24 03:08:36.586512
 -->
 
 # BurnWarden user guide
@@ -201,5 +201,4 @@ only the status, the reason code and the names of the fields, never their values
 ## Help
 
 Report a problem as described in [Reporting Bugs](../CONTRIBUTING.md#reporting-bugs), on
-[GitHub](https://github.com/Ran-n/burnwarden/issues), [GitLab](https://gitlab.com/Ran-n/burnwarden/-/issues)
-or [Codeberg](https://codeberg.org/Ran-n/burnwarden/issues).
+[GitHub](https://github.com/Ran-n/burnwarden/issues) or [GitLab](https://gitlab.com/Ran-n/burnwarden/-/issues).

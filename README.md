@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/22 23:27:07.250978
++ Revised: 	2026/12/24 03:08:36.235431
 -->
 
 <div align="center">
@@ -18,7 +18,6 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 
 <a href="https://github.com/Ran-n/burnwarden/releases"><img src="assets/badges/github-releases.svg" alt="GitHub releases"></a>
 <a href="https://gitlab.com/Ran-n/burnwarden/-/releases"><img src="assets/badges/gitlab-releases.svg" alt="GitLab releases"></a>
-<a href="https://codeberg.org/Ran-n/burnwarden/releases"><img src="assets/badges/codeberg-releases.svg" alt="Codeberg releases"></a>
 
 <a href="https://github.com/Ran-n/burnwarden/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/burnwarden?include_prereleases&label=version" alt="Latest version"></a>
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
@@ -85,7 +84,7 @@ The gauges turn amber from 75 % and red from 90 %, or sooner if the service itse
 
 ## Download and install
 
-Get it from the [latest release](https://github.com/Ran-n/burnwarden/releases/latest) (also on [GitLab](https://gitlab.com/Ran-n/burnwarden/-/releases) and [Codeberg](https://codeberg.org/Ran-n/burnwarden/releases)).
+Get it from the [latest release](https://github.com/Ran-n/burnwarden/releases/latest) (also on [GitLab](https://gitlab.com/Ran-n/burnwarden/-/releases)).
 
 | System | File | What it is |
 |---|---|---|
@@ -190,7 +189,7 @@ It wards your burn: it keeps watch over how fast you use up your plan. That's th
 
 <details><summary><b>How do I report a problem?</b></summary>
 
-See [Reporting Bugs](CONTRIBUTING.md#reporting-bugs), then open an issue on [GitHub](https://github.com/Ran-n/burnwarden/issues), [GitLab](https://gitlab.com/Ran-n/burnwarden/-/issues) or [Codeberg](https://codeberg.org/Ran-n/burnwarden/issues).
+See [Reporting Bugs](CONTRIBUTING.md#reporting-bugs), then open an issue on [GitHub](https://github.com/Ran-n/burnwarden/issues) or [GitLab](https://gitlab.com/Ran-n/burnwarden/-/issues).
 </details>
 
 ---

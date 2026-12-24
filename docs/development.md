@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/24 00:56:18.434314
++ Revised: 	2026/12/24 03:08:30.746548
 -->
 
 # BurnWarden development guide
@@ -20,7 +20,6 @@ How BurnWarden is laid out, built, tested and released. New here? Read [Reposito
 | --- | --- | --- |
 | GitHub | `https://github.com/Ran-n/burnwarden.git` | `git@github.com:Ran-n/burnwarden.git` |
 | GitLab | `https://gitlab.com/Ran-n/burnwarden.git` | `git@gitlab.com:Ran-n/burnwarden.git` |
-| Codeberg | `https://codeberg.org/Ran-n/burnwarden.git` | `git@codeberg.org:Ran-n/burnwarden.git` |
 
 ---
 
@@ -184,7 +183,7 @@ The test script installs into a scratch folder under `target/` and deletes nothi
    The key files keep the app's old name: the keys didn't change with it, and must not (claudemeter's copies trust only them).
 
    Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | burnwarden-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text). The tool never overwrites a `.minisig`: remove it to sign again.
-5. Upload the four `.minisig` files to the draft, attach the full set of 12 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`. Codeberg caps release files per account (1.5 GiB, `GET /api/v1/user/quota`); when an upload is refused with *quota exceeded*, free space from this repo's older releases (oldest first, never its latest), then from the account's other repos' older ones the same way, and if that isn't enough leave the Codeberg release with its notes and a line pointing to the GitHub release. As of 2026-12-22 Codeberg has no files for 0.1.0 to 0.4.0, and 0.5.0 has only claudemeter's setup and the small files (removed to fit 0.6.0's 12 files); GitHub has them all.
+5. Upload the four `.minisig` files to the draft, attach the full set of 12 files to the GitLab release (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`.
 
 **The elevated helper.** `burnwarden --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 3 (swapped, but the all-users installed-app record wasn't updated; 2 stays the usage error), writing the reason to `<download>.reason` for 3, and for 1 once the download itself passed its file checks. It isn't for people to run.
 

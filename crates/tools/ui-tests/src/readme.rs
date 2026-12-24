@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.778807
-+ Revised: 	2026/12/22 23:27:07.772061
++ Revised: 	2026/12/24 03:08:36.416614
 */
 
 //! The README's screenshots: one SVG per screen that holds the light and the dark baseline and
 //! shows the one matching the reader's colour scheme (a `<picture>` element would be stripped by
-//! GitLab and Codeberg). Written from the reviewed baselines with
+//! GitLab). Written from the reviewed baselines with
 //! `BURNWARDEN_UPDATE_BASELINES=1 cargo test -p burnwarden-ui-tests --lib`; the test below fails
 //! while an SVG and its baselines differ.
 
