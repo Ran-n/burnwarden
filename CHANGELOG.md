@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/24 03:08:36.074778
++ Revised: 	2026/12/24 09:42:00.921438
 -->
 
 # Changelog
@@ -15,6 +15,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 ### Changed
 
 - Changed the checks to run on the PC before each push; GitHub runs them only for pull requests and by hand
+- Extended the development guide with how the release build's installer test hung on 2026-12-23 and the time limits it has now
 
 ### Fixed
 
