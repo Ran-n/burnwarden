@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/24 18:54:01.134383
++ Revised: 	2026/12/24 21:29:52.897011
 -->
 
 # Changelog
@@ -17,9 +17,12 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 - Changed the checks to run on the PC before each push; GitHub runs them only for pull requests and by hand
 - Extended the development guide with how the release build's installer test hung on 2026-12-23 and the time limits it has now
 - Changed the installer to propose installing for all users, which needs administrator permission; installing only for one user is still offered. A copy already installed keeps the way it was installed when it updates
+- Changed a copy installed for all users to update through its installer after one administrator prompt; a no opens BurnWarden again at the version you have, and says so
 
 ### Fixed
 
+- Fixed the test of a crashed release source failing on a busy computer
+- Fixed BurnWarden staying closed when an update's installer couldn't be started: this version opens again
 - Fixed the release build's installer test hanging for good when Setup or the uninstaller stalls: it now fails after 3 minutes, naming what was still running
 
 ### Removed

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/22 19:55:45.827984
++ Revised: 	2026/12/24 21:30:02.534997
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs) or, for an
@@ -14,7 +14,7 @@ use std::time::Duration;
 
 use network::{HttpClient, HttpOptions, UreqHttp};
 use update::signature::trusted_keys;
-use update::{Form, Reopen, Replacer, SourceUrls};
+use update::{Form, InstalledFor, Reopen, Replacer, SourceUrls};
 use updates_ui::{HttpFactory, Purpose, UpdateServices};
 
 use crate::cli::StartMode;
@@ -63,11 +63,11 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
         })
     });
     let download_folder = update::download_folder(&paths.cache);
-    let installed = scratch.is_none().then(|| installed_folder(&program)).flatten();
+    let installed = scratch.is_none().then(|| installed_copy(&program)).flatten();
     let form = if installed.is_some() { Form::Setup } else { Form::Portable };
     let replacer: Arc<dyn Replacer> = match (scratch, installed) {
         (Some(target), _) => Arc::new(MoveOnto { target }),
-        (None, Some(folder)) => Arc::new(RunSetup::new(folder, download_folder.clone())),
+        (None, Some((folder, whom))) => Arc::new(RunSetup::new(folder, whom, download_folder.clone())),
         (None, None) => Arc::new(SelfReplace {
             program: program.clone(),
             run: desktop::run_elevated,
@@ -98,7 +98,10 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
 /// is the installed copy's), doesn't.
 fn record_is_current(program: &Path) -> bool {
     let Some(folder) = program.parent() else { return false };
-    let record = WindowsRecord::per_user();
+    let record = match installed_copy(program) {
+        Some((_, InstalledFor::AllUsers)) => WindowsRecord::all_users(),
+        _ => WindowsRecord::per_user(),
+    };
     let answer = update::is_installed_copy(&record, folder).and_then(|installed| {
         Ok(installed && !update::is_behind_its_program(&record, folder, &update::current_version())?)
     });
@@ -108,16 +111,11 @@ fn record_is_current(program: &Path) -> bool {
     })
 }
 
-/// The program's folder when it is the copy the installer put in place.
-fn installed_folder(program: &Path) -> Option<PathBuf> {
+/// The program's folder, and whom it is installed for, when it is the copy the installer put in place.
+fn installed_copy(program: &Path) -> Option<(PathBuf, InstalledFor)> {
     let folder = program.parent()?;
-    match update::is_installed_copy(&WindowsRecord::per_user(), folder) {
-        Ok(installed) => installed.then(|| folder.to_owned()),
-        Err(error) => {
-            tracing::warn!(target: "burnwarden::update", %error, "the installed-app record couldn't be read; updating as a portable copy");
-            None
-        }
-    }
+    let whom = update::installed_for(folder, &WindowsRecord::per_user(), &WindowsRecord::all_users())?;
+    Some((folder.to_owned(), whom))
 }
 
 /// A client per purpose, each with its own time limit.
@@ -167,7 +165,8 @@ pub fn start_up_chores(services: &UpdateServices, start: StartMode, checks: Auto
 }
 
 /// When an older version's updater swapped only this installed program, runs this version's
-/// setup once, which closes and reopens the app. `None` when there is nothing to finish.
+/// setup once, which closes and reopens the app. `None` when there is nothing to finish. Only a
+/// per-user copy can need it: the versions whose updater did that had no all-users installer.
 fn finish_older_update(
     services: &UpdateServices,
     record: &WindowsRecord,
@@ -187,22 +186,39 @@ fn finish_older_update(
     }
     tracing::info!(target: "burnwarden::update", "an older updater replaced only the program; running this version's installer");
     let reopen = if start == StartMode::Tray { Reopen::Tray } else { Reopen::Window };
-    let setup = RunSetup::new(folder.to_owned(), services.download_folder.clone());
+    let setup = RunSetup::new(folder.to_owned(), InstalledFor::OneUser, services.download_folder.clone());
     Some(refresh::run(services, &setup, reopen))
 }
 
+/// How starting an installed update went.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Relaunch {
+    Started,
+    /// The setup couldn't start, so nothing was updated: this copy was opened again instead.
+    Reopened,
+    /// Nothing runs: the user has to start the app.
+    Failed,
+}
+
 /// Starts the installed update once this copy has closed; hidden again when it was hidden. An
-/// installed copy's setup starts the app itself when it ends.
-/// Whether it started; a failure is logged here, and is the caller's to tell the user.
-pub fn relaunch(replacer: &dyn Replacer, program: &Path, start: StartMode) -> bool {
-    match replacer.restart(program, &start.arguments()) {
-        Ok(()) => {
-            tracing::info!(target: "burnwarden::update", "started the updated program");
-            true
-        }
+/// installed copy's setup starts the app itself when it ends. One that can't start installed nothing (the user
+/// may only have said no to the administrator prompt), so this copy opens again.
+/// A failure is logged here, and is the caller's to tell the user.
+pub fn relaunch(replacer: &dyn Replacer, program: &Path, start: StartMode) -> Relaunch {
+    let arguments = start.arguments();
+    let Err(error) = replacer.restart(program, &arguments) else {
+        tracing::info!(target: "burnwarden::update", "started the updated program");
+        return Relaunch::Started;
+    };
+    tracing::error!(target: "burnwarden::update", %error, "the updated program couldn't be started");
+    if !replacer.installs_on_restart() {
+        return Relaunch::Failed;
+    }
+    match replacer.reopen(program, &arguments) {
+        Ok(()) => Relaunch::Reopened,
         Err(error) => {
-            tracing::error!(target: "burnwarden::update", %error, "the updated program couldn't be started");
-            false
+            tracing::error!(target: "burnwarden::update", %error, "this copy couldn't be opened again");
+            Relaunch::Failed
         }
     }
 }
@@ -219,6 +235,40 @@ mod tests {
                 Ok(())
             }
         }
-        assert!(!relaunch(&Program, Path::new("does/not/exist.exe"), StartMode::Window));
+        assert_eq!(relaunch(&Program, Path::new("does/not/exist.exe"), StartMode::Window), Relaunch::Failed);
+    }
+
+    /// An installed copy whose setup never starts, as after a no to the administrator prompt.
+    struct SetupRefused {
+        reopens: bool,
+        reopened: std::sync::Mutex<Vec<Vec<String>>>,
+    }
+
+    impl Replacer for SetupRefused {
+        fn replace(&self, _: &dyn update::Staged) -> Result<(), update::InstallError> {
+            Ok(())
+        }
+
+        fn restart(&self, _: &Path, _: &[String]) -> std::io::Result<()> {
+            Err(std::io::Error::other("administrator permission wasn't given"))
+        }
+
+        fn installs_on_restart(&self) -> bool {
+            true
+        }
+
+        fn reopen(&self, _: &Path, arguments: &[String]) -> std::io::Result<()> {
+            self.reopened.lock().unwrap().push(arguments.to_vec());
+            if self.reopens { Ok(()) } else { Err(std::io::Error::other("gone")) }
+        }
+    }
+
+    #[test]
+    fn a_setup_that_cannot_start_opens_this_copy_again_as_it_was() {
+        for (reopens, outcome) in [(true, Relaunch::Reopened), (false, Relaunch::Failed)] {
+            let refused = SetupRefused { reopens, reopened: std::sync::Mutex::default() };
+            assert_eq!(relaunch(&refused, Path::new("burnwarden.exe"), StartMode::Tray), outcome);
+            assert_eq!(*refused.reopened.lock().unwrap(), [StartMode::Tray.arguments()]);
+        }
     }
 }

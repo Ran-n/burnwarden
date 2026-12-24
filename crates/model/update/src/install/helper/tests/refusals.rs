@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.959917
-+ Revised: 	2026/12/15 20:03:09.728014
++ Revised: 	2026/12/24 21:30:24.823364
 */
 
 //! Every way the helper refuses: nothing is replaced, and a note says why when the file is one the
@@ -14,7 +14,6 @@ use super::world::{Fake, portable, signature_text, world};
 use crate::signature::SecretKey;
 use crate::signature::hashes::digest;
 use crate::signature::minisign::sign;
-use crate::target::{Form, asset_name};
 
 #[test]
 fn a_download_outside_the_update_folder_is_refused_and_gets_no_note() {
@@ -78,10 +77,10 @@ fn a_statement_that_is_not_a_release_statement_is_refused() {
 }
 
 #[test]
-fn another_target_or_form_of_the_release_is_refused() {
+fn another_target_of_the_release_is_refused() {
     let world = world(b"new version");
-    let setup = asset_name(&Version::new(0, 2, 0), Target::WindowsX86_64, Form::Setup);
-    world.set_signature(signature_text(&world.key, b"new version", "0.2.0", &setup));
+    let other = format!("{}-other", portable("0.2.0"));
+    world.set_signature(signature_text(&world.key, b"new version", "0.2.0", &other));
     assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Failed);
     assert_eq!(world.note_code().as_deref(), Some("wrong-statement"));
 }

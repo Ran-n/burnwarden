@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/22 20:12:35.650301
++ Revised: 	2026/12/24 21:30:00.986521
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -22,7 +22,7 @@ use crate::cli::StartMode;
 use crate::instance::take_instance;
 use crate::logging::LogFile;
 use crate::start_error::{tell_user, tell_user_in};
-use crate::updating::AutomaticChecks;
+use crate::updating::{AutomaticChecks, Relaunch};
 use crate::{composition, driver, paths::AppPaths, updating};
 
 pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCode {
@@ -218,10 +218,12 @@ impl Quitting {
             println!("@@{}", serde_json::json!({ "relaunch": program, "installs": installs }));
             return;
         }
-        if updating::relaunch(&*plan.replacer, program, start) {
-            return;
-        }
-        let text = if plan.replacer.installs_on_restart() { Text::SetupStartFailed } else { Text::RelaunchFailed };
+        let text = match updating::relaunch(&*plan.replacer, program, start) {
+            Relaunch::Started => return,
+            Relaunch::Reopened => Text::SetupNotStarted,
+            Relaunch::Failed if plan.replacer.installs_on_restart() => Text::SetupStartFailed,
+            Relaunch::Failed => Text::RelaunchFailed,
+        };
         if self.relaunch_failed.set((self.session.read(cx).language(), text)).is_err() {
             tracing::debug!(target: "burnwarden", "a relaunch failure was already noted");
         }

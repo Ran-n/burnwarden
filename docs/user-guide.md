@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/24 18:54:03.003113
++ Revised: 	2026/12/24 21:30:28.904253
 -->
 
 # BurnWarden user guide
@@ -149,7 +149,9 @@ BurnWarden looks for a new version on GitHub and GitLab. When one is out, a bar 
 signature and checksum, replaces itself and restarts. An installed copy downloads the new
 installer instead and runs it without a window as it closes: the program, the Start menu and
 desktop shortcuts, the uninstaller and the entry in Windows' list of apps are all renewed, and
-BurnWarden comes back as it was (in the tray if it was there) a few seconds later. If that
+BurnWarden comes back as it was (in the tray if it was there) a few seconds later. A copy
+installed for all users asks for administrator permission first, and always comes back with its
+window open; after a no, it opens again at the version you have and says so. If that
 installer stops part-way, BurnWarden comes back at the old version and the bar says so, with the
 installer's log. An installed copy that BurnWarden 0.5.0 or older updated in-app finishes the job
 once, at the first start of the new version: it closes and reopens by itself. If BurnWarden sits in a folder you can't
@@ -192,12 +194,13 @@ becomes `burnwarden.exe`, and the shortcuts and the uninstaller take the new nam
 | *BurnWarden couldn't open its log file* | Your user folder may be full or read-only; BurnWarden works, but keeps no log until that's fixed |
 | More than one of the messages above | They show one at a time: dismiss one and the next shows |
 | *BurnWarden couldn't start* (a dialog) | The log in `%APPDATA%\Breren\burnwarden\data\logs` says why; attach it to a report |
+| *BurnWarden's update wasn't installed* (a dialog, after it closed) | The installer didn't start, often because administrator permission was refused. BurnWarden opens again at the version you have; choose **Update and restart** again when you want the new one |
 | The uninstaller says BurnWarden is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 
 **Collecting a log for a report:** quit BurnWarden, then start it from PowerShell with
-`$env:LOG_LEVEL='debug'; & "$env:LOCALAPPDATA\Programs\burnwarden\burnwarden.exe"` (a portable
-copy: its own path instead; an install upgraded from claudemeter: the `Programs\claudemeter` folder), reproduce the problem, and attach the newest file from
+`$env:LOG_LEVEL='debug'; & "$env:ProgramFiles\BurnWarden\burnwarden.exe"` (a copy installed only
+for you: `$env:LOCALAPPDATA\Programs` in place of `$env:ProgramFiles`; a portable copy: its own path; an install upgraded from claudemeter: the `Programs\claudemeter` folder), reproduce the problem, and attach the newest file from
 `%APPDATA%\Breren\burnwarden\data\logs` (one file a day; the last 14 are kept). The log never
 holds your sign-in token, your name or your e-mail address; of the service's answers it keeps
 only the status, the reason code and the names of the fields, never their values.

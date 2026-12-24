@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.744056
-+ Revised: 	2026/12/15 20:03:09.795323
++ Revised: 	2026/12/24 21:30:25.577943
 */
 
 //! The fixtures the helper tests share: a program folder, an update folder, a download, the test
 //! release key, and an in-memory all-users record.
 
 use std::cell::{Cell, RefCell};
+use std::io;
 use std::path::PathBuf;
 
 use desktop::{StdOps, sibling};
@@ -55,6 +56,20 @@ impl InstallRecord for Fake {
     }
 }
 
+/// The setup launcher in memory: it records what it was asked to start, and fails when told to.
+#[derive(Default)]
+pub struct FakeSetup {
+    pub launched: RefCell<Vec<(PathBuf, Vec<String>)>>,
+    pub fail: bool,
+}
+
+impl SetupLauncher for FakeSetup {
+    fn launch(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
+        self.launched.borrow_mut().push((program.to_path_buf(), arguments.to_vec()));
+        if self.fail { Err(io::Error::other("the program won't start")) } else { Ok(()) }
+    }
+}
+
 /// A program folder, an update folder with a download in it, and the test release key.
 pub struct World {
     _root: tempfile::TempDir,
@@ -62,6 +77,7 @@ pub struct World {
     pub folder: PathBuf,
     pub download: PathBuf,
     pub key: SecretKey,
+    pub setup: FakeSetup,
 }
 
 pub fn world(bytes: &[u8]) -> World {
@@ -74,7 +90,7 @@ pub fn world(bytes: &[u8]) -> World {
     std::fs::write(&program, b"old version").unwrap();
     let download = folder.join("burnwarden-update-1");
     std::fs::write(&download, bytes).unwrap();
-    World { _root: root, program, folder, download, key: SecretKey::generate().unwrap() }
+    World { _root: root, program, folder, download, key: SecretKey::generate().unwrap(), setup: FakeSetup::default() }
 }
 
 /// The portable file name of a version for this build's target.
@@ -113,7 +129,7 @@ impl World {
         let current = Version::parse(CURRENT).unwrap();
         let trust = Trust { keys, current: &current, target: Target::WindowsX86_64 };
         let scene = Scene { program: &self.program, folder: &self.folder };
-        let ports = HelperPorts { ops: &StdOps, record };
+        let ports = HelperPorts { ops: &StdOps, record, setup: &self.setup };
         run_helper(download, &scene, &trust, &ports)
     }
 

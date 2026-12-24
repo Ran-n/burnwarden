@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/24 18:54:01.626414
++ Revised: 	2026/12/24 21:30:27.293779
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -87,7 +87,8 @@ pub struct Installed {
 
 impl Installed {
     /// Installs the test installer into `<scratch>/<folder>` for this user alone (it needs no
-    /// administrator, and the tests read this user's record), with the desktop shortcut, and publishes this version's setup on a local forge.
+    /// administrator, and the tests read this user's record), with the desktop shortcut, and
+    /// publishes this version's setup on a local forge.
     pub fn new(world: &World, name: &str, folder: &str) -> Result<Installed, String> {
         refuse_if_installed()?;
         let scratch = Scratch::new(&format!("installed-{name}"))?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/22 18:25:09.885039
++ Revised: 	2026/12/24 21:30:25.846578
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -32,6 +32,8 @@ pub enum HelperReason {
     Checksum,
     /// The swap into the program's place failed.
     ReplaceFailed,
+    /// The setup couldn't be copied beside the program, or couldn't be started.
+    Setup,
     /// The program was replaced, but the all-users record wasn't brought to the new version.
     Record,
 }
@@ -44,6 +46,7 @@ impl HelperReason {
             HelperReason::NotNewer => "not-newer",
             HelperReason::Checksum => "checksum",
             HelperReason::ReplaceFailed => "replace-failed",
+            HelperReason::Setup => "setup",
             HelperReason::Record => "record",
         }
     }
@@ -55,6 +58,7 @@ impl HelperReason {
             HelperReason::NotNewer,
             HelperReason::Checksum,
             HelperReason::ReplaceFailed,
+            HelperReason::Setup,
             HelperReason::Record,
         ]
         .into_iter()
@@ -120,6 +124,7 @@ mod tests {
             HelperReason::NotNewer,
             HelperReason::Checksum,
             HelperReason::ReplaceFailed,
+            HelperReason::Setup,
             HelperReason::Record,
         ] {
             assert_eq!(HelperReason::from_code(reason.code()), Some(reason));

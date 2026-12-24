@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/22 18:25:09.797622
++ Revised: 	2026/12/24 21:30:07.478293
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -28,9 +28,9 @@ mod setup;
 
 pub use elevation::{
     EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, REPLACE_FLAG, Route, elevated_outcome, helper_arguments, route,
-    run_elevated_replace,
+    run_elevated_replace, setup_route,
 };
-pub use helper::{HelperExit, HelperPorts, Scene, Trust, run_helper};
+pub use helper::{HelperExit, HelperPorts, Scene, SetupLauncher, Trust, run_helper};
 pub use reason::HelperReason;
 pub use replacing::{Replacement, copy_has_hash, replace_program_file};
 pub use setup::{PENDING_NOTE, PendingSetup, Reopen, RunningCopy, SetupRun, setup_log_name, staged_setup_name};
@@ -87,6 +87,11 @@ pub trait Replacer: Send + Sync {
     /// already replaced program: a failure to start it means nothing was updated.
     fn installs_on_restart(&self) -> bool {
         false
+    }
+
+    /// Opens the copy that is still in place again, after a setup that couldn't be started.
+    fn reopen(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
+        desktop::launch_detached(program, arguments)
     }
 }
 

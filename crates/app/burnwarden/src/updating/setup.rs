@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.979933
-+ Revised: 	2026/12/23 01:22:57.147382
++ Revised: 	2026/12/24 21:30:05.358191
 */
 
 //! An installed copy's update: the verified setup is kept beside the downloads, then run without
 //! a window once the app closes. The setup renews the program, the shortcuts, the uninstaller and
-//! the installed-app record together, and reopens the app the way it was.
+//! the installed-app record together, and reopens the app the way it was. An all-users copy's setup
+//! goes through the administrator's run (helper.rs), one prompt; a no leaves this version in place.
 
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -15,7 +16,8 @@ use std::time::Duration;
 
 use semver::Version;
 use update::{
-    InstallError, PENDING_NOTE, PendingSetup, Reopen, Replacer, RunningCopy, SetupRun, Staged, copy_has_hash,
+    InstallError, InstalledFor, PENDING_NOTE, PendingSetup, Reopen, Replacer, Route, RunningCopy, SetupRun, Staged,
+    copy_has_hash,
 };
 
 use crate::cli::MINIMIZED;
@@ -27,22 +29,42 @@ const LOG: &str = "burnwarden::update";
 struct Kept {
     path: PathBuf,
     blake3: String,
+    signature: String,
     version: Version,
     page: String,
+}
+
+impl Staged for Kept {
+    fn path(&self) -> &Path {
+        &self.path
+    }
+
+    fn blake3(&self) -> &str {
+        &self.blake3
+    }
+
+    fn signature(&self) -> &str {
+        &self.signature
+    }
+
+    fn release(&self) -> Option<(&Version, &str)> {
+        Some((&self.version, &self.page))
+    }
 }
 
 /// The installed copy's way to update.
 pub struct RunSetup {
     /// The folder the installed program is in.
     pub folder: PathBuf,
+    pub installed_for: InstalledFor,
     /// The download folder, where the setup, its log and the note are kept.
     pub updates: PathBuf,
     kept: Mutex<Option<Kept>>,
 }
 
 impl RunSetup {
-    pub fn new(folder: PathBuf, updates: PathBuf) -> Self {
-        Self { folder, updates, kept: Mutex::new(None) }
+    pub fn new(folder: PathBuf, installed_for: InstalledFor, updates: PathBuf) -> Self {
+        Self { folder, installed_for, updates, kept: Mutex::new(None) }
     }
 
     fn kept(&self) -> Option<Kept> {
@@ -51,7 +73,9 @@ impl RunSetup {
 
     /// Starts the kept setup: checked again (the folder is the user's), the note written, then
     /// run. `running` says whether this copy is closing to update or the setup must close it.
-    pub fn start(&self, reopen: Reopen, running: RunningCopy) -> io::Result<()> {
+    /// A folder this user can write runs the setup directly; an all-users copy's goes through the
+    /// administrator's run, which starts the same setup.
+    pub fn start(&self, reopen: Reopen, running: RunningCopy, program: &Path) -> io::Result<()> {
         let kept = self.kept().ok_or_else(|| io::Error::other("no setup is kept"))?;
         copy_has_hash(&kept.path, &kept.blake3)?;
         let log = self.updates.join(update::setup_log_name(&kept.version));
@@ -62,10 +86,17 @@ impl RunSetup {
             discard_note(&note);
             return Err(error);
         }
-        let run = SetupRun { folder: &self.folder, log: &log, note: &note, reopen, running };
+        let installed_for = self.installed_for;
+        let run = SetupRun { folder: &self.folder, log: &log, note: &note, reopen, running, installed_for };
         tracing::info!(target: LOG, version = %kept.version, "starting the installer");
+        let started = match update::setup_route(desktop::probe_beside(program), installed_for) {
+            Ok(Route::Direct) => desktop::launch_detached(&kept.path, &run.arguments()),
+            Ok(Route::Elevated) => update::run_elevated_replace(program, &kept, &desktop::run_elevated)
+                .map_err(|error| io::Error::other(error.to_string())),
+            Err(error) => Err(error),
+        };
         // Nothing would delete the note: it would report a setup that never ran.
-        desktop::launch_detached(&kept.path, &run.arguments()).inspect_err(|_| discard_note(&note))
+        started.inspect_err(|_| discard_note(&note))
     }
 }
 
@@ -78,16 +109,22 @@ impl Replacer for RunSetup {
         let path = self.updates.join(update::staged_setup_name(version));
         desktop::copy_fresh(file.path(), &path).map_err(failed)?;
         copy_has_hash(&path, file.blake3()).map_err(failed)?;
-        let kept = Kept { path, blake3: file.blake3().to_owned(), version: version.clone(), page: page.to_owned() };
+        let kept = Kept {
+            path,
+            blake3: file.blake3().to_owned(),
+            signature: file.signature().to_owned(),
+            version: version.clone(),
+            page: page.to_owned(),
+        };
         *self.kept.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(kept);
         tracing::info!(target: LOG, %version, "installer kept for the restart");
         Ok(())
     }
 
     /// The setup reopens the app when it ends.
-    fn restart(&self, _program: &Path, arguments: &[String]) -> io::Result<()> {
+    fn restart(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
         let reopen = if arguments.iter().any(|argument| argument == MINIMIZED) { Reopen::Tray } else { Reopen::Window };
-        self.start(reopen, RunningCopy::WaitForItToQuit)
+        self.start(reopen, RunningCopy::WaitForItToQuit, program)
     }
 
     fn installs_on_restart(&self) -> bool {
@@ -224,7 +261,7 @@ mod tests {
     #[test]
     fn the_verified_setup_is_kept_under_its_download_name() {
         let updates = tempfile::tempdir().unwrap();
-        let setup = RunSetup::new(PathBuf::from(r"C:\app"), updates.path().to_owned());
+        let setup = RunSetup::new(PathBuf::from(r"C:\app"), InstalledFor::OneUser, updates.path().to_owned());
         setup.replace(&downloaded(updates.path(), b"setup")).unwrap();
         let kept = updates.path().join("burnwarden-update-setup-1.2.0.exe");
         assert_eq!(std::fs::read(kept).unwrap(), b"setup");
@@ -233,10 +270,11 @@ mod tests {
     #[test]
     fn a_kept_setup_changed_since_is_never_started() {
         let updates = tempfile::tempdir().unwrap();
-        let setup = RunSetup::new(PathBuf::from(r"C:\app"), updates.path().to_owned());
+        let setup = RunSetup::new(PathBuf::from(r"C:\app"), InstalledFor::OneUser, updates.path().to_owned());
         setup.replace(&downloaded(updates.path(), b"setup")).unwrap();
         std::fs::write(updates.path().join("burnwarden-update-setup-1.2.0.exe"), b"changed").unwrap();
-        let error = setup.start(Reopen::Window, RunningCopy::WaitForItToQuit).unwrap_err();
+        let error =
+            setup.start(Reopen::Window, RunningCopy::WaitForItToQuit, Path::new(r"C:\app\burnwarden.exe")).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::InvalidData);
         assert!(!updates.path().join(PENDING_NOTE).exists(), "no note for a setup that never ran");
     }
@@ -248,10 +286,11 @@ mod tests {
     fn the_restart_starts_the_kept_setup_and_leaves_its_note() {
         let updates = tempfile::tempdir().unwrap();
         let stand_in = std::fs::read(r"C:\Windows\System32\whoami.exe").unwrap();
-        let setup = RunSetup::new(PathBuf::from(r"C:\app"), updates.path().to_owned());
+        let setup = RunSetup::new(PathBuf::from(r"C:\app"), InstalledFor::OneUser, updates.path().to_owned());
         assert!(setup.installs_on_restart());
         setup.replace(&downloaded(updates.path(), &stand_in)).unwrap();
-        setup.restart(Path::new(r"C:\app\burnwarden.exe"), &[MINIMIZED.to_owned()]).unwrap();
+        // beside the updates: a folder that can be written, so no administrator is asked
+        setup.restart(&updates.path().join("burnwarden.exe"), &[MINIMIZED.to_owned()]).unwrap();
         let note = std::fs::read_to_string(updates.path().join(PENDING_NOTE)).unwrap();
         let pending = PendingSetup::parse(&note).unwrap();
         assert_eq!(pending.version, Version::new(1, 2, 0));
@@ -273,9 +312,13 @@ mod tests {
             }
         }
         let updates = tempfile::tempdir().unwrap();
-        let setup = RunSetup::new(PathBuf::from(r"C:\app"), updates.path().to_owned());
+        let setup = RunSetup::new(PathBuf::from(r"C:\app"), InstalledFor::OneUser, updates.path().to_owned());
         assert!(matches!(setup.replace(&Bare(updates.path().join("x"))), Err(InstallError::Replace(_))));
-        assert!(setup.start(Reopen::Window, RunningCopy::WaitForItToQuit).is_err(), "nothing kept, nothing started");
+        let program = Path::new(r"C:\app\burnwarden.exe");
+        assert!(
+            setup.start(Reopen::Window, RunningCopy::WaitForItToQuit, program).is_err(),
+            "nothing kept, nothing started"
+        );
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.265143
-+ Revised: 	2026/12/22 18:25:09.672483
++ Revised: 	2026/12/24 21:30:04.421859
 */
 
 //! The administrator's run, `burnwarden --replace-installed <download>`, handled in `main` before
@@ -10,12 +10,22 @@
 //! download's own (refused if it is a link), and the download is accepted only through its
 //! signature. Its exit code is the report (see the install module).
 
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
 
 use update::signature::built_in_keys;
-use update::{Build, HelperPorts, Scene, Trust, current_version, run_helper};
+use update::{Build, HelperPorts, Scene, SetupLauncher, Trust, current_version, run_helper};
 
 use super::record::WindowsRecord;
+
+/// Starts a verified setup detached: it outlives this run.
+struct DetachedSetup;
+
+impl SetupLauncher for DetachedSetup {
+    fn launch(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
+        desktop::launch_detached(program, arguments)
+    }
+}
 
 /// The exit code for a call the helper refused before it started. Not the usage error's 2, so a
 /// script can tell the two apart.
@@ -48,7 +58,7 @@ fn run(download: Result<PathBuf, String>) -> Result<u8, String> {
     let record = WindowsRecord::all_users();
     let scene = Scene { program: &program, folder: &folder };
     let trust = Trust { keys: &keys, current: &current, target };
-    let ports = HelperPorts { ops: &desktop::StdOps, record: &record };
+    let ports = HelperPorts { ops: &desktop::StdOps, record: &record, setup: &DetachedSetup };
     let code = run_helper(&download, &scene, &trust, &ports).code();
     Ok(u8::try_from(code).unwrap_or(EXIT_BAD_ARGUMENTS))
 }

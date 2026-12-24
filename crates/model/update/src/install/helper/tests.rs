@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.821863
-+ Revised: 	2026/12/11 07:50:37.261565
++ Revised: 	2026/12/24 21:30:22.485459
 */
 
 //! The helper's tests, split by concern: the fixtures, the success path, and the refusals.
 
 mod refusals;
+mod setup;
 mod swapping;
 mod world;
 

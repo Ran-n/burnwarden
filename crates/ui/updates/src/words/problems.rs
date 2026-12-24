@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/21 17:10:52.097125
++ Revised: 	2026/12/24 21:30:27.950140
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -40,6 +40,7 @@ fn helper_reason(language: Language, reason: HelperReason) -> String {
         HelperReason::WrongStatement => Text::ReasonHelperWrongStatement,
         HelperReason::NotNewer => Text::ReasonHelperNotNewer,
         HelperReason::Checksum => Text::ReasonHelperChecksum,
+        HelperReason::Setup => Text::ReasonHelperSetup,
         HelperReason::ReplaceFailed | HelperReason::Record => Text::ReasonReplace,
     };
     tr(language, text).to_owned()

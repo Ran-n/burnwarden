@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.947728
-+ Revised: 	2026/12/22 18:25:09.702927
++ Revised: 	2026/12/24 21:30:04.835222
 */
 
 //! Finishing an update an older version made. Up to 0.5.0 the updater swapped only the program,
@@ -52,7 +52,7 @@ pub fn run(services: &UpdateServices, setup: &RunSetup, reopen: Reopen) -> Refre
         tracing::warn!(target: LOG, %error, "the refresh's note couldn't be written; the installer isn't started");
         return Refresh::NotStarted;
     }
-    match setup.start(reopen, RunningCopy::CloseIt) {
+    match setup.start(reopen, RunningCopy::CloseIt, &services.program) {
         Ok(()) => Refresh::Started,
         Err(error) => {
             tracing::warn!(target: LOG, %error, "the installer couldn't be started");
