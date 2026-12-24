@@ -1,13 +1,16 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/23 03:12:51.545670
++ Revised: 	2026/12/24 18:54:03.829157
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
 # uninstalls the Windows installer silently, checking each step, and that uninstalling a running
 # copy is refused until it quits. With -Previous, it also installs that older release, starts it,
-# and upgrades it in place with this one (one copy, one record, same folder).
+# and upgrades it in place with this one (one copy, one record, same folder). Those copies are this
+# user's alone; only a first install says so, so the later runs also show that Setup keeps the mode.
+# With administrator rights it then installs as a new user would, for all users, reinstalls over
+# that, and uninstalls it.
 #
 #   powershell -File packaging\windows\test-installer.ps1 [-Installer <setup.exe>] [-Previous <older setup.exe>]
 #
@@ -32,14 +35,17 @@ $scratch = Join-Path $buildRoot 'installer-test'
 $env:CLAUDE_CONFIG_DIR = Join-Path $scratch 'claude'
 # A real installation (its record or a shortcut of its name, or of claudemeter's, the name before
 # 0.4.0) means testing under the test identity.
-$realShortcuts = ((Get-Shortcuts).Values + (Get-Shortcuts $LegacyName).Values) | Where-Object { Test-Path $_ }
-$besideReal = (Test-Path $UninstallKey) -or [bool]$realShortcuts
+# An installation for all users counts too.
+$realShortcuts = @((Get-Shortcuts).Values) + @((Get-Shortcuts $LegacyName).Values) + @((Get-AllUsersShortcuts).Values) |
+    Where-Object { Test-Path $_ }
+$besideReal = (Test-Path $UninstallKey) -or (Test-Path $AllUsersKey) -or [bool]$realShortcuts
 if ($besideReal) {
     Write-Output "BurnWarden is installed here: testing the installer test's own build ('$TestAppDisplayName') beside it"
     $testBuild = Join-Path $buildRoot 'installer-test-build'
     $Installer = (& (Join-Path $PSScriptRoot 'build-installer.ps1') -OutputDir $testBuild -TestIdentity | Select-Object -Last 1)
     $displayName = $TestAppDisplayName
     $UninstallKey = Get-UninstallKey $TestAppGuid
+    $AllUsersKey = Get-UninstallKey $TestAppGuid -Hive 'HKLM'
     if ($Previous) {
         Write-Output 'upgrade from an older release: skipped (its installer has the real identity, which is installed here)'
         $Previous = $null
@@ -55,6 +61,8 @@ $legacyExePath = Join-Path $installDir "$LegacyName.exe"
 $uninstaller = Join-Path $installDir 'unins000.exe'
 $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $shortcuts = Get-Shortcuts $displayName
+$allUsersFolder = Join-Path $env:ProgramFiles $displayName
+$allUsersShortcut = (Get-AllUsersShortcuts $displayName).StartMenu
 $silent = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
 
 Add-Type -Namespace Win32 -Name Mutex -MemberDefinition @'
@@ -235,6 +243,31 @@ function Test-LegacyTakenOver {
     Write-Output 'claudemeter''s program, shortcuts and logon entry taken over: ok'
 }
 
+function Assert-AllUsers {
+    Assert-That (Test-Path (Join-Path $allUsersFolder 'burnwarden.exe')) "$allUsersFolder has no program"
+    Assert-That ((Get-ItemProperty $AllUsersKey).DisplayVersion -eq $version) 'the all-users record has another version'
+    Assert-That (-not (Test-Path $UninstallKey)) 'an all-users install wrote this user''s record'
+    Assert-That (Test-Path $allUsersShortcut) "$allUsersShortcut is missing"
+}
+
+# A silent install that chooses nothing is for all users: Program Files, the machine's record and Start menu.
+function Test-AllUsers {
+    $remover = Join-Path $allUsersFolder 'unins000.exe'
+    try {
+        foreach ($time in 'install', 'reinstall') {
+            Invoke-Setup $silent
+            Assert-AllUsers
+        }
+    }
+    finally {
+        if (Test-Path $remover) { $code = Wait-Ended (Start-Tracked $remover $silent) 'the all-users uninstaller' }
+    }
+    Assert-That ($code -eq 0) "the all-users uninstaller exited with $code"
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Test-Path $allUsersFolder) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    foreach ($left in $allUsersFolder, $AllUsersKey, $allUsersShortcut) { Assert-That (-not (Test-Path $left)) "$left was left" }
+}
+
 function Test-Installed {
     Assert-That (Test-Path $exePath) "$exePath is missing"
     $record = Get-ItemProperty $UninstallKey
@@ -255,8 +288,8 @@ function Test-Installed {
 
 # What this test installs must not be there already: it would be overwritten and then removed.
 Assert-That (-not (Test-Path $UninstallKey)) "'$displayName' is installed on this account (left by a test that was stopped?); uninstall it first"
-foreach ($shortcut in $shortcuts.Values) {
-    Assert-That (-not (Test-Path $shortcut)) "$shortcut already exists; remove it first"
+foreach ($there in @($shortcuts.Values) + $AllUsersKey + $allUsersFolder + $allUsersShortcut) {
+    Assert-That (-not (Test-Path $there)) "$there already exists; remove it first"
 }
 Assert-That (-not (Test-RunningMark)) "a copy in $installDir is running; quit it first"
 
@@ -269,7 +302,7 @@ $savedLegacyRun = (Get-ItemProperty $runKey).$LegacyName
 $running = $null
 $passed = $false
 try {
-    Invoke-Setup ($common + "/LOG=`"$scratch\install.log`"")
+    Invoke-Setup ($common + '/CURRENTUSER' + "/LOG=`"$scratch\install.log`"")
     Test-Installed
     Write-Output 'install: ok'
 
@@ -347,6 +380,7 @@ try {
 
     # What an interrupted update can leave beside the program goes with the uninstall too.
     foreach ($suffix in '.old', '.new', '.probe') { Set-Content -Path "$exePath$suffix" -Value 'left by an update' }
+    Set-Content -Path (Join-Path $installDir 'burnwarden-update-setup-9.9.9.exe') -Value 'left by an update'
     # The entry the app writes when start at logon is switched on, for this installed copy.
     Set-ItemProperty -Path $runKey -Name 'burnwarden' -Value "`"$installDir\burnwarden.exe`" --minimized"
     $code = Invoke-Uninstall
@@ -362,7 +396,7 @@ try {
     Write-Output 'uninstall: ok'
 
     # A portable copy's entry has the same name: uninstalling the installed copy leaves it.
-    Invoke-Setup ($common + "/LOG=`"$scratch\portable-entry.log`"")
+    Invoke-Setup ($common + '/CURRENTUSER' + "/LOG=`"$scratch\portable-entry.log`"")
     Set-ItemProperty -Path $runKey -Name 'burnwarden' -Value '"D:\elsewhere\burnwarden.exe" --minimized'
     $code = Invoke-Uninstall
     Assert-That ($code -eq 0) "the uninstaller exited with $code"
@@ -378,7 +412,7 @@ try {
     # claudemeter's program (a stand-in: this program under the old name) running in the folder:
     # Setup closes it and removes it. Its shortcuts and logon entry too, unless BurnWarden or
     # claudemeter is really installed here, whose own would share those names.
-    Invoke-Setup ($common + "/LOG=`"$scratch\legacy-install.log`"")
+    Invoke-Setup ($common + '/CURRENTUSER' + "/LOG=`"$scratch\legacy-install.log`"")
     Copy-Item $exePath $legacyExePath
     $running = Start-Installed 'tray' -Program $legacyExePath
     if (-not $besideReal) { New-LegacyLeftovers }
@@ -397,7 +431,7 @@ try {
         # The older release, running with its window open, upgraded in place by this one. When it is
         # claudemeter (the name before 0.4.0), started at logon too, its program, shortcuts and
         # logon entry must become this one's.
-        Invoke-Setup ($common + "/LOG=`"$scratch\previous.log`"") (Resolve-Path $Previous).Path
+        Invoke-Setup ($common + '/CURRENTUSER' + "/LOG=`"$scratch\previous.log`"") (Resolve-Path $Previous).Path
         $isLegacy = Test-Path $legacyExePath
         $previousProgram = if ($isLegacy) { $legacyExePath } else { $exePath }
         Assert-That (Test-Path $previousProgram) "the older release didn't install into $installDir"
@@ -409,12 +443,20 @@ try {
         if ($isLegacy) { Test-LegacyTakenOver }
         $records = @(Get-ChildItem (Split-Path $UninstallKey) | Where-Object { (Get-ItemProperty $_.PSPath).DisplayName -eq $displayName })
         Assert-That ($records.Count -eq 1) "$($records.Count) installed-app records after the upgrade"
+        Assert-That (-not (Test-Path $AllUsersKey)) 'the upgrade added an all-users record'
         Assert-That ((Invoke-Uninstall) -eq 0) 'the uninstall after the upgrade failed'
         $deadline = (Get-Date).AddSeconds(20)
         while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
         Assert-That (-not (Test-Path $installDir)) "files were left in $installDir after the upgrade"
         Write-Output 'upgrade over the previous release: ok'
     }
+
+    $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Test-AllUsers
+        Write-Output 'install for all users by default, reinstall and uninstall: ok'
+    }
+    else { Write-Warning 'the all-users install was not tested: it needs administrator rights' }
     $passed = $true
 }
 finally {

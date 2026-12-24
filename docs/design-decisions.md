@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/23 01:22:57.107231
++ Revised: 	2026/12/24 18:54:01.763146
 -->
 
 # BurnWarden design decisions
@@ -86,6 +86,8 @@ The workspace forbids `unsafe`. `platform/desktop` relaxes that to `deny`, so ea
 Chosen on 2026-12-21, reversing the earlier choice to swap only the program for installed copies too. That choice left the installer's work at the old version: after the rename, users who updated in-app kept a desktop shortcut and an uninstaller under the old name and logo, and had to reinstall by hand. Running the installer renews the program, the shortcuts, the uninstaller and the installed-app record together, and any later change to the installer reaches every installed copy. Its costs, accepted: a second file to verify (signed and checked like the program, so no new trust), and a few seconds while Setup runs (no window shows).
 
 **Copies updated by an older version.** Up to 0.5.0 the updater swapped only the program, so the first version with this route is reached by a swap. At its first start, an installed copy whose record names another version (`update::is_behind_its_program`) fetches its own version's setup from the latest release (`update::own_release`), verified the same way, and runs it once with `/REOPEN` but without `/WAITQUIT`: Setup closes the running copy the way any reinstall does (Restart Manager; the app quits cleanly) and reopens it. Once the setup is fetched, `burnwarden-refresh-tried.txt` records the version, so a setup that fails isn't run again at every start; the record is then brought to the running version as before (`update::registration`). A setup that couldn't be fetched (offline, a forge down, the latest release already another version) leaves the record behind, so the next start tries again; a newer release is offered as usual, and installing it does the same work. Under the UI test driver it never runs. The `installed` test group proves both routes on a real installation; in a debug build `BURNWARDEN_UPDATE_RECORD` names the record to read, so its test-identity installation counts as installed.
+
+**For all users by default** (the user's choice, 2026-12-24). The installer proposes all users, in Program Files with administrator rights; one user alone, up to 0.7.0 the only mode, stays the second choice and is the one whose updates need no administrator permission. An update keeps the mode a copy has (`UsePreviousPrivileges`, which Setup honours only while `PrivilegesRequiredOverridesAllowed` includes `dialog`), so the per-user copies already in use stay per-user, also when an older updater runs the setup without naming a mode.
 
 **Portable copies** replace `burnwarden.exe` in place, as below; the next start corrects the installed-app record if one names their folder.
 

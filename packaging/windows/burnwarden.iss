@@ -1,12 +1,13 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/22 23:55:15.987388
+;+ Revised: 	2026/12/24 18:54:03.295346
 ; ------------------------------------------------------------------------------
 
-; BurnWarden installer: per user, no elevation, into %LOCALAPPDATA%\Programs\burnwarden, so the
-; in-app updater can replace the program. Built by build-installer.ps1, which passes
-; /DAppVersion, /DSourceExe and /DOutputDir.
+; BurnWarden installer: for all users, into Program Files with administrator rights. The dialog, or
+; /CURRENTUSER, installs for this user alone instead, into %LOCALAPPDATA%\Programs. An update keeps
+; the mode and the folder the copy has. Built by build-installer.ps1, which passes /DAppVersion,
+; /DSourceExe and /DOutputDir.
 
 #ifndef AppVersion
   #error AppVersion must be passed: /DAppVersion=X.Y.Z
@@ -55,10 +56,17 @@ AppPublisher=Breren
 AppPublisherURL=https://github.com/Ran-n/burnwarden
 AppSupportURL=https://github.com/Ran-n/burnwarden/issues
 AppUpdatesURL=https://github.com/Ran-n/burnwarden/releases
-DefaultDirName={localappdata}\Programs\burnwarden
+; {autopf} is Program Files for an all-users install and %LOCALAPPDATA%\Programs for a per-user one. The
+; display name, so the installer test's own identity gets a folder of its own there.
+DefaultDirName={autopf}\{#AppDisplayName}
 DisableProgramGroupPage=yes
 DisableDirPage=auto
-PrivilegesRequired=lowest
+; For all users, and the dialog says so first. "dialog" has to stay: without it Setup ignores
+; UsePreviousPrivileges, which keeps an existing install in its own mode and folder. A per-user copy
+; updating itself would then become a second, all-users one.
+PrivilegesRequired=admin
+PrivilegesRequiredOverridesAllowed=dialog
+UsePreviousPrivileges=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -95,14 +103,17 @@ Name: "{autoprograms}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"
 Name: "{autodesktop}\{#AppDisplayName}"; Filename: "{app}\burnwarden.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,BurnWarden}"; Flags: nowait postinstall skipifsilent
+; runasoriginaluser: an all-users install runs with administrator rights, and the app must not inherit them.
+Filename: "{app}\burnwarden.exe"; Description: "{cm:LaunchProgram,BurnWarden}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallDelete]
 ; What an update leaves beside the program (crates/platform/desktop/src/swap.rs): the old program
-; set aside until the next restart, and a staged copy or write test from an interrupted update.
+; set aside until the next restart, a staged copy or write test from an interrupted update, and the
+; setup an administrator's run started from here (crates/model/update/src/install/helper/launching.rs).
 Type: files; Name: "{app}\burnwarden.exe.old"
 Type: files; Name: "{app}\burnwarden.exe.new"
 Type: files; Name: "{app}\burnwarden.exe.probe"
+Type: files; Name: "{app}\burnwarden-update-setup-*.exe"
 
 ; Uninstalling removes only what was installed, and this copy's start-at-logon entry (see [Code]):
 ; settings and logs stay in the user's data folder.
@@ -113,17 +124,23 @@ spanish.StillRunning=BurnWarden está en marcha. Ciérralo desde su icono de la 
 galician.StillRunning=BurnWarden está en marcha. Péchao desde a súa icona da bandexa (Saír) e preme Aceptar para seguir, ou Cancelar para parar.
 
 [Code]
-// The running mark of a copy in this install folder, as the app names it (folder_mutex_name in
+// The running mark of a copy in this folder, as the app names it (folder_mutex_name in
 // crates/platform/desktop/src/running_mark.rs): a copy running anywhere else doesn't count.
-function FolderMutexName(): String;
+function RunningName(const Folder: String): String;
 begin
-  Result := Lowercase(ExpandConstant('{app}'));
+  Result := Lowercase(Folder);
   StringChangeEx(Result, '\', '/', True);
   // CheckForMutexes takes a comma-separated list.
   StringChangeEx(Result, ',', ';', True);
   while (Length(Result) > 0) and (Result[Length(Result)] = '/') do
     Delete(Result, Length(Result), 1);
   Result := '{#RunningMutex}:' + Result;
+end;
+
+// The mark of a copy in the folder being installed to, or uninstalled from.
+function FolderMutexName(): String;
+begin
+  Result := RunningName(ExpandConstant('{app}'));
 end;
 
 // claudemeter's program in this folder, running or not, is closed like this one's: Restart Manager
@@ -258,8 +275,11 @@ begin
   MoveLegacyLogonEntry;
 end;
 
-// After the app's own update, finished or not, the app comes back as it was: from the folder it
-// was in (/DIR, which the update always passes), in the tray when it was there.
+// After the app's own update, finished or not, the app comes back from the folder it was in (/DIR,
+// which the update always passes): one user's copy as it was, in the tray when it was there. An
+// all-users setup runs elevated and the app must not, so Explorer opens it, with the user's own
+// rights. Explorer passes no arguments on, so that copy comes back with its window open; one still
+// running (Setup gave up on it) is left alone, as opening it again would bring its window up.
 procedure DeinitializeSetup();
 var
   Reopen, ProgramPath, Arguments: String;
@@ -281,6 +301,13 @@ begin
   Arguments := '';
   if Reopen = 'tray' then
     Arguments := '--minimized';
+  if IsAdminInstallMode then
+  begin
+    if CheckForMutexes(RunningName(SwitchValue('DIR'))) then
+      Exit;
+    Arguments := '"' + ProgramPath + '"';
+    ProgramPath := ExpandConstant('{win}\explorer.exe');
+  end;
   if not Exec(ProgramPath, Arguments, '', SW_SHOWNORMAL, ewNoWait, Code) then
     Log('The app could not be reopened: ' + SysErrorMessage(Code));
 end;

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/24 03:08:36.586512
++ Revised: 	2026/12/24 18:54:03.003113
 -->
 
 # BurnWarden user guide
@@ -16,6 +16,12 @@ wrong. New here? Start with [Getting started](../README.md#getting-started) in t
 ---
 
 ## Before you start
+
+The installer puts BurnWarden in `C:\Program Files\BurnWarden` for everyone on the computer, so
+installing it, and each update, asks for administrator permission. Choosing **Install for me only**
+in the installer's first question puts it in `%LOCALAPPDATA%\Programs\BurnWarden` instead, and then
+neither asks. A copy already installed keeps the way it was installed. The portable program installs
+nothing and runs from wherever you put it.
 
 BurnWarden reads your usage with Claude Code's sign-in, so Claude Code must be installed and
 signed in on the same Windows account. It reads the file Claude Code keeps at

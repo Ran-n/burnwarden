@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.836861
-+ Revised: 	2026/12/21 13:39:34.422661
++ Revised: 	2026/12/24 18:54:03.667371
 #>
 
 # Shared by build-installer.ps1 and test-installer.ps1.
@@ -17,10 +17,12 @@ $LegacyName = 'claudemeter'
 $TestAppGuid = '6C1D3B5E-2F47-4A8B-9E21-7D0C4F8A3B96'
 $TestAppDisplayName = 'BurnWarden installer test'
 
-function Get-UninstallKey([string]$guid = $AppGuid) {
-    "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$guid}_is1"
+# This user's installed-app record, or with -Hive HKLM the all-users one.
+function Get-UninstallKey([string]$guid = $AppGuid, [string]$Hive = 'HKCU') {
+    "${Hive}:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{$guid}_is1"
 }
 $UninstallKey = Get-UninstallKey
+$AllUsersKey = Get-UninstallKey -Hive 'HKLM'
 
 function Get-AppVersion {
     $manifest = Get-Content (Join-Path $RepoRoot 'Cargo.toml') -Raw
@@ -48,5 +50,12 @@ function Get-Shortcuts([string]$name = $AppDisplayName) {
     @{
         StartMenu = Join-Path ([Environment]::GetFolderPath('Programs')) "$name.lnk"
         Desktop   = Join-Path ([Environment]::GetFolderPath('Desktop')) "$name.lnk"
+    }
+}
+
+function Get-AllUsersShortcuts([string]$name = $AppDisplayName) {
+    @{
+        StartMenu = Join-Path ([Environment]::GetFolderPath('CommonPrograms')) "$name.lnk"
+        Desktop   = Join-Path ([Environment]::GetFolderPath('CommonDesktopDirectory')) "$name.lnk"
     }
 }

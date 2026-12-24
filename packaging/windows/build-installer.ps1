@@ -1,10 +1,10 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.725589
-+ Revised: 	2026/12/15 20:03:12.922939
++ Revised: 	2026/12/24 18:54:03.154356
 #>
 
-# Builds the per-user Windows installer with Inno Setup 6.
+# Builds the Windows installer with Inno Setup 6: for all users, or for one when its dialog is told so.
 #
 #   powershell -File packaging\windows\build-installer.ps1 [-Binary <burnwarden.exe>] [-OutputDir <folder>] [-TestIdentity]
 #

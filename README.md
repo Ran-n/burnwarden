@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/24 03:08:36.235431
++ Revised: 	2026/12/24 18:54:01.498688
 -->
 
 <div align="center">
@@ -88,7 +88,7 @@ Get it from the [latest release](https://github.com/Ran-n/burnwarden/releases/la
 
 | System | File | What it is |
 |---|---|---|
-| Windows 10 (1809+) and 11, 64-bit | `burnwarden-<version>-windows-x86_64-setup.exe` | **The installer. Pick this one.** Installs for you only, no administrator password, adds a Start menu entry (a desktop shortcut if you want one) and an uninstaller |
+| Windows 10 (1809+) and 11, 64-bit | `burnwarden-<version>-windows-x86_64-setup.exe` | **The installer. Pick this one.** Installs for everyone on the computer, so Windows asks for administrator permission; you can choose to install only for you, which needs none. Adds a Start menu entry (a desktop shortcut if you want one) and an uninstaller |
 | Windows 10 (1809+) and 11, 64-bit | `burnwarden-<version>-windows-x86_64-portable.exe` | The same program as one file that runs from wherever you put it; installs nothing |
 
 Until mid-2027 each release also lists the same two programs under `claudemeter-…` names, the app's name up to 0.3.1: they are there for copies of claudemeter to update themselves, and you don't need them.

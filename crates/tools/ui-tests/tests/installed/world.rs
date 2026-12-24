@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/23 00:01:30.759116
++ Revised: 	2026/12/24 18:54:01.626414
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -86,8 +86,8 @@ pub struct Installed {
 }
 
 impl Installed {
-    /// Installs the test installer into `<scratch>/<folder>`, with the desktop shortcut, and
-    /// publishes this version's setup on a local forge.
+    /// Installs the test installer into `<scratch>/<folder>` for this user alone (it needs no
+    /// administrator, and the tests read this user's record), with the desktop shortcut, and publishes this version's setup on a local forge.
     pub fn new(world: &World, name: &str, folder: &str) -> Result<Installed, String> {
         refuse_if_installed()?;
         let scratch = Scratch::new(&format!("installed-{name}"))?;
@@ -101,6 +101,7 @@ impl Installed {
         };
         let log = installed.scratch.path().join("install.log");
         let mut arguments: Vec<String> = SILENT.iter().map(|flag| (*flag).to_owned()).collect();
+        arguments.push("/CURRENTUSER".to_owned());
         arguments.push(format!("/DIR={}", installed.folder.display()));
         arguments.push("/TASKS=desktopicon".to_owned());
         arguments.push(format!("/LOG={}", log.display()));
