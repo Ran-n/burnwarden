@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.432234
-+ Revised: 	2026/12/22 18:25:10.537515
++ Revised: 	2026/12/25 01:33:07.395827
 */
 
 //! Installed-update tests (Windows, opt-in): a real installation, updated the way an older
@@ -18,6 +18,7 @@
 //! scratch folder, and uninstalls it at the end, pass or fail. Needs Inno Setup 6. About a minute.
 
 mod system;
+mod watch;
 mod world;
 
 use std::process::ExitCode;
@@ -25,6 +26,7 @@ use std::time::{Duration, Instant};
 
 use serde_json::json;
 use ui_tests::update_bar::{Bar, find_banner, primary_button};
+use watch::{stage, within_limit};
 use world::{Installed, World, take_cleanup_failures};
 
 type Case = (&'static str, fn(&World) -> Result<(), String>);
@@ -44,8 +46,9 @@ fn main() -> ExitCode {
     ];
     let mut failed = 0;
     for (name, case) in cases {
+        println!("        {name}:");
         let started = Instant::now();
-        let outcome = case(&world);
+        let outcome = within_limit(|| case(&world));
         let failures = take_cleanup_failures();
         let outcome = match (outcome, failures.is_empty()) {
             (outcome, true) => outcome,
@@ -98,6 +101,7 @@ fn update_through_setup(world: &World) -> Result<(), String> {
     let installed = Installed::new(world, "update", "burnwarden")?;
     let newer = semver::Version::new(9, 9, 9);
     installed.publish(world, &newer)?;
+    stage("starting the app with its window");
     let mut app = installed.launch_driven()?;
     app.show(json!({"page":"settings","settings_tab":"updates","theme":"light","language":"english"}), (460, 360))?;
     app.send(json!({ "cmd": "check" }))?;
@@ -105,6 +109,7 @@ fn update_through_setup(world: &World) -> Result<(), String> {
     app.settle()?;
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
     app.click(primary_button(&image, &colors, bar)?.center())?;
+    stage("waiting for the app to download the setup and close");
     let printed = wait_for_exit(&mut app)?;
     let restart = printed.iter().find(|line| line.contains("\"relaunch\"")).ok_or("no restart was reported")?;
     if !restart.contains("\"installs\":true") {

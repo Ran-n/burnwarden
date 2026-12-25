@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/24 22:06:34.419028
++ Revised: 	2026/12/25 03:22:54.755273
 -->
 
 # Changelog
@@ -11,6 +11,30 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Security
+
+- Fixed the administrator step of an all-users copy's update keeping its files in your own download folder, where another program of yours could have led them elsewhere on the computer: they are all in BurnWarden's own folder now
+- Changed the administrator step to read the download once and to write and run only the bytes it checked
+- Changed an all-users copy's installer to unpack itself in BurnWarden's own folder instead of your temporary folder, where another program could have put its own file in its place
+
+### Changed
+
+- Changed an all-users copy's update to ask for administrator permission while BurnWarden is still open: after a no, or when the step fails, it stays open at the version you have and the bar says why
+- Changed an all-users copy to always update through the administrator step, also where its folder can be written
+
+### Fixed
+
+- Fixed the installer and the uninstaller not noticing BurnWarden open in another person's session on the same computer: they stop and say so
+- Fixed an update approved with another account's password opening BurnWarden as that account: it stays closed, for you to open
+- Fixed a second update clearing the files of an installer still running
+- Fixed a portable copy reporting an installed copy's stopped installer as its own
+- Fixed Windows' own box about a refused administrator step holding the update up: only BurnWarden's message shows, and it says that permission wasn't given also when the computer's rules refuse it without asking
+- Fixed the installer opening BurnWarden a second time after it gave up on a copy still running
+- Fixed one running mark that couldn't be held keeping the others from being held
+- Fixed the installer closing, by force, any other program that had BurnWarden's file open at that moment, such as an antivirus or a backup: it closes only BurnWarden, and asks first when it shows its window
+- Fixed the release build losing its runner, which the installer had closed for the same reason
+- Fixed the release build's installed-copies test being able to hang without a word: each case has a limit, says what it is doing, and names what was running when it stuck
 
 ## [0.8.0] - 2026-12-24
 

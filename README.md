@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/24 18:54:01.498688
++ Revised: 	2026/12/25 02:22:08.139865
 -->
 
 <div align="center">
@@ -93,7 +93,7 @@ Get it from the [latest release](https://github.com/Ran-n/burnwarden/releases/la
 
 Until mid-2027 each release also lists the same two programs under `claudemeter-…` names, the app's name up to 0.3.1: they are there for copies of claudemeter to update themselves, and you don't need them.
 
-BurnWarden updates itself: it checks GitHub and GitLab, and installs an update only after checking its signature. Your settings survive updates and uninstalling.
+BurnWarden updates itself: it checks GitHub and GitLab, and installs an update only after checking its signature. Your settings survive updates and uninstalling. A copy installed for everyone asks for administrator permission at each update; say no and it stays open at the version you have.
 
 > [!NOTE]
 > Windows: the program isn't code-signed for Windows, so SmartScreen may warn the first time. Choose **More info › Run anyway**. Every download is signed with BurnWarden's own release key; see below.

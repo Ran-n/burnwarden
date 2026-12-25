@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/24 18:56:13.383369
-+ Revised: 	2026/12/24 21:30:29.394317
++ Revised: 	2026/12/25 01:33:06.989551
 */
 
 //! The helper's setup branch: a verified setup is copied beside the program, checked there, and
@@ -13,7 +13,7 @@ use desktop::sibling;
 
 use super::super::*;
 use super::world::{Fake, World, signature_text, world};
-use crate::install::{PENDING_NOTE, setup_log_name, staged_setup_name};
+use crate::install::{ADMIN_LOG, ADMIN_TEMP, PENDING_NOTE, staged_setup_name};
 use crate::signature::SecretKey;
 use crate::target::{Form, asset_name};
 
@@ -60,14 +60,82 @@ fn a_verified_setup_is_copied_beside_the_program_and_started_with_the_installer_
         "/ALLUSERS".to_owned()
     ]));
     assert!(arguments.contains(&format!("/DIR={}", app.display())), "{arguments:?}");
-    assert!(
-        arguments.contains(&format!("/LOG={}", world.folder.join(setup_log_name(&Version::new(0, 2, 0))).display()))
-    );
-    assert!(arguments.contains(&format!("/PENDING={}", world.folder.join(PENDING_NOTE).display())));
+    assert!(arguments.contains(&format!("/LOG={}", app.join(ADMIN_LOG).display())), "{arguments:?}");
+    let named = world.folder.display().to_string();
+    assert!(!arguments.iter().any(|argument| argument.contains(&named)), "nothing of the user's folder: {arguments:?}");
     assert!(arguments.contains(&"/WAITQUIT=60".to_owned()), "{arguments:?}");
     assert!(arguments.contains(&"/REOPEN=window".to_owned()), "{arguments:?}");
     assert_eq!(world.program_bytes(), b"old version", "the running program is not replaced by a setup");
     assert_eq!(std::fs::read(program).unwrap(), SETUP_BYTES);
+}
+
+#[test]
+fn a_setup_unpacks_itself_in_a_fresh_folder_beside_the_program() {
+    let world = world(SETUP_BYTES);
+    sign_setup(&world, SETUP_BYTES, "0.2.0");
+    let temp = world.program.with_file_name(ADMIN_TEMP);
+    std::fs::create_dir(&temp).unwrap();
+    std::fs::write(temp.join("left by an earlier run"), b"x").unwrap();
+    assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Done);
+    assert_eq!(*world.setup.temp.borrow(), Some(temp));
+}
+
+/// A setup still at work: its file is in use, as a running program's is, and its unpacked files are beside it.
+#[cfg(windows)]
+#[test]
+fn a_second_update_leaves_the_files_of_a_setup_still_running() {
+    use std::os::windows::fs::OpenOptionsExt;
+    const SHARE_READ: u32 = 1;
+    let world = world(SETUP_BYTES);
+    sign_setup(&world, SETUP_BYTES, "0.2.0");
+    let running = copy_of(&world, "0.1.5");
+    std::fs::write(&running, b"running").unwrap();
+    let held = std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ).open(&running).unwrap();
+    let unpacked = world.program.with_file_name(ADMIN_TEMP).join("is-1.tmp");
+    std::fs::create_dir_all(&unpacked).unwrap();
+    assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Failed);
+    assert_refused_without_running(&world, "setup");
+    assert!(running.exists() && unpacked.exists());
+    drop(held);
+    assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Done);
+    assert!(!running.exists() && !unpacked.exists(), "an ended one's files go");
+}
+
+#[test]
+fn a_setup_with_nowhere_to_unpack_is_not_started() {
+    let world = world(SETUP_BYTES);
+    sign_setup(&world, SETUP_BYTES, "0.2.0");
+    // A file where the folder should go: it is no folder to clear.
+    std::fs::write(world.program.with_file_name(ADMIN_TEMP), b"x").unwrap();
+    assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Failed);
+    assert_refused_without_running(&world, "setup");
+}
+
+#[test]
+fn a_setup_of_another_account_does_not_open_the_app() {
+    let mut world = world(SETUP_BYTES);
+    world.reopen = Reopen::Never;
+    sign_setup(&world, SETUP_BYTES, "0.2.0");
+    assert_eq!(world.run(&Fake::absent(), &world.trusted()), HelperExit::Done);
+    let launched = world.setup.launched.borrow();
+    assert!(!launched[0].1.iter().any(|argument| argument.starts_with("/REOPEN")), "{:?}", launched[0].1);
+}
+
+/// Started, refused or failed, the helper leaves the user's folder exactly as it was: notes, logs and files of
+/// its names planted there included.
+#[test]
+fn nothing_in_the_download_folder_is_written_or_deleted() {
+    for (signed, started) in [(SETUP_BYTES, true), (b"other bytes".as_slice(), false)] {
+        let world = world(SETUP_BYTES);
+        sign_setup(&world, signed, "0.2.0");
+        for name in [PENDING_NOTE, ADMIN_LOG, "burnwarden-update-1.reason", "burnwarden-update-setup-0.2.0.log"] {
+            std::fs::write(world.folder.join(name), b"planted").unwrap();
+        }
+        let before = world.download_folder();
+        let exit = world.run(&Fake::absent(), &world.trusted());
+        assert_eq!(exit == HelperExit::Done, started);
+        assert_eq!(world.download_folder(), before);
+    }
 }
 
 #[test]

@@ -1,42 +1,47 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/24 18:56:12.648646
-+ Revised: 	2026/12/24 21:30:29.124776
++ Revised: 	2026/12/25 01:33:06.913056
 */
 
-//! The setup branch of the administrator's run. A verified setup is copied into the program's
-//! folder (an administrator's place), checked again there, and started detached with the
-//! installer's own switches. The helper doesn't wait for it: the setup waits for the closing copy to
-//! end, and that copy ends only after this helper has.
+//! The setup branch of the administrator's run. A setup's checked bytes are written into the program's
+//! folder (an administrator's place) and started detached with the installer's own switches; its log
+//! goes there too. The helper doesn't wait for it: the setup waits for the closing copy to end, and that
+//! copy ends only after this helper has.
 
 use std::io;
 use std::path::Path;
 
-use desktop::copy_fresh;
+use semver::Version;
 
-use super::{HelperPorts, Refusal, Scene, Signed, check_copy};
+use super::{HelperPorts, Refusal, Scene, home};
 use crate::install::reason::HelperReason;
-use crate::install::{PENDING_NOTE, Reopen, RunningCopy, SetupRun, setup_log_name, staged_setup_name};
+use crate::install::{ADMIN_LOG, ADMIN_TEMP, RunningCopy, SetupRun, is_staged_setup, staged_setup_name};
 use crate::registration::InstalledFor;
 
-/// Copies the verified setup into the program's folder, checks the copy, and starts it for all users: only
-/// their copy comes here ([`setup_route`](crate::setup_route)). Every refusal or failure removes the
-/// copy first, so nothing is left to run later.
-pub fn start_setup(download: &Path, scene: &Scene, ports: &HelperPorts, signed: &Signed) -> Result<(), Refusal> {
-    let version = &signed.statement.version;
-    let install_folder = scene.program.parent().unwrap_or_else(|| Path::new(""));
-    let copy = install_folder.join(staged_setup_name(version));
-    stage_and_check(download, &copy, signed)?;
+/// Writes the checked setup into the program's folder and starts it for all users: only their copy comes
+/// here. One that doesn't start is removed, so nothing is left to run later.
+pub fn start_setup(bytes: &[u8], scene: &Scene, ports: &HelperPorts, version: &Version) -> Result<(), Refusal> {
+    let folder = home(scene);
+    clear_ended_setups(folder)
+        .map_err(|error| Refusal::new(HelperReason::Setup, format!("another setup may still be running: {error}")))?;
+    let temp = folder.join(ADMIN_TEMP);
+    make_fresh_folder(&temp).map_err(|error| {
+        Refusal::new(HelperReason::Setup, format!("the setup's temporary folder couldn't be made: {error}"))
+    })?;
+    let copy = folder.join(staged_setup_name(version));
+    desktop::write_fresh(&copy, bytes)
+        .map_err(|error| Refusal::new(HelperReason::Setup, format!("the setup couldn't be written: {error}")))?;
     let run = SetupRun {
-        folder: install_folder,
-        log: &scene.folder.join(setup_log_name(version)),
-        note: &scene.folder.join(PENDING_NOTE),
-        // Explorer opens an all-users copy again, and it passes no arguments on.
-        reopen: Reopen::Window,
+        folder,
+        log: &folder.join(ADMIN_LOG),
+        // The app's note is in the user's folder, so it is the app's to delete.
+        note: None,
+        reopen: ports.reopen,
         running: RunningCopy::WaitForItToQuit,
         installed_for: InstalledFor::AllUsers,
     };
-    ports.setup.launch(&copy, &run.arguments()).map_err(|error| {
+    ports.setup.launch(&copy, &run.arguments(), &temp).map_err(|error| {
         discard(&copy);
         Refusal::new(HelperReason::Setup, format!("the setup couldn't be started: {error}"))
     })?;
@@ -48,22 +53,29 @@ pub fn start_setup(download: &Path, scene: &Scene, ports: &HelperPorts, signed: 
     Ok(())
 }
 
-/// Copies the download to `copy` (created fresh) and checks the copy against the signed hash and
-/// signature. A copy that can't be made or doesn't check is removed.
-fn stage_and_check(download: &Path, copy: &Path, signed: &Signed) -> Result<(), Refusal> {
-    if let Err(error) = copy_fresh(download, copy) {
-        discard(copy);
-        return Err(Refusal::new(HelperReason::Setup, format!("the setup couldn't be copied: {error}")));
+/// Removes the setups earlier runs started from here, before anything else of theirs is touched. One still running
+/// can't be removed (Windows holds a running program's file, from its first moment to its last): this run then stops,
+/// leaving that setup's temporary folder and log alone.
+fn clear_ended_setups(folder: &Path) -> io::Result<()> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        if is_staged_setup(&entry.file_name().to_string_lossy()) && entry.file_type()?.is_file() {
+            std::fs::remove_file(entry.path())?;
+        }
     }
-    check_copy(copy, signed.text, signed.key, &signed.statement.blake3).map_err(|error| {
-        discard(copy);
-        let reason =
-            if error.kind() == io::ErrorKind::InvalidData { HelperReason::Checksum } else { HelperReason::Setup };
-        Refusal::new(reason, error.to_string())
-    })
+    Ok(())
 }
 
-/// Removes a copy that won't be run. A failure is logged; the copy stays until the next clean-up.
+/// An empty folder at `path`, with the permissions of the one it is in. What an earlier run left there goes first.
+fn make_fresh_folder(path: &Path) -> io::Result<()> {
+    match std::fs::remove_dir_all(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error),
+        _ => {}
+    }
+    std::fs::create_dir(path)
+}
+
+/// Removes a copy that won't be run. A failure is logged; the uninstaller takes what stays.
 fn discard(copy: &Path) {
     match std::fs::remove_file(copy) {
         Ok(()) => {}

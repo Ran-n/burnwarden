@@ -1,20 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.265143
-+ Revised: 	2026/12/24 21:30:04.421859
++ Revised: 	2026/12/25 01:33:06.653242
 */
 
 //! The administrator's run, `burnwarden --replace-installed <download>`, handled in `main` before
 //! any window or log file; it logs to the terminal only. Everything it trusts comes from its own
 //! environment and the built-in release keys: the program is this executable, the folder is the
 //! download's own (refused if it is a link), and the download is accepted only through its
-//! signature. Its exit code is the report (see the install module).
+//! signature. Its exit code, and the note it leaves in the program's folder, are the report (see the install module).
 
 use std::io;
 use std::path::{Path, PathBuf};
 
 use update::signature::built_in_keys;
-use update::{Build, HelperPorts, Scene, SetupLauncher, Trust, current_version, run_helper};
+use update::{Build, HelperPorts, Reopen, Scene, SetupLauncher, Trust, current_version, run_helper};
 
 use super::record::WindowsRecord;
 
@@ -22,8 +22,8 @@ use super::record::WindowsRecord;
 struct DetachedSetup;
 
 impl SetupLauncher for DetachedSetup {
-    fn launch(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
-        desktop::launch_detached(program, arguments)
+    fn launch(&self, program: &Path, arguments: &[String], temp: &Path) -> io::Result<()> {
+        desktop::launch_detached_unpacking_in(temp, program, arguments)
     }
 }
 
@@ -58,7 +58,10 @@ fn run(download: Result<PathBuf, String>) -> Result<u8, String> {
     let record = WindowsRecord::all_users();
     let scene = Scene { program: &program, folder: &folder };
     let trust = Trust { keys: &keys, current: &current, target };
-    let ports = HelperPorts { ops: &desktop::StdOps, record: &record, setup: &DetachedSetup };
+    // Explorer opens an all-users copy again, and passes no arguments on, so always with its window; and as
+    // whoever this run is, so not when another administrator's password approved it.
+    let reopen = if desktop::runs_as_shell_owner() { Reopen::Window } else { Reopen::Never };
+    let ports = HelperPorts { ops: &desktop::StdOps, record: &record, setup: &DetachedSetup, reopen };
     let code = run_helper(&download, &scene, &trust, &ports).code();
     Ok(u8::try_from(code).unwrap_or(EXIT_BAD_ARGUMENTS))
 }

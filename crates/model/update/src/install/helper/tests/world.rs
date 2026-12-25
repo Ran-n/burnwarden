@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.744056
-+ Revised: 	2026/12/24 21:30:25.577943
++ Revised: 	2026/12/25 01:33:07.029653
 */
 
 //! The fixtures the helper tests share: a program folder, an update folder, a download, the test
@@ -14,6 +14,7 @@ use std::path::PathBuf;
 use desktop::{StdOps, sibling};
 
 use super::super::*;
+use crate::install::reason::REASON_NOTE;
 use crate::signature::SecretKey;
 use crate::signature::hashes::digest;
 use crate::signature::minisign::{sign, statement};
@@ -60,11 +61,15 @@ impl InstallRecord for Fake {
 #[derive(Default)]
 pub struct FakeSetup {
     pub launched: RefCell<Vec<(PathBuf, Vec<String>)>>,
+    /// The folder for temporary files it was given.
+    pub temp: RefCell<Option<PathBuf>>,
     pub fail: bool,
 }
 
 impl SetupLauncher for FakeSetup {
-    fn launch(&self, program: &Path, arguments: &[String]) -> io::Result<()> {
+    fn launch(&self, program: &Path, arguments: &[String], temp: &Path) -> io::Result<()> {
+        assert_eq!(std::fs::read_dir(temp).unwrap().count(), 0, "the setup unpacks into an empty folder");
+        *self.temp.borrow_mut() = Some(temp.to_path_buf());
         self.launched.borrow_mut().push((program.to_path_buf(), arguments.to_vec()));
         if self.fail { Err(io::Error::other("the program won't start")) } else { Ok(()) }
     }
@@ -78,6 +83,7 @@ pub struct World {
     pub download: PathBuf,
     pub key: SecretKey,
     pub setup: FakeSetup,
+    pub reopen: Reopen,
 }
 
 pub fn world(bytes: &[u8]) -> World {
@@ -90,7 +96,8 @@ pub fn world(bytes: &[u8]) -> World {
     std::fs::write(&program, b"old version").unwrap();
     let download = folder.join("burnwarden-update-1");
     std::fs::write(&download, bytes).unwrap();
-    World { _root: root, program, folder, download, key: SecretKey::generate().unwrap(), setup: FakeSetup::default() }
+    let (key, setup) = (SecretKey::generate().unwrap(), FakeSetup::default());
+    World { _root: root, program, folder, download, key, setup, reopen: Reopen::Window }
 }
 
 /// The portable file name of a version for this build's target.
@@ -129,7 +136,7 @@ impl World {
         let current = Version::parse(CURRENT).unwrap();
         let trust = Trust { keys, current: &current, target: Target::WindowsX86_64 };
         let scene = Scene { program: &self.program, folder: &self.folder };
-        let ports = HelperPorts { ops: &StdOps, record, setup: &self.setup };
+        let ports = HelperPorts { ops: &StdOps, record, setup: &self.setup, reopen: self.reopen };
         run_helper(download, &scene, &trust, &ports)
     }
 
@@ -137,9 +144,20 @@ impl World {
         vec![self.key.public()]
     }
 
-    /// The reason code the helper left beside the download, if any.
+    /// Everything in the download folder, by name and content: what the helper must leave as it was.
+    pub fn download_folder(&self) -> Vec<(std::ffi::OsString, Vec<u8>)> {
+        let mut files: Vec<_> = std::fs::read_dir(&self.folder)
+            .unwrap()
+            .map(|entry| entry.unwrap())
+            .map(|entry| (entry.file_name(), std::fs::read(entry.path()).unwrap()))
+            .collect();
+        files.sort();
+        files
+    }
+
+    /// The reason code the helper left in the program's folder, if any.
     pub fn note_code(&self) -> Option<String> {
-        let text = std::fs::read_to_string(sibling(&self.download, ".reason")).ok()?;
+        let text = std::fs::read_to_string(self.program.with_file_name(REASON_NOTE)).ok()?;
         text.split('\t').next().map(str::to_owned)
     }
 

@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/24 18:54:03.829157
++ Revised: 	2026/12/25 03:13:33.176512
 #>
 
 # Installs, reinstalls (also over a running copy: in the tray, with its window open, and closed to the tray) and
@@ -70,6 +70,8 @@ Add-Type -Namespace Win32 -Name Mutex -MemberDefinition @'
 public static extern System.IntPtr OpenMutexW(uint access, bool inherit, string name);
 [DllImport("kernel32.dll")]
 public static extern bool CloseHandle(System.IntPtr handle);
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern System.IntPtr CreateMutexW(System.IntPtr security, bool owned, string name);
 '@
 Add-Type -Namespace Win32 -Name Window -MemberDefinition @'
 [DllImport("user32.dll", SetLastError = true)]
@@ -154,11 +156,16 @@ function Get-ShortcutTarget([string]$path) {
 # Whether the running mark of a copy in the scratch install folder exists: the mutex its
 # uninstaller checks (folder_mutex_name in crates/platform/desktop/src/running_mark.rs). A copy
 # running anywhere else, yours included, has another. -Plain looks for the plain mark instead,
-# the only one 0.2.x holds (the upgrade case runs only where no other copy is installed).
-function Test-RunningMark([switch]$Plain) {
+# the only one 0.2.x holds (the upgrade case runs only where no other copy is installed). -Everywhere
+# looks for the one every session sees.
+function Get-MarkName {
     # A-Z only, as Inno Setup's Lowercase and the app's to_ascii_lowercase do.
     $folder = [regex]::Replace($installDir, '[A-Z]', { param($m) $m.Value.ToLowerInvariant() }).Replace('\', '/').Replace(',', ';').TrimEnd('/')
-    $name = if ($Plain) { 'claudemeter-running' } else { "claudemeter-running:$folder" }
+    "claudemeter-running:$folder"
+}
+
+function Test-RunningMark([switch]$Plain, [switch]$Everywhere) {
+    $name = if ($Plain) { 'claudemeter-running' } elseif ($Everywhere) { "Global\$(Get-MarkName)" } else { Get-MarkName }
     # SYNCHRONIZE access is enough to see that it exists.
     $handle = [Win32.Mutex]::OpenMutexW(0x00100000, $false, $name)
     if ($handle -eq [IntPtr]::Zero) { return $false }
@@ -243,6 +250,21 @@ function Test-LegacyTakenOver {
     Write-Output 'claudemeter''s program, shortcuts and logon entry taken over: ok'
 }
 
+# A copy open in another person's session: only its computer-wide mark is seen here. Setup and the
+# uninstaller stop before changing anything.
+function Test-OpenElsewhere {
+    $mark = [Win32.Mutex]::CreateMutexW([IntPtr]::Zero, $false, "Global\$(Get-MarkName)")
+    Assert-That ($mark -ne [IntPtr]::Zero) 'the mark of a copy elsewhere couldn''t be made'
+    try {
+        $code = Wait-Ended (Start-Tracked $Installer ($common + "/LOG=`"$scratch\elsewhere.log`"")) 'setup'
+        Assert-That ($code -ne 0) 'setup went ahead while a copy was open in another session'
+        Assert-That ((Invoke-Uninstall) -ne 0) 'the uninstaller went ahead while a copy was open in another session'
+    }
+    finally { [Win32.Mutex]::CloseHandle($mark) | Out-Null }
+    Test-Installed
+    Write-Output 'setup and uninstall refused while open in another session: ok'
+}
+
 function Assert-AllUsers {
     Assert-That (Test-Path (Join-Path $allUsersFolder 'burnwarden.exe')) "$allUsersFolder has no program"
     Assert-That ((Get-ItemProperty $AllUsersKey).DisplayVersion -eq $version) 'the all-users record has another version'
@@ -258,6 +280,16 @@ function Test-AllUsers {
             Invoke-Setup $silent
             Assert-AllUsers
         }
+        # An administrator's setup deletes nothing in the user's folder: the update's note stays, for the app to delete.
+        $kept = Join-Path $scratch 'all-users-note.txt'
+        Set-Content -Path $kept -Value 'pending'
+        Invoke-Setup ($silent + "/PENDING=`"$kept`"")
+        Assert-That (Test-Path $kept) 'an all-users setup deleted the update''s note'
+        # What an administrator's run leaves beside the program goes with the uninstall.
+        foreach ($name in 'burnwarden-update-setup.log', 'burnwarden-update.reason', 'burnwarden-update-setup-9.9.9.exe') {
+            Set-Content -Path (Join-Path $allUsersFolder $name) -Value 'left by an update'
+        }
+        New-Item -ItemType Directory (Join-Path $allUsersFolder 'burnwarden-update-temp\is-left.tmp') | Out-Null
     }
     finally {
         if (Test-Path $remover) { $code = Wait-Ended (Start-Tracked $remover $silent) 'the all-users uninstaller' }
@@ -296,6 +328,8 @@ Assert-That (-not (Test-RunningMark)) "a copy in $installDir is running; quit it
 Remove-Scratch
 New-Item -ItemType Directory -Force $scratch | Out-Null
 $common = $silent + @("/DIR=`"$installDir`"", '/TASKS=desktopicon')
+# A new account has no such key yet.
+if (-not (Test-Path $runKey)) { New-Item $runKey | Out-Null }
 # Your own start-at-logon entry: the uninstall below removes the value, so it is put back after.
 $savedRun = (Get-ItemProperty $runKey).'burnwarden'
 $savedLegacyRun = (Get-ItemProperty $runKey).$LegacyName
@@ -310,7 +344,7 @@ try {
     Test-Installed
     Write-Output 'reinstall: ok'
 
-    # Setup closes a running copy itself (CloseApplications=force) and replaces its program. The
+    # Setup closes a running copy itself (CloseOwnCopies in burnwarden.iss) and replaces its program. The
     # copy quits cleanly (exit code 0, not killed), whether in the tray never opened, with its
     # window open, or with its window closed to the tray (kept, hidden).
     $config = Join-Path $scratch 'home\config'
@@ -326,6 +360,23 @@ try {
         Test-Installed
         Write-Output "reinstall over a running copy ($shown): ok"
     }
+
+    # Another program with the installed one open, as an antivirus or a backup has it for a moment, is left alone while
+    # Setup closes the running copy.
+    $running = Start-Installed 'tray'
+    $ready = Join-Path $scratch 'reading'
+    $reader = Start-Tracked 'powershell' @('-NoProfile', '-NonInteractive', '-Command',
+        "`"`$f = [IO.File]::Open('$exePath', 'Open', 'Read', 'ReadWrite, Delete'); Set-Content '$ready' x; Start-Sleep 120; `$f.Close()`"")
+    try {
+        $deadline = (Get-Date).AddSeconds(30)
+        while (-not (Test-Path $ready) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 100 }
+        Assert-That (Test-Path $ready) 'the program that reads the installed one didn''t start'
+        Invoke-Setup ($common + "/LOG=`"$scratch\over-reader.log`"")
+        Assert-That ($running.WaitForExit(10000) -and $running.ExitCode -eq 0) 'the running copy didn''t quit cleanly'
+        Assert-That (-not $reader.HasExited) 'setup closed another program that had the installed one open'
+        Test-Installed
+    } finally { Stop-Process -Id $reader.Id -Force -ErrorAction SilentlyContinue }
+    Write-Output 'reinstall while another program reads the installed one: ok'
 
     # The app's own update: it starts Setup with these switches and closes. Setup waits for it to
     # end, installs, renames shortcuts whose spelling differs only in case, deletes the note and
@@ -368,11 +419,15 @@ try {
     Stop-Installed $running
     $deadline = (Get-Date).AddSeconds(10)
     while ((Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (-not (Test-RunningMark)) 'setup opened a second copy although one was still running'
     Remove-Item $note
     Write-Output 'the app''s own update gives up on a copy that doesn''t close: ok'
 
+    Test-OpenElsewhere
+
     # Uninstall refuses while the program runs, and leaves everything in place.
     $running = Start-Installed
+    Assert-That (Test-RunningMark -Everywhere) 'the installed program isn''t marked running for other sessions'
     Assert-That ((Invoke-Uninstall) -ne 0) 'the uninstaller went ahead while the program was running'
     Test-Installed
     Stop-Installed $running

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/24 21:30:28.904253
++ Revised: 	2026/12/25 03:13:33.118830
 -->
 
 # BurnWarden user guide
@@ -150,8 +150,11 @@ signature and checksum, replaces itself and restarts. An installed copy download
 installer instead and runs it without a window as it closes: the program, the Start menu and
 desktop shortcuts, the uninstaller and the entry in Windows' list of apps are all renewed, and
 BurnWarden comes back as it was (in the tray if it was there) a few seconds later. A copy
-installed for all users asks for administrator permission first, and always comes back with its
-window open; after a no, it opens again at the version you have and says so. If that
+installed for all users asks for administrator permission while it is still open: after a no it
+stays open at the version you have and the bar says so; after a yes it closes, and always comes back
+with its window open. When the permission came from another account's password, open BurnWarden
+yourself once the installer is done. While BurnWarden is also open in another person's session on
+the computer, the installer waits a minute for it to close and then stops. If that
 installer stops part-way, BurnWarden comes back at the old version and the bar says so, with the
 installer's log. An installed copy that BurnWarden 0.5.0 or older updated in-app finishes the job
 once, at the first start of the new version: it closes and reopens by itself. If BurnWarden sits in a folder you can't
@@ -194,7 +197,9 @@ becomes `burnwarden.exe`, and the shortcuts and the uninstaller take the new nam
 | *BurnWarden couldn't open its log file* | Your user folder may be full or read-only; BurnWarden works, but keeps no log until that's fixed |
 | More than one of the messages above | They show one at a time: dismiss one and the next shows |
 | *BurnWarden couldn't start* (a dialog) | The log in `%APPDATA%\Breren\burnwarden\data\logs` says why; attach it to a report |
-| *BurnWarden's update wasn't installed* (a dialog, after it closed) | The installer didn't start, often because administrator permission was refused. BurnWarden opens again at the version you have; choose **Update and restart** again when you want the new one |
+| *administrator permission wasn't given* (in the bar) | Nothing was installed and BurnWarden stays open. Choose **Update and restart** again when you want the new version |
+| *BurnWarden is running in another person's session* (the installer or the uninstaller) | Somebody else signed in to this computer has it open: quit it there from its tray icon, then try again |
+| *BurnWarden's update wasn't installed* (a dialog, after it closed) | The installer didn't start. BurnWarden opens again at the version you have; choose **Update and restart** again when you want the new one |
 | The uninstaller says BurnWarden is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 

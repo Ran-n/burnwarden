@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/24 21:30:07.478293
++ Revised: 	2026/12/25 01:33:06.760395
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -28,12 +28,15 @@ mod setup;
 
 pub use elevation::{
     EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, REPLACE_FLAG, Route, elevated_outcome, helper_arguments, route,
-    run_elevated_replace, setup_route,
+    run_elevated_replace,
 };
 pub use helper::{HelperExit, HelperPorts, Scene, SetupLauncher, Trust, run_helper};
-pub use reason::HelperReason;
+pub use reason::{HelperReason, REASON_NOTE};
 pub use replacing::{Replacement, copy_has_hash, replace_program_file};
-pub use setup::{PENDING_NOTE, PendingSetup, Reopen, RunningCopy, SetupRun, setup_log_name, staged_setup_name};
+use setup::is_staged_setup;
+pub use setup::{
+    ADMIN_LOG, ADMIN_TEMP, PENDING_NOTE, PendingSetup, Reopen, RunningCopy, SetupRun, setup_log_name, staged_setup_name,
+};
 
 /// A verified download, as the replacement needs it: where it is, its BLAKE3 hash, and the
 /// `.minisig` text the administrator's copy checks.

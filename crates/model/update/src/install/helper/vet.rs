@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.552735
-+ Revised: 	2026/12/15 20:03:09.822461
++ Revised: 	2026/12/25 01:33:07.067272
 */
 
 //! Which files the administrator's copy will read: an ordinary file named with the download prefix,
 //! not a link or reparse point, in a folder that isn't one either. These checks keep the helper
 //! from being led elsewhere through a link; the signature and the hash are what make a file trusted.
 
-use std::fs::Metadata;
+use std::fs::{File, Metadata, OpenOptions};
 use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
@@ -22,6 +22,12 @@ const SIGNATURE_SUFFIX: &str = ".minisig";
 /// `FILE_ATTRIBUTE_REPARSE_POINT`: symbolic links, junctions and other reparse points.
 #[cfg(windows)]
 const REPARSE_POINT: u32 = 0x400;
+/// `FILE_FLAG_OPEN_REPARSE_POINT`: a link is opened itself, not followed.
+#[cfg(windows)]
+const OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+/// `SECURITY_IDENTIFICATION`: a pipe's owner may see who opened it, not act as them.
+#[cfg(windows)]
+const SECURITY_IDENTIFICATION: u32 = 0x0001_0000;
 
 fn refuse(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, why)
@@ -40,16 +46,45 @@ pub fn vet_download(download: &Path, folder: &Path) -> io::Result<PathBuf> {
 
 /// The `.minisig` text beside the download, read after the same checks as the download.
 pub fn read_signature(download: &Path, folder: &Path) -> io::Result<String> {
-    let path = vet_plain_file(&sibling(download, SIGNATURE_SUFFIX), folder)?;
-    // Read through one handle and never past the limit: the folder is the user's, so the file can
-    // grow between a size check and the read.
-    let mut bytes = Vec::new();
-    std::fs::File::open(path)?.take(SIGNATURE_LIMIT + 1).read_to_end(&mut bytes)?;
-    // Measured before decoding, so an oversized file cut mid-character is still "too large".
-    if bytes.len() as u64 > SIGNATURE_LIMIT {
-        return Err(refuse("the signature file is too large"));
-    }
+    let bytes = read_plain(&sibling(download, SIGNATURE_SUFFIX), folder, SIGNATURE_LIMIT)?;
     String::from_utf8(bytes).map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))
+}
+
+/// The download's bytes, at most `limit` of them. Read once: whoever changes the file later changes nothing that
+/// is checked, written or run.
+pub fn read_download(download: &Path, folder: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    read_plain(download, folder, limit)
+}
+
+/// A plain file of the folder, read through one handle and never past the limit: the folder is the user's, so
+/// the file can grow, or become something else, between a check by name and the read.
+fn read_plain(path: &Path, folder: &Path, limit: u64) -> io::Result<Vec<u8>> {
+    let file = open_plain(&vet_plain_file(path, folder)?)?;
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes)?;
+    // Measured before decoding, so an oversized file cut mid-character is still "too large".
+    if bytes.len() as u64 > limit {
+        return Err(refuse("the file is too large"));
+    }
+    Ok(bytes)
+}
+
+/// Opens the file itself, never what a link at its name leads to, and looks again at what was opened: a pipe or a
+/// device that took its place is refused, and could learn no more than who asked.
+fn open_plain(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.custom_flags(OPEN_REPARSE_POINT).security_qos_flags(SECURITY_IDENTIFICATION);
+    }
+    let file = options.open(path)?;
+    let meta = file.metadata()?;
+    if !meta.is_file() || is_reparse_point(&meta) {
+        return Err(refuse("a link, or something other than a file, can't be used"));
+    }
+    Ok(file)
 }
 
 /// Checks a path is an ordinary file whose canonical parent is the canonical folder.
@@ -139,6 +174,37 @@ mod tests {
         assert_refused(read_signature(&path, folder.path()), "too large");
     }
 
+    #[test]
+    fn a_download_is_read_whole_up_to_its_limit() {
+        let (folder, path) = folder_with("burnwarden-update-9");
+        std::fs::write(&path, b"12345").unwrap();
+        assert_eq!(read_download(&path, folder.path(), 5).unwrap(), b"12345");
+        assert_refused(read_download(&path, folder.path(), 4), "too large");
+    }
+
+    /// The folder became a link after the download was looked at: nothing behind it is read.
+    #[cfg(windows)]
+    #[test]
+    fn a_folder_turned_into_a_junction_after_the_check_is_refused_at_the_read() {
+        let base = tempfile::tempdir().unwrap();
+        let (folder, elsewhere) = (base.path().join("updates"), base.path().join("elsewhere"));
+        for place in [&folder, &elsewhere] {
+            std::fs::create_dir(place).unwrap();
+            std::fs::write(place.join("burnwarden-update-1"), b"x").unwrap();
+        }
+        let download = folder.join("burnwarden-update-1");
+        vet_download(&download, &folder).unwrap();
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert!(junction(&folder, &elsewhere), "the junction couldn't be made");
+        assert_refused(read_download(&download, &folder, 100), "is a link");
+    }
+
+    #[cfg(windows)]
+    fn junction(link: &Path, to: &Path) -> bool {
+        let made = std::process::Command::new("cmd").args(["/C", "mklink", "/J"]).arg(link).arg(to).output();
+        made.is_ok_and(|made| made.status.success())
+    }
+
     /// A linked folder is refused even though the file behind the link is a plain download. Only
     /// unix can make such a link without privileges, so the Windows reparse branch is not run here.
     #[cfg(unix)]
@@ -160,13 +226,7 @@ mod tests {
         std::fs::write(real.path().join("burnwarden-update-8"), b"x").unwrap();
         let base = tempfile::tempdir().unwrap();
         let link = base.path().join("updates");
-        let made = std::process::Command::new("cmd")
-            .args(["/C", "mklink", "/J"])
-            .arg(&link)
-            .arg(real.path())
-            .output()
-            .unwrap();
-        assert!(made.status.success(), "the junction couldn't be made");
+        assert!(junction(&link, real.path()), "the junction couldn't be made");
         assert_refused(vet_download(&link.join("burnwarden-update-8"), &link), "is a link");
     }
 

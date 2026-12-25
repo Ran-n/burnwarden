@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:49.010956
-+ Revised: 	2026/12/24 21:30:26.105008
++ Revised: 	2026/12/25 01:33:07.138661
 */
 
 //! An installed copy updates through its installer, so the shortcuts, the uninstaller and the
 //! installed-app record are renewed with the program. The verified setup is kept until the app
 //! closes, then run without a window; it waits for this copy to end, installs, and reopens the app.
 //! A note left beside it says a setup was started: the setup deletes it when it finishes, so a
-//! note still there at the next start means the setup stopped part-way.
+//! note still there at the next start means the setup stopped part-way. An all-users copy's setup
+//! runs as administrator and leaves the note alone: the version then running says how it went.
 
 use std::path::{Path, PathBuf};
 
@@ -28,13 +29,17 @@ const QUIT_WAIT_SECONDS: u32 = 60;
 pub enum Reopen {
     Window,
     Tray,
+    /// It doesn't: the setup runs as another account, which would open it as theirs.
+    Never,
 }
 
 impl Reopen {
-    fn word(self) -> &'static str {
+    /// The setup's switch; without one it leaves the app closed.
+    fn switch(self) -> Option<&'static str> {
         match self {
-            Reopen::Window => "window",
-            Reopen::Tray => "tray",
+            Reopen::Window => Some("/REOPEN=window"),
+            Reopen::Tray => Some("/REOPEN=tray"),
+            Reopen::Never => None,
         }
     }
 }
@@ -55,8 +60,8 @@ pub struct SetupRun<'a> {
     pub folder: &'a Path,
     /// Setup's own log, kept for a failure.
     pub log: &'a Path,
-    /// The note the setup deletes when it finishes.
-    pub note: &'a Path,
+    /// The note the setup deletes when it finishes; none for an administrator's, which deletes nothing of the user's.
+    pub note: Option<&'a Path>,
     pub reopen: Reopen,
     pub running: RunningCopy,
     /// Said to the setup, which would otherwise look for itself, and with both an all-users record and this
@@ -72,11 +77,11 @@ impl SetupRun<'_> {
         arguments.push(mode_switch(self.installed_for).to_owned());
         arguments.push(format!("/DIR={}", self.folder.display()));
         arguments.push(format!("/LOG={}", self.log.display()));
-        arguments.push(format!("/PENDING={}", self.note.display()));
+        arguments.extend(self.note.map(|note| format!("/PENDING={}", note.display())));
         if self.running == RunningCopy::WaitForItToQuit {
             arguments.push(format!("/WAITQUIT={QUIT_WAIT_SECONDS}"));
         }
-        arguments.push(format!("/REOPEN={}", self.reopen.word()));
+        arguments.extend(self.reopen.switch().map(str::to_owned));
         arguments
     }
 }
@@ -124,6 +129,19 @@ pub fn staged_setup_name(version: &Version) -> String {
     format!("{}setup-{version}.exe", super::DOWNLOAD_PREFIX)
 }
 
+/// Whether `name` is one [`staged_setup_name`] gives.
+pub fn is_staged_setup(name: &str) -> bool {
+    name.strip_prefix(super::DOWNLOAD_PREFIX).is_some_and(|rest| rest.starts_with("setup-") && rest.ends_with(".exe"))
+}
+
+/// The log of an all-users copy's setup, in the program's own folder: an administrator's file never goes to the
+/// user's download folder, which another program could turn into a link.
+pub const ADMIN_LOG: &str = "burnwarden-update-setup.log";
+
+/// Where an administrator's setup unpacks itself, in the program's own folder: in the user's Temp, any program of
+/// theirs could put another folder in its place.
+pub const ADMIN_TEMP: &str = "burnwarden-update-temp";
+
 /// Its log's name, beside it.
 pub fn setup_log_name(version: &Version) -> String {
     format!("{}setup-{version}.log", super::DOWNLOAD_PREFIX)
@@ -150,7 +168,7 @@ mod tests {
         let run = SetupRun {
             folder: Path::new(r"C:\Users\x\AppData\Local\Programs\burnwarden"),
             log: Path::new(r"C:\cache\updates\setup.log"),
-            note: Path::new(r"C:\cache\updates\burnwarden-setup-pending.txt"),
+            note: Some(Path::new(r"C:\cache\updates\burnwarden-setup-pending.txt")),
             reopen: Reopen::Tray,
             running: RunningCopy::WaitForItToQuit,
             installed_for: InstalledFor::OneUser,
@@ -185,6 +203,22 @@ mod tests {
     }
 
     #[test]
+    fn an_administrators_setup_names_no_note_and_may_leave_the_app_closed() {
+        let folder = Path::new(r"C:\Program Files\BurnWarden");
+        let run = SetupRun {
+            folder,
+            log: &folder.join(ADMIN_LOG),
+            note: None,
+            reopen: Reopen::Never,
+            running: RunningCopy::WaitForItToQuit,
+            installed_for: InstalledFor::AllUsers,
+        };
+        let arguments = run.arguments();
+        assert!(!arguments.iter().any(|argument| argument.starts_with("/PENDING") || argument.starts_with("/REOPEN")));
+        assert!(arguments.contains(&r"/LOG=C:\Program Files\BurnWarden\burnwarden-update-setup.log".to_owned()));
+    }
+
+    #[test]
     fn the_note_reads_back_what_was_written() {
         let note = PendingSetup {
             version: Version::parse("1.2.0").unwrap(),
@@ -206,6 +240,8 @@ mod tests {
     fn the_setup_and_its_log_are_cleaned_like_downloads() {
         let version = Version::parse("1.2.0").unwrap();
         assert_eq!(staged_setup_name(&version), "burnwarden-update-setup-1.2.0.exe");
+        assert!(is_staged_setup(&staged_setup_name(&version)));
+        assert!(!is_staged_setup(&setup_log_name(&version)) && !is_staged_setup(ADMIN_LOG));
         assert_eq!(setup_log_name(&version), "burnwarden-update-setup-1.2.0.log");
         assert!(!PENDING_NOTE.starts_with(super::super::DOWNLOAD_PREFIX));
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 17:31:11.093063
-+ Revised: 	2026/12/22 18:25:11.600525
++ Revised: 	2026/12/25 01:33:07.359371
 */
 
 //! The mutex Setup holds while it runs (`SetupMutex=` in `packaging/windows/burnwarden.iss`): a
@@ -34,10 +34,10 @@ fn held_after(name: &str, limit: Duration) -> bool {
     false
 }
 
-/// Whether a mutex of that name exists in this session. One that can't be opened for any reason
+/// Whether a mutex of that name exists (in this session, or on the computer for a `Global\` one). One that can't be opened for any reason
 /// but "not found" (refused access, say) exists all the same.
 #[cfg(windows)]
-fn mutex_exists(name: &str) -> bool {
+pub(crate) fn mutex_exists(name: &str) -> bool {
     use windows_sys::Win32::Foundation::{CloseHandle, ERROR_FILE_NOT_FOUND, GetLastError};
     use windows_sys::Win32::System::Threading::{OpenMutexW, SYNCHRONIZATION_SYNCHRONIZE};
     let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();

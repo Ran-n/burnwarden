@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/15 20:03:08.956616
++ Revised: 	2026/12/25 01:33:06.574631
 */
 
 //! burnwarden: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -43,7 +43,7 @@ fn main() -> ExitCode {
     match command {
         // Before any window, log file or lock: the administrator's copy only swaps and records, then
         // exits. Its log goes to the terminal: run elevated it has none, so what the app must know
-        // comes back through its exit code and the note beside the download.
+        // comes back through its exit code and the note in the program's folder.
         Command::ReplaceInstalled(job) => {
             logging::setup_terminal();
             ExitCode::from(updating::replace_installed(job))

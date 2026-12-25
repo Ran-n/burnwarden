@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/24 21:30:09.862528
++ Revised: 	2026/12/25 02:35:55.819372
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -12,9 +12,8 @@ use std::path::Path;
 
 use desktop::sibling;
 
-use crate::install::reason::{Note, take_note};
+use crate::install::reason::{Note, read_note};
 use crate::install::{InstallError, Staged};
-use crate::registration::InstalledFor;
 
 /// The helper's argument: `burnwarden --replace-installed <download>`. The download's signature
 /// and the program are found by the helper itself, so nothing else is passed.
@@ -48,31 +47,13 @@ pub fn route(probe: io::Result<()>) -> io::Result<Route> {
     }
 }
 
-/// The route for an installed copy's setup. The administrator's run installs for all users, so one user's own
-/// copy never takes it: it may be answered by another account, and it would change whose copy this is.
-pub fn setup_route(probe: io::Result<()>, installed_for: InstalledFor) -> io::Result<Route> {
-    match (route(probe)?, installed_for) {
-        (Route::Elevated, InstalledFor::OneUser) => Err(io::Error::new(
-            io::ErrorKind::PermissionDenied,
-            "this user can't write to the folder of their own copy",
-        )),
-        (way, _) => Ok(way),
-    }
-}
-
 /// The helper's arguments after the program name.
 pub fn helper_arguments(download: &Path) -> Vec<String> {
     vec![REPLACE_FLAG.to_owned(), download.to_string_lossy().into_owned()]
 }
 
-/// Writes `bytes` into a file created fresh at `path`: whatever stands there (a leftover, or a
-/// link) is removed first, never written through.
-fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    io::Write::write_all(&mut desktop::create_fresh(path)?, bytes)
-}
-
 /// Runs the helper for a verified download. The download's signature is written beside it first,
-/// so the helper can check it; both files are removed or consumed afterwards. `run` starts the
+/// so the helper can check it, and removed afterwards. `run` starts the
 /// program with the arguments, elevated, and returns its exit code.
 pub fn run_elevated_replace(
     program: &Path,
@@ -80,14 +61,15 @@ pub fn run_elevated_replace(
     run: &dyn Fn(&Path, &[String]) -> io::Result<u32>,
 ) -> Result<(), InstallError> {
     let signature = sibling(file.path(), SIGNATURE_SUFFIX);
-    write_fresh(&signature, file.signature().as_bytes()).map_err(|error| {
+    desktop::write_fresh(&signature, file.signature().as_bytes()).map_err(|error| {
         InstallError::Replace(format!("the signature couldn't be saved beside the download: {error}"))
     })?;
     let result = run(program, &helper_arguments(file.path()));
     if let Err(error) = std::fs::remove_file(&signature) {
         tracing::warn!(target: "burnwarden::update", %error, "the signature copy couldn't be removed");
     }
-    let note = take_note(file.path()).unwrap_or_else(|error| {
+    let folder = program.parent().unwrap_or_else(|| Path::new(""));
+    let note = read_note(folder).unwrap_or_else(|error| {
         tracing::warn!(target: "burnwarden::update", %error, "the administrator's note couldn't be read");
         None
     });
@@ -119,7 +101,11 @@ pub fn elevated_outcome(result: io::Result<u32>, note: Option<Note>) -> Result<(
             reason: None,
             detail: format!("the administrator step ended with code {code}"),
         }),
-        Err(error) if error.raw_os_error() == Some(desktop::ERROR_CANCELLED) => Err(InstallError::NoPermission),
+        Err(error)
+            if matches!(error.raw_os_error(), Some(desktop::ERROR_CANCELLED | desktop::ERROR_REFUSED_BY_POLICY)) =>
+        {
+            Err(InstallError::NoPermission)
+        }
         Err(error) => Err(InstallError::Replace(format!("the administrator step couldn't run: {error}"))),
     }
 }

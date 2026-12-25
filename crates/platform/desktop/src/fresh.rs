@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 16:16:43.058217
-+ Revised: 	2026/12/22 18:25:11.568424
++ Revised: 	2026/12/25 01:33:07.210317
 */
 
 //! Files created fresh: whatever stood at the name (a file left by an interrupted run, or a link
@@ -9,7 +9,7 @@
 //! written through a link.
 
 use std::fs::{File, OpenOptions};
-use std::io;
+use std::io::{self, Write};
 use std::path::Path;
 
 /// A new, empty file at `path`, open for writing; what stood there before is removed, not followed.
@@ -22,6 +22,19 @@ pub fn create_fresh(path: &Path) -> io::Result<File> {
     OpenOptions::new().write(true).create_new(true).open(path)
 }
 
+/// A file created fresh at `path` holding `bytes`, on the disk when this returns. One that couldn't be written
+/// whole is removed.
+pub fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = create_fresh(path)?;
+    let written = file.write_all(bytes).and_then(|()| file.sync_all());
+    drop(file);
+    written.inspect_err(|_| {
+        if let Err(error) = std::fs::remove_file(path) {
+            tracing::warn!(target: "burnwarden::update", %error, "a file that couldn't be written whole couldn't be removed");
+        }
+    })
+}
+
 /// `from` copied into a file created fresh at `to`.
 pub fn copy_fresh(from: &Path, to: &Path) -> io::Result<u64> {
     io::copy(&mut File::open(from)?, &mut create_fresh(to)?)
@@ -29,8 +42,6 @@ pub fn copy_fresh(from: &Path, to: &Path) -> io::Result<u64> {
 
 #[cfg(test)]
 mod tests {
-    use std::io::Write;
-
     use super::*;
 
     #[test]
@@ -40,6 +51,7 @@ mod tests {
         create_fresh(&path).unwrap().write_all(b"first").unwrap();
         create_fresh(&path).unwrap().write_all(b"second").unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), b"second");
+        write_fresh(&path, b"second").unwrap();
         let copy = folder.path().join("copy");
         assert_eq!(copy_fresh(&path, &copy).unwrap(), 6);
         assert_eq!(std::fs::read(&copy).unwrap(), b"second");

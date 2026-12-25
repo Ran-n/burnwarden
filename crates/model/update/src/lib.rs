@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/24 21:30:26.478458
++ Revised: 	2026/12/25 01:33:07.174545
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -25,11 +25,11 @@ mod target;
 pub use check::{CHECK_DEADLINE, Offer, Status, Want, check, decide, is_offered, own_release};
 pub use download::{DownloadError, DownloadJob, Limits, Progress, VerifiedFile, Watch, download};
 pub use install::{
-    DOWNLOAD_PREFIX, EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, HelperExit, HelperPorts, HelperReason, InstallError,
-    LEFTOVER_AGE, PENDING_NOTE, PendingSetup, REPLACE_FLAG, Reopen, Replacement, Replacer, Route, RunningCopy, Scene,
-    SetupLauncher, SetupRun, Staged, Trust, clean_leftovers, copy_has_hash, download_folder, elevated_outcome,
-    helper_arguments, install, replace_program_file, route, run_elevated_replace, run_helper, setup_log_name,
-    setup_route, staged_setup_name,
+    ADMIN_LOG, ADMIN_TEMP, DOWNLOAD_PREFIX, EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, HelperExit, HelperPorts,
+    HelperReason, InstallError, LEFTOVER_AGE, PENDING_NOTE, PendingSetup, REASON_NOTE, REPLACE_FLAG, Reopen,
+    Replacement, Replacer, Route, RunningCopy, Scene, SetupLauncher, SetupRun, Staged, Trust, clean_leftovers,
+    copy_has_hash, download_folder, elevated_outcome, helper_arguments, install, replace_program_file, route,
+    run_elevated_replace, run_helper, setup_log_name, staged_setup_name,
 };
 pub use registration::{
     APP_ID, InstallRecord, InstalledFor, RecordValues, Registration, UNINSTALL_KEY, installed_for,

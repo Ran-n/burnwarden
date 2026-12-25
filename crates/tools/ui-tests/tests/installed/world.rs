@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/24 21:30:27.293779
++ Revised: 	2026/12/25 01:33:07.468856
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -21,9 +21,10 @@ use update::{Form, Target, asset_name, current_version};
 
 use crate::system::{
     TEST_GUID, TEST_NAME, powershell, powershell_within, record_key, refuse_if_installed, run_within, running,
-    same_path, shortcuts,
+    same_path, shortcuts, stop_left_running,
 };
 use crate::wait_until;
+use crate::watch::{stage, watch_folder};
 
 /// The longest the silent install may take before the test gives it up.
 const INSTALL_LIMIT: Duration = Duration::from_secs(5 * 60);
@@ -92,6 +93,8 @@ impl Installed {
     pub fn new(world: &World, name: &str, folder: &str) -> Result<Installed, String> {
         refuse_if_installed()?;
         let scratch = Scratch::new(&format!("installed-{name}"))?;
+        watch_folder(scratch.path());
+        stage("installing");
         let installed = Installed {
             folder: scratch.path().join(folder),
             // A space, quoted whole on the setup's command line.
@@ -207,11 +210,14 @@ impl Installed {
 
     /// The setup is fetched once, the app closes, and the setup reopens it from the folder.
     pub fn wait_for_refresh(&self, app: &mut Child) -> Result<(), String> {
+        stage("waiting for the setup's download");
         wait_until(Duration::from_secs(60), "the setup's download", || Ok(self.forge.hits(SETUP_PATH) == 1))?;
+        stage("waiting for the setup to close the app");
         wait_until(Duration::from_secs(60), "the app's close by the setup", || {
             app.try_wait().map(|status| status.is_some()).map_err(|e| e.to_string())
         })?;
         let program = self.folder.join("burnwarden.exe");
+        stage("waiting for the app to open again");
         wait_until(Duration::from_secs(90), "the app's reopening", || {
             Ok(running()?.iter().any(|(path, line)| same_path(path, &program) && line.contains("--minimized")))
         })
@@ -253,14 +259,12 @@ impl Installed {
 impl Drop for Installed {
     /// Every copy from the folder stopped, the installation removed, its record and shortcuts too.
     fn drop(&mut self) {
-        let folder = self.folder.display().to_string().replace('\'', "''");
-        let script = format!(
-            "Get-CimInstance Win32_Process -Filter \"Name = 'burnwarden.exe' or Name = 'claudemeter.exe'\" | \
-             Where-Object {{ $_.ExecutablePath -like '{folder}\\*' }} | \
-             ForEach-Object {{ Stop-Process -Id $_.ProcessId -Force }}"
-        );
-        if let Err(error) = powershell(&script) {
-            cleanup_failed(format!("the test's copies couldn't be stopped: {error}"));
+        // The setups the app started as well: one still at work would open the app again after this.
+        stage("cleaning up");
+        match stop_left_running(self.scratch.path()) {
+            Ok(stopped) if stopped.is_empty() => {}
+            Ok(stopped) => stage(&format!("stopped: {stopped}")),
+            Err(error) => cleanup_failed(format!("the test's copies couldn't be stopped: {error}")),
         }
         // A stopped copy holds its running mark until it is gone, and the uninstaller refuses until then.
         let folder = self.folder.clone();
@@ -270,6 +274,7 @@ impl Drop for Installed {
         if let Err(error) = gone {
             cleanup_failed(error);
         }
+        stage("uninstalling");
         let uninstaller = self.folder.join("unins000.exe");
         if uninstaller.is_file() {
             match run_within(Command::new(&uninstaller).args(SILENT), INSTALL_LIMIT) {

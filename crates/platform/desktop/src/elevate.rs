@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.509366
-+ Revised: 	2026/12/10 08:43:33.029346
++ Revised: 	2026/12/25 02:35:55.880505
 */
 
 //! Running this program again as an administrator, for a folder only an administrator may write.
@@ -18,6 +18,9 @@ pub use quote::{join_arguments, quote_argument};
 
 /// The Windows error a declined elevation prompt gives (`ERROR_CANCELLED`).
 pub const ERROR_CANCELLED: i32 = 1223;
+
+/// The Windows error when the computer's rules refuse the rights without asking (`ERROR_ACCESS_DISABLED_BY_POLICY`).
+pub const ERROR_REFUSED_BY_POLICY: i32 = 1260;
 
 /// Runs `program` with `arguments` as an administrator, waits for it, and returns its exit code.
 pub fn run_elevated(program: &Path, arguments: &[String]) -> io::Result<u32> {

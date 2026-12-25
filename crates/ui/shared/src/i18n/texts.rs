@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/24 21:30:27.843247
++ Revised: 	2026/12/25 01:33:07.504118
 */
 
 //! Every text with its English, Spanish and Galician wording, one entry each.
@@ -50,9 +50,9 @@ texts! {
     RelaunchFailed => "BurnWarden was updated, but the new version couldn't be started. Start BurnWarden again.",
         "BurnWarden se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir BurnWarden.",
         "BurnWarden actualizouse, pero a versión nova non puido arrancar. Volve abrir BurnWarden.";
-    SetupNotStarted => "BurnWarden's update wasn't installed: its installer couldn't be started, or administrator permission wasn't given. BurnWarden opens again at the version you have.",
-        "No se ha instalado la actualización de BurnWarden: su instalador no ha podido arrancar o no se ha dado permiso de administrador. BurnWarden se vuelve a abrir en la versión que tienes.",
-        "Non se instalou a actualización de BurnWarden: o seu instalador non puido arrancar ou non se deu permiso de administrador. BurnWarden volve abrirse na versión que tes.";
+    SetupNotStarted => "BurnWarden's update wasn't installed: its installer couldn't be started. BurnWarden opens again at the version you have.",
+        "No se ha instalado la actualización de BurnWarden: su instalador no ha podido arrancar. BurnWarden se vuelve a abrir en la versión que tienes.",
+        "Non se instalou a actualización de BurnWarden: o seu instalador non puido arrancar. BurnWarden volve abrirse na versión que tes.";
     SetupStartFailed => "BurnWarden's update wasn't installed: its installer couldn't be started. Start BurnWarden again to go on with this version.",
         "No se ha instalado la actualización de BurnWarden: su instalador no ha podido arrancar. Vuelve a abrir BurnWarden para seguir con esta versión.",
         "Non se instalou a actualización de BurnWarden: o seu instalador non puido arrancar. Volve abrir BurnWarden para seguir con esta versión.";

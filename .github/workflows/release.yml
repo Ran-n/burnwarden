@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/24 00:56:18.229602
+#+ Revised: 	2026/12/25 03:13:32.980831
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -112,10 +112,27 @@ jobs:
           }
       - name: Installed copies update through their installer (Windows)
         if: matrix.target == 'windows-x86_64'
+        # About 5 minutes, most of them the build. It once lost the runner (2026-12-24: Setup closed GitHub's own
+        # agent). The test limits each case itself, and its output goes to a file, so no program it leaves running
+        # can hold this step's.
+        timeout-minutes: 20
         shell: pwsh
         run: |
           cargo build --locked -p burnwarden
-          cargo test --locked -p burnwarden-ui-tests --test installed
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --locked -p burnwarden-ui-tests --test installed --no-run
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmd /c "cargo test --locked -p burnwarden-ui-tests --test installed > installed-test.log 2>&1"
+          exit $LASTEXITCODE
+      - name: What the installed-copies test said
+        if: always() && matrix.target == 'windows-x86_64'
+        timeout-minutes: 2
+        shell: pwsh
+        run: |
+          if (-not (Test-Path installed-test.log)) { 'it never started'; exit 0 }
+          Get-Content installed-test.log
+          'BurnWarden and setup programs still running:'
+          Get-CimInstance Win32_Process | Where-Object { "$($_.Name) $($_.CommandLine)" -match 'burnwarden|is-\w+\.tmp' -and $_.ProcessId -ne $PID } | ForEach-Object { "$($_.ProcessId) ($($_.ParentProcessId)) $($_.CommandLine)" }
       - name: The installer's name is the one the app expects
         run: |
           expected="$("target/${{ matrix.rust_target }}/release/burnwarden-asset-name" ${{ matrix.target }} setup | tr -d '\r')"

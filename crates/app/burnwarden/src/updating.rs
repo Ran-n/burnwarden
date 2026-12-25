@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/24 21:30:02.534997
++ Revised: 	2026/12/25 02:19:52.918141
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs) or, for an
@@ -64,16 +64,10 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
     });
     let download_folder = update::download_folder(&paths.cache);
     let installed = scratch.is_none().then(|| installed_copy(&program)).flatten();
+    // The scratch program tests update stands for one user's installed copy where a setup's note is read.
+    let whom = if scratch.is_some() { Some(InstalledFor::OneUser) } else { installed };
     let form = if installed.is_some() { Form::Setup } else { Form::Portable };
-    let replacer: Arc<dyn Replacer> = match (scratch, installed) {
-        (Some(target), _) => Arc::new(MoveOnto { target }),
-        (None, Some((folder, whom))) => Arc::new(RunSetup::new(folder, whom, download_folder.clone())),
-        (None, None) => Arc::new(SelfReplace {
-            program: program.clone(),
-            run: desktop::run_elevated,
-            schedule: desktop::schedule_removal,
-        }),
-    };
+    let replacer = replacer(scratch, installed, &program, &download_folder);
     let sources = SourceUrls::current();
     UpdateServices {
         http_for: http_factory(if sources.overridden { Schemes::PlainAllowed } else { Schemes::HttpsOnly }),
@@ -83,7 +77,11 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
         form,
         failed_setup: setup::failed_setup(
             &download_folder,
-            &setup::Now { running: &update::current_version(), record_is_current: &|| record_is_current(&program) },
+            &setup::Now {
+                running: &update::current_version(),
+                record_is_current: &|| record_is_current(&program),
+                installed: program.parent().zip(whom),
+            },
         ),
         current: update::current_version(),
         download_folder,
@@ -93,13 +91,30 @@ pub fn services(paths: &AppPaths, checks: AutomaticChecks) -> UpdateServices {
     }
 }
 
+/// The scratch file in tests, the installer for an installed copy, else the program's own swap.
+fn replacer(
+    scratch: Option<PathBuf>,
+    installed: Option<InstalledFor>,
+    program: &Path,
+    downloads: &Path,
+) -> Arc<dyn Replacer> {
+    let program = program.to_owned();
+    match (scratch, installed) {
+        (Some(target), _) => Arc::new(MoveOnto { target }),
+        (None, Some(whom)) => Arc::new(RunSetup::new(program, whom, downloads.to_owned())),
+        (None, None) => {
+            Arc::new(SelfReplace { program, run: desktop::run_elevated, schedule: desktop::schedule_removal })
+        }
+    }
+}
+
 /// Whether the installed-app record names this program's folder and the running version. A
 /// record that can't be read, or that names another folder (this is a portable copy, and the note
 /// is the installed copy's), doesn't.
 fn record_is_current(program: &Path) -> bool {
     let Some(folder) = program.parent() else { return false };
     let record = match installed_copy(program) {
-        Some((_, InstalledFor::AllUsers)) => WindowsRecord::all_users(),
+        Some(InstalledFor::AllUsers) => WindowsRecord::all_users(),
         _ => WindowsRecord::per_user(),
     };
     let answer = update::is_installed_copy(&record, folder).and_then(|installed| {
@@ -111,11 +126,10 @@ fn record_is_current(program: &Path) -> bool {
     })
 }
 
-/// The program's folder, and whom it is installed for, when it is the copy the installer put in place.
-fn installed_copy(program: &Path) -> Option<(PathBuf, InstalledFor)> {
-    let folder = program.parent()?;
-    let whom = update::installed_for(folder, &WindowsRecord::per_user(), &WindowsRecord::all_users())?;
-    Some((folder.to_owned(), whom))
+/// Whom the program is installed for, when it is the copy the installer put in place. This, not whether its folder
+/// can be written, decides how it updates: an all-users copy always through the administrator's run.
+fn installed_copy(program: &Path) -> Option<InstalledFor> {
+    update::installed_for(program.parent()?, &WindowsRecord::per_user(), &WindowsRecord::all_users())
 }
 
 /// A client per purpose, each with its own time limit.
@@ -186,7 +200,7 @@ fn finish_older_update(
     }
     tracing::info!(target: "burnwarden::update", "an older updater replaced only the program; running this version's installer");
     let reopen = if start == StartMode::Tray { Reopen::Tray } else { Reopen::Window };
-    let setup = RunSetup::new(folder.to_owned(), InstalledFor::OneUser, services.download_folder.clone());
+    let setup = RunSetup::new(services.program.clone(), InstalledFor::OneUser, services.download_folder.clone());
     Some(refresh::run(services, &setup, reopen))
 }
 
@@ -201,8 +215,8 @@ pub enum Relaunch {
 }
 
 /// Starts the installed update once this copy has closed; hidden again when it was hidden. An
-/// installed copy's setup starts the app itself when it ends. One that can't start installed nothing (the user
-/// may only have said no to the administrator prompt), so this copy opens again.
+/// installed copy's setup starts the app itself when it ends. One that can't start installed nothing, so this copy
+/// opens again. (An all-users copy's setup was started before this copy began to close.)
 /// A failure is logged here, and is the caller's to tell the user.
 pub fn relaunch(replacer: &dyn Replacer, program: &Path, start: StartMode) -> Relaunch {
     let arguments = start.arguments();
@@ -238,7 +252,7 @@ mod tests {
         assert_eq!(relaunch(&Program, Path::new("does/not/exist.exe"), StartMode::Window), Relaunch::Failed);
     }
 
-    /// An installed copy whose setup never starts, as after a no to the administrator prompt.
+    /// An installed copy whose setup never starts.
     struct SetupRefused {
         reopens: bool,
         reopened: std::sync::Mutex<Vec<Vec<String>>>,
@@ -250,7 +264,7 @@ mod tests {
         }
 
         fn restart(&self, _: &Path, _: &[String]) -> std::io::Result<()> {
-            Err(std::io::Error::other("administrator permission wasn't given"))
+            Err(std::io::Error::other("the setup is gone"))
         }
 
         fn installs_on_restart(&self) -> bool {

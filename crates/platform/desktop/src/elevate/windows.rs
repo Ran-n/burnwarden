@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.665022
-+ Revised: 	2026/12/15 20:03:10.443332
++ Revised: 	2026/12/25 02:19:52.760601
 */
 
 //! The Win32 side of an elevated run: `ShellExecuteExW` with the `runas` verb, a wait, and the exit code.
@@ -13,7 +13,7 @@ use std::path::Path;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
-use windows_sys::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
+use windows_sys::Win32::UI::Shell::{SEE_MASK_FLAG_NO_UI, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
 /// Starts the program elevated, waits until it ends, closes its handle, and returns its exit code.
@@ -41,7 +41,9 @@ fn start(verb: &[u16], file: &[u16], parameters: &[u16]) -> io::Result<HANDLE> {
     #[expect(unsafe_code, reason = "a zeroed plain-data struct, filled in before ShellExecuteExW")]
     let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     info.cbSize = u32::try_from(std::mem::size_of::<SHELLEXECUTEINFOW>()).unwrap_or(0);
-    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    // A refusal is told by the app: Windows' own box for it would hold this call until somebody closed it. The
+    // administrator question isn't part of that, and still shows.
+    info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI;
     info.lpVerb = verb.as_ptr();
     info.lpFile = file.as_ptr();
     info.lpParameters = parameters.as_ptr();
