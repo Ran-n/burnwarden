@@ -11,7 +11,7 @@ members = ["crates/*/*"]
 default-members = ["crates/app/burnwarden"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 license-file = "LICENSE"
 authors = ["Ran# <ran.hash@proton.me>"]
