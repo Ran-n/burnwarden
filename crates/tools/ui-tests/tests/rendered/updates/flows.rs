@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.157982
-+ Revised: 	2026/12/27 13:58:37.315506
++ Revised: 	2026/12/27 17:28:58.025452
 */
 
 //! Offer, install and restart; skip; settings before a check; cancel and quit mid-download;
@@ -22,6 +22,7 @@ pub fn cases() -> Vec<Case> {
         ("update settings before a check".to_owned(), Box::new(|_| settings_before_check())),
         ("update check at every start".to_owned(), Box::new(|_| check_at_start())),
         ("update no check at start when off".to_owned(), Box::new(|_| no_check_at_start_when_off())),
+        ("update retry for newer settings when off".to_owned(), Box::new(|_| retry_for_newer_settings_when_off())),
         ("update offer, install and restart".to_owned(), Box::new(|_| install_and_restart())),
         ("update skip this version".to_owned(), Box::new(|_| skip_version())),
         ("update cancel mid-download".to_owned(), Box::new(|_| cancel_download())),
@@ -68,6 +69,27 @@ fn no_check_at_start_when_off() -> Result<(), String> {
     std::thread::sleep(Duration::from_secs(5));
     app.quit().map(drop)?;
     if rig.forge.requests().is_empty() { Ok(()) } else { Err("it checked with automatic checks off".to_owned()) }
+}
+
+/// Settings from a newer version are checked for even with automatic checks off and the version
+/// skipped, and a failed check is made again a minute later, not at the ordinary 15.
+fn retry_for_newer_settings_when_off() -> Result<(), String> {
+    let rig = Rig::new("update-newer")?;
+    rig.forge.route("/github", Reply::status(500));
+    rig.forge.route("/gitlab", Reply::status(500));
+    let mut settings = just_checked(&json!(false));
+    settings["version"] = json!(99);
+    settings["updates"]["skipped_version"] = json!(NEW);
+    let mut app = rig.launch_checking_by_itself(&settings)?;
+    let has_failed =
+        |s: &serde_json::Value| s["update"]["status"].as_str().is_some_and(|text| text.starts_with("Failed"));
+    app.wait_for(Duration::from_secs(20), has_failed)?;
+    let failed = std::time::Instant::now();
+    rig.publish(&new_program());
+    app.wait_for(Duration::from_secs(90), |s| s["update"]["status"] == format!("available {NEW}"))?;
+    let waited = failed.elapsed().as_secs();
+    app.quit().map(drop)?;
+    if waited >= 55 { Ok(()) } else { Err(format!("it checked again after {waited} s, not a minute")) }
 }
 
 /// The offer banner in both themes; a click on Update and restart installs and restarts.

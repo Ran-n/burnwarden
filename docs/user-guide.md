@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/27 13:48:45.995508
++ Revised: 	2026/12/27 17:16:04.959138
 -->
 
 # BurnWarden user guide
@@ -165,7 +165,8 @@ Windows is set to approve administrators without asking, no prompt shows; the lo
 `burnwarden.exe.old`, is deleted as soon as the old version has closed; after an update that
 needed an administrator's permission it stays beside the program until Windows next restarts,
 then Windows deletes it. If
-BurnWarden finds settings saved by a newer version of itself, it looks for an update at once.
+BurnWarden finds settings saved by a newer version of itself, it looks for an update at once, even
+with automatic checks off, and if that fails, again after 1, 2, 4… minutes until it gets an answer.
 **Settings › Updates** shows the version,
 the last check and **Check now**. A copy built from source doesn't update itself.
 

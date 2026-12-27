@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 16:22:38.256768
++ Revised: 	2026/12/27 17:41:39.207743
 -->
 
 # Changelog
@@ -11,6 +11,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Fixed
+
+- Fixed a failed update check waiting 15 minutes, or for ever with automatic checks off, when the settings were saved by a newer version: it is made again after 1, 2, 4… minutes, at most an hour, until GitHub or GitLab answers
 
 ## [0.9.0] - 2026-12-27
 

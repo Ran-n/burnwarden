@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.122320
-+ Revised: 	2026/12/27 13:58:37.147153
++ Revised: 	2026/12/27 17:16:04.819143
 */
 
 use semver::Version;
@@ -44,6 +44,16 @@ fn a_failure_and_a_release_still_going_up_are_asked_about_sooner() {
     assert_eq!(outcome(&Status::NoBuild(version.clone())), Outcome::Unsettled);
     assert_eq!(outcome(&Status::UpToDate), Outcome::Answered);
     assert_eq!(outcome(&Status::Skipped(version)), Outcome::Answered);
+}
+
+#[test]
+fn a_check_for_newer_data_is_made_again_until_a_source_answers() {
+    let failed = all_sources_failed(&ReleaseError::Crashed);
+    let first = newer_retry(&failed, None, 1_000);
+    assert_eq!(first, Some(Backoff::after_failure(None, 1_000)));
+    assert_eq!(newer_retry(&failed, first, 1_060), Some(Backoff::after_failure(first, 1_060)));
+    assert_eq!(newer_retry(&Status::UpToDate, first, 1_060), None);
+    assert_eq!(newer_retry(&Status::NoBuild(Version::new(1, 2, 0)), first, 1_060), None);
 }
 
 #[test]

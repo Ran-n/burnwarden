@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/27 13:48:45.634928
++ Revised: 	2026/12/27 17:16:04.847195
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -14,7 +14,7 @@ use std::time::Duration;
 use gpui_kit::{Context, Entity, Subscription, Task};
 use semver::Version;
 use session::Session;
-use update::{DownloadError, InstallError, Progress, ReleaseError, Schedule, Status};
+use update::{Backoff, DownloadError, InstallError, Progress, ReleaseError, Schedule, Status};
 
 use crate::{UpdateServices, newer};
 
@@ -88,8 +88,9 @@ pub struct Updater {
     /// The skipped version the settings held when the running check started; a different one by
     /// the time it answers makes its answer stale.
     pub(crate) asked_skipping: Option<Version>,
-    /// A check for newer data failed: the next timed check is one too, until one answers.
-    pub(crate) newer_pending: bool,
+    /// The wait before a failed check for newer data is made again; `None` when none is pending.
+    /// While there is one, it takes the automatic schedule's place.
+    pub(crate) newer_retry: Option<Backoff>,
     pub(crate) phase: Phase,
     pub(crate) problem: Option<Problem>,
     /// The offer hidden with ×, until the next start or another version.
@@ -127,7 +128,7 @@ impl Updater {
             status,
             checking: false,
             asked_skipping: None,
-            newer_pending: false,
+            newer_retry: None,
             phase: Phase::Idle,
             problem,
             dismissed: None,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/27 13:58:36.638526
++ Revised: 	2026/12/27 17:16:04.791661
 */
 
 //! The schedule and the check itself.
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use gpui_kit::{App, Context};
 use semver::Version;
-use update::{Build, Outcome, ReleaseError, Status, Want, check, forge_sources};
+use update::{Backoff, Build, Outcome, ReleaseError, Status, Want, check, forge_sources};
 
 use crate::model::now;
 use crate::{Phase, Problem, Purpose, Updater, worker};
@@ -58,17 +58,17 @@ impl Updater {
     /// The automatic check, unless the schedule changed since its timer was armed.
     fn check_if_current(&mut self, generation: u64, cx: &mut Context<Self>) {
         if self.generation == generation {
-            let origin = if self.newer_pending { CheckOrigin::NewerData } else { CheckOrigin::Timer };
-            self.check_now(origin, cx);
+            self.check_now(CheckOrigin::Timer, cx);
         }
     }
 
-    /// Arms the next automatic check; any earlier timer stops counting.
+    /// Arms the next automatic check; any earlier timer stops counting. None is armed while a failed
+    /// check for newer data waits to be made again: that one goes by its own waits (`newer`).
     pub(crate) fn schedule(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
         let generation = self.generation;
         let is_wanted = self.session.read(cx).settings().updates.check_automatically;
-        if !self.services.automatic_checks || !is_wanted || self.is_source_build() {
+        if !self.services.automatic_checks || !is_wanted || self.is_source_build() || self.newer_retry.is_some() {
             self.timer = None;
             return;
         }
@@ -145,7 +145,7 @@ impl Updater {
         }
         // Only a newer-data check that answered settles it; any other check leaves it pending.
         if origin == CheckOrigin::NewerData {
-            self.newer_pending = matches!(status, Status::Failed(_));
+            self.newer_retry = newer_retry(&status, self.newer_retry, now());
         }
         self.next_check.check_ended(outcome(&status), now());
         match status {
@@ -218,6 +218,12 @@ fn outcome(status: &Status) -> Outcome {
         Status::Failed(_) | Status::NoBuild(_) => Outcome::Unsettled,
         _ => Outcome::Answered,
     }
+}
+
+/// The wait before a check for newer data is made again, `previous` being the one before it; `None`
+/// once a source answered.
+fn newer_retry(status: &Status, previous: Option<Backoff>, now: i64) -> Option<Backoff> {
+    matches!(status, Status::Failed(_)).then(|| Backoff::after_failure(previous, now))
 }
 
 /// Whether a check's answer was made while the skipped version was another than it is now.

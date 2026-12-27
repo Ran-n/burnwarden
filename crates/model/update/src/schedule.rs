@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.836397
-+ Revised: 	2026/12/27 13:48:44.588562
++ Revised: 	2026/12/27 17:16:04.736163
 */
 
 //! When the next automatic check is due. Every start checks, however recent the last one was, so a
-//! new version shows as soon as the app opens; the waits count only this run's own checks.
+//! new version shows as soon as the app opens; the waits count only this run's own checks. A failed
+//! check for newer data has its own, shorter waits ([`Backoff`]), whatever the automatic setting.
 
 use std::time::Duration;
 
@@ -15,6 +16,10 @@ pub const FIRST_CHECK_DELAY: Duration = Duration::from_secs(2);
 pub const CHECK_INTERVAL: Duration = Duration::from_hours(1);
 /// After a check that failed, or found a release that is still going up.
 pub const RETRY_INTERVAL: Duration = Duration::from_mins(15);
+/// After the first failed check for newer data; each further failure doubles the wait.
+pub const FIRST_BACKOFF: Duration = Duration::from_mins(1);
+/// The longest wait between failed checks for newer data.
+pub const LONGEST_BACKOFF: Duration = Duration::from_hours(1);
 
 /// How a check ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +60,23 @@ impl Schedule {
         self.from = self.from.min(now);
         let passed = Duration::from_secs(now.abs_diff(self.from));
         self.wait.saturating_sub(passed)
+    }
+}
+
+/// The wait before a failed check for newer data is made again: 1, 2, 4… minutes, at most an hour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Backoff(Schedule);
+
+impl Backoff {
+    /// The wait after a check that failed `now`; `previous` is the wait that led to that check, if any.
+    pub fn after_failure(previous: Option<Self>, now: i64) -> Self {
+        let wait = previous.map_or(FIRST_BACKOFF, |Self(last)| (last.wait * 2).min(LONGEST_BACKOFF));
+        Self(Schedule { from: now, wait })
+    }
+
+    /// As [`Schedule::time_left`].
+    pub fn time_left(&mut self, now: i64) -> Duration {
+        self.0.time_left(now)
     }
 }
 
@@ -103,5 +125,25 @@ mod tests {
         let earlier = NOW - 9 * HOUR;
         assert_eq!(schedule.time_left(earlier), Duration::from_hours(1));
         assert_eq!(schedule.time_left(earlier + HOUR), Duration::ZERO);
+    }
+
+    #[test]
+    fn failed_checks_for_newer_data_wait_twice_as_long_each_time_up_to_an_hour() {
+        let mut backoff = None;
+        let waits: Vec<u64> = (0..8)
+            .map(|_| {
+                let mut next = Backoff::after_failure(backoff, NOW);
+                backoff = Some(next);
+                next.time_left(NOW).as_secs() / 60
+            })
+            .collect();
+        assert_eq!(waits, [1, 2, 4, 8, 16, 32, 60, 60]);
+    }
+
+    #[test]
+    fn a_failed_check_for_newer_data_is_due_once_its_wait_has_passed() {
+        let mut backoff = Backoff::after_failure(None, NOW);
+        assert_eq!(backoff.time_left(NOW + 59), Duration::from_secs(1));
+        assert_eq!(backoff.time_left(NOW + 60), Duration::ZERO);
     }
 }
