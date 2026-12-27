@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/22 18:25:10.632739
++ Revised: 	2026/12/27 19:02:20.224025
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
@@ -9,7 +9,7 @@
 //! each plays its animation (the icon's flame and blink, the logo forming) and comes back to rest.
 
 use std::thread::sleep;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::json;
 use ui_tests::image::{Image, Rect};
@@ -30,6 +30,8 @@ const ICON_EYE: [u8; 3] = [0xff, 0xf1, 0xc2];
 /// icon plays 3 s (its first blink at 0.9 s), the logo 4.3 s (no rampart before 1.4 s).
 const ICON_TIMES: (Duration, Duration) = (Duration::from_millis(900), Duration::from_millis(3600));
 const LOGO_TIMES: (Duration, Duration) = (Duration::from_millis(1000), Duration::from_millis(4900));
+/// How much later than those times a busy computer may be.
+const LATE: Duration = Duration::from_secs(5);
 /// A channel this close counts as unchanged.
 const SAME: u8 = 8;
 
@@ -70,19 +72,29 @@ fn animations(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), Stri
             let still = image.crop(area);
             app.click(area.center())?;
             sleep(moving_at);
-            if changed(&still, &app.capture()?.crop(area)) < area.area() / 20 {
-                return Err(format!("{what} didn't move when clicked"));
-            }
+            wait_until(|| Ok(changed(&still, &app.capture()?.crop(area)) >= area.area() / 20))
+                .map_err(|error| format!("{what} didn't move when clicked: {error}"))?;
             sleep(rest_at - moving_at);
-            let rest = changed(&still, &app.capture()?.crop(area));
-            if rest > 0 {
-                return Err(format!("{what} didn't come back to rest: {rest} pixels differ"));
-            }
+            wait_until(|| Ok(changed(&still, &app.capture()?.crop(area)) == 0))
+                .map_err(|error| format!("{what} didn't come back to rest: {error}"))?;
         }
         Ok(())
     })();
     app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
     result
+}
+
+/// Looks until `is_so`, for [`LATE`] at most: on a busy computer an animation starts late, and one
+/// still playing would spoil the cases after it.
+fn wait_until(mut is_so: impl FnMut() -> Result<bool, String>) -> Result<(), String> {
+    let deadline = Instant::now() + LATE;
+    while !is_so()? {
+        if Instant::now() > deadline {
+            return Err(format!("not within {} s", LATE.as_secs()));
+        }
+        sleep(Duration::from_millis(50));
+    }
+    Ok(())
 }
 
 /// With animations off (Windows' setting, stood in for by `BURNWARDEN_UI_TEST_MOTION=off`), a click

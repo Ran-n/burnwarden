@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 17:41:39.207743
++ Revised: 	2026/12/27 19:02:20.485179
 -->
 
 # Changelog
@@ -15,6 +15,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 ### Fixed
 
 - Fixed a failed update check waiting 15 minutes, or for ever with automatic checks off, when the settings were saved by a newer version: it is made again after 1, 2, 4… minutes, at most an hour, until GitHub or GitLab answers
+- Fixed the test of About's animations failing, and the cases after it, when an animation starts late
 
 ## [0.9.0] - 2026-12-27
 
