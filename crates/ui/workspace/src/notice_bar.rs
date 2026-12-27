@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.322717
-+ Revised: 	2026/12/22 19:55:58.836572
++ Revised: 	2026/12/27 20:21:33.241602
 */
 
 //! The bar for something wrong with the app itself: its settings file or its log.
@@ -27,7 +27,7 @@ pub fn render(workspace: &Workspace, cx: &mut Context<Workspace>) -> Option<AnyE
             .items_center()
             .justify_between()
             .gap_3()
-            .child(div().flex_1().min_w_0().child(message))
+            .child(div().flex_1().min_w_0().child(ui::read("app-notice", message)))
             .child(
                 on_problem_bar(Button::new("dismiss-notice").xsmall(), cx)
                     .icon(IconName::Close)
@@ -43,6 +43,7 @@ pub fn message(notice: &Notice, language: Language) -> String {
         Notice::SettingsNotSaved => tr(language, Text::SettingsNotSaved).to_owned(),
         Notice::SettingsDamaged => tr(language, Text::SettingsDamaged).to_owned(),
         Notice::SettingsUnreadable => tr(language, Text::SettingsUnreadable).to_owned(),
+        Notice::LicencesNotOpened => tr(language, Text::LicencesNotOpened).to_owned(),
         Notice::LogsUnavailable => tr(language, Text::LogsUnavailable).to_owned(),
     }
 }

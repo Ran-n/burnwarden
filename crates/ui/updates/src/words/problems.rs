@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/25 01:33:07.539082
++ Revised: 	2026/12/27 20:21:33.057654
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -57,13 +57,13 @@ pub(crate) fn problem_line(language: Language, problem: &Problem, program: &str)
         Problem::Download { version: v, error: DownloadError::Signature(_), .. } => {
             tr_with(language, Text::UpdateSignatureRefused, &[&version(v)])
         }
-        Problem::Download { version: v, page, error } => {
-            tr_with(language, Text::UpdateDownloadFailed, &[&version(v), &download_reason(language, error), page])
+        Problem::Download { version: v, error, .. } => {
+            tr_with(language, Text::UpdateDownloadFailed, &[&version(v), &download_reason(language, error)])
         }
-        Problem::Install { version: v, page, error: InstallError::Setup { log } } => {
-            tr_with(language, Text::UpdateSetupFailed, &[&version(v), &log.display().to_string(), page])
+        Problem::Install { version: v, error: InstallError::Setup { log }, .. } => {
+            tr_with(language, Text::UpdateSetupFailed, &[&version(v), &log.display().to_string()])
         }
-        Problem::Install { page, error, .. } => {
+        Problem::Install { error, .. } => {
             let why = match error {
                 InstallError::Administrator { reason: Some(reason), .. } => helper_reason(language, *reason),
                 // The installer's failure has its own sentence, above.
@@ -73,9 +73,20 @@ pub(crate) fn problem_line(language: Language, problem: &Problem, program: &str)
                 InstallError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
                 InstallError::NoPermission => tr(language, Text::ReasonNoPermission).to_owned(),
             };
-            tr_with(language, Text::UpdateReplaceFailed, &[program, &why, page])
+            tr_with(language, Text::UpdateReplaceFailed, &[program, &why])
         }
     }
+}
+
+/// The page to download the update from by hand, for the problems whose sentence sends there. Only a
+/// web address: it comes from a forge's answer or a file, and opening it runs whatever it names.
+pub(crate) fn release_page(problem: &Problem) -> Option<&str> {
+    let page = match problem {
+        Problem::CheckFailed(_)
+        | Problem::Download { error: DownloadError::ChecksumMismatch | DownloadError::Signature(_), .. } => None,
+        Problem::Download { page, .. } | Problem::Install { page, .. } => Some(page.as_str()),
+    };
+    page.filter(|page| page.starts_with("https://") || page.starts_with("http://"))
 }
 
 #[cfg(test)]
@@ -123,7 +134,7 @@ mod tests {
     }
 
     #[test]
-    fn a_stopped_installer_names_the_version_its_log_and_the_page() {
+    fn a_stopped_installer_names_the_version_and_its_log() {
         let problem = Problem::Install {
             version: Version::new(1, 2, 0),
             page: "https://example.invalid/v1.2.0".to_owned(),
@@ -132,14 +143,21 @@ mod tests {
         assert_eq!(
             problem_line(Language::English, &problem, "x"),
             "BurnWarden 1.2.0 couldn't be installed: its installer stopped before it finished (its log: \
-             C:\\cache\\setup.log). Download it from the release page instead: https://example.invalid/v1.2.0"
+             C:\\cache\\setup.log). Download it from the release page instead."
         );
         let spanish = problem_line(Language::Spanish, &problem, "x");
         assert!(spanish.starts_with("No se ha podido instalar BurnWarden 1.2.0"), "{spanish}");
-        assert!(
-            spanish.contains(r"C:\cache\setup.log") && spanish.contains("https://example.invalid/v1.2.0"),
-            "{spanish}"
-        );
+        assert!(spanish.contains(r"C:\cache\setup.log"), "{spanish}");
+    }
+
+    #[test]
+    fn the_release_page_is_offered_when_the_sentence_sends_there_and_is_a_web_address() {
+        let failed =
+            |page: &str, error| Problem::Download { version: Version::new(1, 2, 0), page: page.to_owned(), error };
+        let page = "https://example.invalid/v1.2.0";
+        assert_eq!(release_page(&failed(page, DownloadError::Stalled)), Some(page));
+        assert_eq!(release_page(&failed(page, DownloadError::ChecksumMismatch)), None);
+        assert_eq!(release_page(&failed(r"C:\evil.exe", DownloadError::Stalled)), None);
     }
 
     #[test]

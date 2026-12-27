@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.848063
-+ Revised: 	2026/12/10 09:39:36.627404
++ Revised: 	2026/12/27 20:21:32.787669
 */
 
 //! The in-app updater inside the window. The rules live in the `update` crate; this adds the
@@ -23,4 +23,3 @@ pub use checking::{AutoCheck, CheckOrigin};
 pub use model::{Phase, Problem, QuitPlan, Stage, Updater};
 pub use section::render as section;
 pub use services::{HttpFactory, Purpose, UpdateServices};
-pub use words::build_label;

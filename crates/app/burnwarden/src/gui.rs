@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/27 13:48:43.892998
++ Revised: 	2026/12/27 20:21:28.867822
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -137,8 +137,7 @@ impl Launch {
         self.events.follow(&window, cx);
         let start = self.start;
         window.update(cx, |window, cx| {
-            window.start_tray(sink, cx);
-            window.start(start, cx);
+            window.start_with_tray(sink, start, cx);
         });
         if driver::is_active() {
             driver::start(driver::Driver { session, updater, window }, cx);
@@ -182,11 +181,13 @@ impl Quitting {
         self.window.update(cx, |window, _| window.stop());
         tracing::info!(target: "burnwarden", "quitting: tray stopped");
         let mut plan = self.updater.update(cx, |updater, _| updater.prepare_quit());
-        plan.wait_for_download();
-        tracing::info!(target: "burnwarden", "quitting: updater stopped");
         self.session.update(cx, |session, _| session.stop());
         tracing::info!(target: "burnwarden", "quitting: refresh timer stopped");
-        match self.session.update(cx, |session, _| session.save_now()) {
+        // Before the wait for a download: on a shutdown Windows gives the app only a few seconds.
+        let saved = self.session.update(cx, |session, _| session.save_now());
+        plan.wait_for_download();
+        tracing::info!(target: "burnwarden", "quitting: updater stopped");
+        match saved {
             Ok(()) => tracing::info!(target: "burnwarden", "quitting: settings handed to the store"),
             Err(error) => {
                 tracing::error!(target: "burnwarden", %error, "settings not saved on quit");

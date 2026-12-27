@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 11:11:23.805227
-+ Revised: 	2026/12/22 19:55:50.057534
++ Revised: 	2026/12/27 20:21:30.202211
 */
 
 //! Usage promotions (such as 2× usage over the holidays): the notice Claude Code shows under its
@@ -9,6 +9,7 @@
 
 mod ends;
 
+use chrono::{DateTime, Utc};
 use serde_json::Value;
 
 pub use ends::{CHECK_WHILE_NONE, CHECK_WHILE_ON, next_promotion_check};
@@ -58,9 +59,11 @@ impl Promotion {
     }
 }
 
-/// The largest usage multiple among the promotions on now.
-pub fn promotion_multiplier(promotions: &[Promotion]) -> Option<u32> {
-    promotions.iter().filter_map(Promotion::multiplier).max()
+/// The largest usage multiple among the promotions on `now`: a notice can outlive the end it names,
+/// and one that names none counts for as long as it is there.
+pub fn promotion_multiplier(promotions: &[Promotion], now: DateTime<Utc>) -> Option<u32> {
+    let is_on = |promotion: &&Promotion| promotion.ends_at(now).is_none_or(|end| now < end);
+    promotions.iter().filter(is_on).filter_map(Promotion::multiplier).max()
 }
 
 /// Reads the promotions on now (Strategy, so the session and the tests can use a fake); blocks,
@@ -166,8 +169,17 @@ mod tests {
         for text in ["Double usage today", "1x usage", "x usage", "0x", "Terms apply", "2.5x usage"] {
             assert_eq!(notice(text).multiplier(), None, "{text}");
         }
-        assert_eq!(promotion_multiplier(&[notice("2x usage"), notice("3x usage"), notice("more")]), Some(3));
-        assert_eq!(promotion_multiplier(&[]), None);
+        let now = Utc::now();
+        assert_eq!(promotion_multiplier(&[notice("2x usage"), notice("3x usage"), notice("more")], now), Some(3));
+        assert_eq!(promotion_multiplier(&[], now), None);
+    }
+
+    #[test]
+    fn the_multiple_stops_at_the_end_the_notice_names() {
+        let promotions = parse_promotions(HOLIDAY).unwrap();
+        let end = promotions[0].ends_at("2026-12-27T12:00:00Z".parse().unwrap()).unwrap();
+        assert_eq!(promotion_multiplier(&promotions, end - chrono::TimeDelta::seconds(1)), Some(2));
+        assert_eq!(promotion_multiplier(&promotions, end), None);
     }
 
     #[test]

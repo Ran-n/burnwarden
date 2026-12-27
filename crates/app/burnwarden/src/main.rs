@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/25 01:33:06.574631
++ Revised: 	2026/12/27 20:21:28.924712
 */
 
 //! burnwarden: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -32,8 +32,12 @@ use std::sync::Arc;
 use cli::Command;
 
 fn main() -> ExitCode {
-    desktop::attach_parent_console();
-    let command = match cli::parse(std::env::args().skip(1)) {
+    let parsed = cli::parse(std::env::args().skip(1));
+    // Never for the window: Windows ends every program attached to a terminal when it closes.
+    if !matches!(parsed, Ok(Command::Gui(_))) {
+        desktop::attach_parent_console();
+    }
+    let command = match parsed {
         Ok(command) => command,
         Err(message) => {
             eprintln!("{message}\n\n{}", cli::HELP);

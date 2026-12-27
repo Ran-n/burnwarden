@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/22 19:55:58.729775
++ Revised: 	2026/12/27 20:21:32.681447
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
@@ -13,8 +13,8 @@ use settings::Language;
 use ui::{Text, bar_button, format_decimal, on_problem_bar, tr, tr_with};
 use update::{Progress, Status};
 
-use crate::words::problem_line;
-use crate::{Phase, Stage, Updater};
+use crate::words::{problem_line, release_page};
+use crate::{Phase, Problem, Stage, Updater};
 
 /// The bar's height with one line; its buttons take most of it.
 const BAR_HEIGHT: f32 = 32.;
@@ -40,7 +40,7 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> Option
             .text_xs()
             .bg(background)
             .text_color(foreground)
-            .child(div().flex_1().min_w_0().child(message))
+            .child(div().flex_1().min_w_0().child(ui::read("update-message", message)))
             .child(div().flex().items_center().gap_2().children(buttons))
             .into_any_element(),
     )
@@ -73,7 +73,7 @@ fn content(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<Co
         },
         (Phase::Idle, Some(problem), _) => Content {
             message: problem_line(language, problem, &state.services.program.display().to_string()),
-            buttons: vec![close_problem(updater, language, cx)],
+            buttons: problem_buttons(updater, problem, language, cx),
             is_problem: true,
         },
         (Phase::Idle, None, Some(Status::Available(offer))) if !state.is_dismissed(&offer.release.version) => {
@@ -132,6 +132,19 @@ fn close_offer(updater: &Entity<Updater>, language: Language, version: &semver::
         .tooltip(tr(language, Text::Dismiss))
         .accessibility_label(tr(language, Text::Dismiss))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.dismiss_offer(version.clone(), cx)))
+        .into_any_element()
+}
+
+/// The release page where the problem's sentence sends there, then the X.
+fn problem_buttons(updater: &Entity<Updater>, problem: &Problem, language: Language, cx: &App) -> Vec<AnyElement> {
+    let page = release_page(problem).map(|page| open_page(page, language, cx));
+    page.into_iter().chain([close_problem(updater, language, cx)]).collect()
+}
+
+fn open_page(page: &str, language: Language, cx: &App) -> AnyElement {
+    let page = page.to_owned();
+    on_problem_bar(bar_button("update-page", tr(language, Text::UpdateOpenPage)), cx)
+        .on_click(move |_, _, cx| cx.open_url(&page))
         .into_any_element()
 }
 

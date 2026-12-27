@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/22 10:24:40.957151
-+ Revised: 	2026/12/22 18:34:17.283554
++ Revised: 	2026/12/27 20:21:31.090628
 */
 
 //! The free reset at hand, with a button to where it is used: on the Resets tab, and on the Usage
@@ -57,5 +57,5 @@ fn row(text: String) -> gpui_kit::Div {
         .justify_between()
         .gap_2()
         .text_xs()
-        .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(text))
+        .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).child(ui::read("reset-offer", text)))
 }

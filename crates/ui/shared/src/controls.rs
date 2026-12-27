@@ -1,14 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.357269
-+ Revised: 	2026/12/22 19:55:58.535831
++ Revised: 	2026/12/27 20:21:32.382889
 */
 
 //! Small building blocks used by several screens.
 
 use gpui_kit::component::button::{Button, ButtonCustomVariant, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Sizable};
-use gpui_kit::{AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui_kit::{AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, Text, div, px};
+
+/// Text a screen reader reads: GPUI gives a plain string none of its own. `id` names it among its
+/// neighbours, and stays the same while a figure changes.
+pub fn read(id: impl Into<SharedString>, text: impl Into<SharedString>) -> Text {
+    Text::new(id.into().into(), text.into())
+}
 
 /// The height of [`bar_button`], for a line that keeps its height with or without one.
 pub const BAR_BUTTON_HEIGHT: f32 = 24.;
@@ -42,7 +48,17 @@ pub fn on_problem_bar(button: Button, cx: &App) -> Button {
 
 /// A heading over a block of content.
 pub fn section_title(title: impl Into<SharedString>, cx: &App) -> Div {
-    div().text_sm().font_weight(gpui_kit::FontWeight::SEMIBOLD).text_color(cx.theme().foreground).child(title.into())
+    div()
+        .text_sm()
+        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+        .text_color(cx.theme().foreground)
+        .child(own_words(title))
+}
+
+/// Text that is its own name: words said once in their block.
+fn own_words(text: impl Into<SharedString>) -> Text {
+    let text = text.into();
+    read(text.clone(), text)
 }
 
 /// A group of a page: a softly raised panel in the theme's panel colour.
@@ -82,5 +98,5 @@ pub fn empty_state(message: impl Into<SharedString>, cx: &App) -> Div {
         .p_6()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
-        .child(message.into())
+        .child(own_words(message))
 }

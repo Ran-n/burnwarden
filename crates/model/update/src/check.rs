@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.279300
-+ Revised: 	2026/12/22 19:55:47.009416
++ Revised: 	2026/12/27 20:21:29.408371
 */
 
 //! Asking every source at once and deciding what, if anything, to offer.
@@ -152,10 +152,10 @@ pub fn decide(
         return Status::Failed(tally.reasons);
     }
     let is_skipped = |version: &Version| skipped.is_some_and(|skipped| version <= skipped);
-    if let Some(offer) = tally.complete {
-        let version = &offer.release.version;
-        return if is_skipped(version) { Status::Skipped(version.clone()) } else { Status::Available(Box::new(offer)) };
+    if let Some(offer) = tally.complete.filter(|offer| !is_skipped(&offer.release.version)) {
+        return Status::Available(Box::new(offer));
     }
+    // Also with a skipped one complete: a newer one may still be going up on the other forge.
     match tally.newest_offered {
         Some(version) if is_skipped(&version) => Status::Skipped(version),
         Some(version) => Status::NoBuild(version),

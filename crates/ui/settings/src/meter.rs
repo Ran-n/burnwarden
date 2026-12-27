@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.185717
-+ Revised: 	2026/12/20 01:09:48.840522
++ Revised: 	2026/12/27 20:21:32.219246
 */
 
 //! Settings › General, the usage part: how often to refresh, staying on top, the weekly breakdown.
@@ -18,12 +18,13 @@ use crate::SettingsView;
 /// The intervals offered, in minutes; all inside `usage::REFRESH_MINUTES_RANGE`.
 pub const REFRESH_CHOICES: [u32; 4] = [5, 15, 30, 60];
 
-pub fn refresh(view: &SettingsView, cx: &mut Context<SettingsView>) -> AnyElement {
+pub fn refresh(view: &SettingsView, language: Language, cx: &mut Context<SettingsView>) -> AnyElement {
     let current = shown_choice(view.session.read(cx).settings().meter.refresh_minutes);
     let buttons = REFRESH_CHOICES.map(|minutes| {
         let session = view.session.clone();
         Button::new(("refresh-every", minutes as usize))
             .label(minutes.to_string())
+            .accessibility_label(format!("{}: {minutes}", tr(language, Text::RefreshEvery)))
             .selected(current == minutes)
             .on_click(move |_, _, cx| {
                 session.update(cx, |session, cx| session.update_settings(|s| s.meter.refresh_minutes = minutes, cx));

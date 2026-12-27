@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/22 14:29:14.892827
++ Revised: 	2026/12/27 20:21:31.220418
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
 //! tab with nothing to show says so instead of standing empty.
 
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Styled, div};
+use gpui_kit::{AnyElement, App, InteractiveElement, IntoElement, ParentElement, Styled, div};
 use session::Clock;
 use settings::{Language, Page};
 use ui::{Text, empty_state, side_by_side, tr};
@@ -50,7 +50,10 @@ fn usage(figures: Figures, offer: Option<AnyElement>, cx: &App) -> Vec<AnyElemen
     if let Some(lockout) = usage::lockout(report) {
         blocks.push(locked::render(figures, lockout, offer, cx));
     } else if !report.limits.is_empty() {
-        let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
+        let gauges = report.limits.iter().enumerate().map(|(tile, limit)| {
+            // Named, so the same text in two tiles is two texts for a screen reader.
+            sections::limit(language, limit, clock.now(), cx).id(("limit", tile))
+        });
         let row = div().flex().flex_wrap().gap_2().children(gauges);
         blocks.push(sections::group(cx).flex_1().justify_center().child(row).into_any_element());
     } else if account.is_none() {

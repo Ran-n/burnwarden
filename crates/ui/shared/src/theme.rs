@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.544522
-+ Revised: 	2026/12/22 19:55:58.696359
++ Revised: 	2026/12/27 20:21:32.630646
 */
 
 //! The app's look: its own light and dark palettes (`assets/theme/burnwarden.json`, drawn from
@@ -132,6 +132,13 @@ mod tests {
         assert!(contrast(light("warning.background"), WHITE) >= 4.5);
         for key in ["warning.background", "success.background"] {
             assert!(contrast(dark(key), dark("background")) >= 4.5, "{key}");
+        }
+    }
+
+    #[test]
+    fn a_switch_that_is_off_reaches_non_text_contrast_in_both_schemes() {
+        for (scheme, key) in [(light as fn(&str) -> _, "light"), (dark, "dark")] {
+            assert!(contrast(scheme("switch.background"), scheme("background")) >= 3., "{key}");
         }
     }
 

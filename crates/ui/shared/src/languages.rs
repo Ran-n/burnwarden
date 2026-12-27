@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 13:40:54.489446
-+ Revised: 	2026/12/27 14:08:33.939978
++ Revised: 	2026/12/27 20:21:32.516692
 */
 
 //! The one way to change the language: a button with the flag and the name of the one in use, which
@@ -16,7 +16,7 @@ use gpui_kit::component::{ActiveTheme, Sizable};
 use gpui_kit::{Anchor, AnyElement, App, IntoElement, ParentElement, Styled, Window, div, px, size};
 use settings::Language;
 
-use crate::{Text, VectorPicture, tr};
+use crate::{Text, VectorPicture, read, tr};
 
 /// Every flag is drawn at this size, 3:2 like the drawings.
 const FLAG_WIDTH: f32 = 21.;
@@ -45,7 +45,8 @@ pub fn language_picker(
             Language::ALL.into_iter().fold(menu, |menu, language| {
                 let pick = pick.clone();
                 let item =
-                    PopupMenuItem::element(move |window, cx| flag_and(read_aloud(language), language, window, cx))
+                    // Named for screen readers: the kit's menu gives a drawn item no name of its own.
+                    PopupMenuItem::element(move |window, cx| flag_and(read(language.code(), language.own_name()), language, window, cx))
                         .checked(language == current)
                         .on_click(move |_, _, cx| pick(language, cx));
                 menu.item(item)
@@ -57,12 +58,6 @@ pub fn language_picker(
 /// A language as every list shows it: its flag, then `name`.
 fn flag_and(name: impl IntoElement, language: Language, window: &mut Window, cx: &mut App) -> AnyElement {
     div().flex().items_center().gap_2().child(flag(language, window, cx)).child(name).into_any_element()
-}
-
-/// The language's name for its item in the list. A text with an id is what a screen reader reads: the
-/// kit's menu gives a drawn item no name of its own.
-fn read_aloud(language: Language) -> gpui_kit::Text {
-    gpui_kit::Text::new(language.code().into(), language.own_name().into())
 }
 
 /// The flag in a thin border, so a white one has an edge on a light page.

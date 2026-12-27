@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/22 19:55:49.940309
++ Revised: 	2026/12/27 20:21:30.107046
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -26,7 +26,8 @@ use credits::{credits, money};
 const LOG: &str = "burnwarden::usage";
 
 /// Usage JSON into a report. An error is JSON that isn't an object, one with no field for the
-/// limits at all, or listed limits none of which can be read (a changed answer must not look like an account without limits). A limit field
+/// limits at all, or limits none of which can be read (a changed answer must not look like an
+/// account without limits). A limit field
 /// that is there but null is the service saying "none now", and counts as an answer; a null
 /// `limits` beside the older fields leaves the answer to them.
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
@@ -41,7 +42,13 @@ pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
             }
             limits
         }
-        _ if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => legacy_limits(&root),
+        _ if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => {
+            let limits = legacy_limits(&root);
+            if limits.is_empty() && LEGACY_FIELDS.iter().any(|field| !root[*field].is_null()) {
+                return Err(UsageError::Unreadable("no older-style limit could be read".to_owned()));
+            }
+            limits
+        }
         Some(Value::Null) => Vec::new(),
         _ => return Err(UsageError::Unreadable("the answer has no limits".to_owned())),
     };

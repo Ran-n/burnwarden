@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.157982
-+ Revised: 	2026/12/27 17:28:58.025452
++ Revised: 	2026/12/27 20:21:30.892696
 */
 
 //! Offer, install and restart; skip; settings before a check; cancel and quit mid-download;
@@ -140,10 +140,14 @@ fn skip_version() -> Result<(), String> {
     app.quit().map(drop)
 }
 
+/// Between the pieces of a slow download: a minute in all, so it never ends before a busy computer has
+/// pressed Cancel.
+const SLOW_PIECE: Duration = Duration::from_secs(1);
+
 /// Cancel during a slow download: back to the offer, the partial file deleted, nothing replaced.
 fn cancel_download() -> Result<(), String> {
     let rig = Rig::new("update-cancel")?;
-    rig.forge.route(BINARY, Reply::ok(new_program()).paced(2000, Duration::from_millis(40)));
+    rig.forge.route(BINARY, Reply::ok(new_program()).paced(2000, SLOW_PIECE));
     let mut app = rig.launch()?;
     rig.check_until_offered(&mut app)?;
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
@@ -169,7 +173,7 @@ fn cancel_download() -> Result<(), String> {
 /// Quitting mid-download stops it, deletes it, and exits without replacing anything.
 fn quit_mid_download() -> Result<(), String> {
     let rig = Rig::new("update-quit")?;
-    rig.forge.route(BINARY, Reply::ok(new_program()).paced(2000, Duration::from_millis(40)));
+    rig.forge.route(BINARY, Reply::ok(new_program()).paced(2000, SLOW_PIECE));
     let mut app = rig.launch()?;
     rig.check_until_offered(&mut app)?;
     let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/25 02:35:55.909259
++ Revised: 	2026/12/27 20:21:30.354461
 */
 
 //! What the app needs from Windows: the logon entry, the installed-app record, replacing the
@@ -23,6 +23,7 @@ mod record;
 mod replace;
 mod running_mark;
 mod setup_mark;
+mod shell;
 mod shell_owner;
 mod swap;
 #[cfg(feature = "test-window")]
@@ -42,6 +43,7 @@ pub use record::{Hive, RecordFields, UninstallEntry};
 pub use replace::{replace_program, schedule_removal};
 pub use running_mark::{RUNNING_MUTEX, RunningMark, folder_mutex_name};
 pub use setup_mark::{SETUP_MUTEX, setup_still_running};
+pub use shell::{has_taskbar, open_file};
 pub use shell_owner::runs_as_shell_owner;
 pub use swap::{ASIDE, STAGED, StdOps, SwapOps, sibling, swap_in};
 pub use window::{

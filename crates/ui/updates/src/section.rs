@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.941098
-+ Revised: 	2026/12/22 18:47:56.418614
++ Revised: 	2026/12/27 20:21:32.897372
 */
 
 //! Settings › Updates: the version, the status line, and the controls (none on a source build).
@@ -17,17 +17,17 @@ use ui::{Text, page_button, tr, tr_with};
 use update::Status;
 
 use crate::stages::cancel_applies;
-use crate::words::{build_label, checked_when, status_line};
+use crate::words::{checked_when, status_line};
 use crate::{AutoCheck, CheckOrigin, Phase, Updater};
 
 pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyElement {
     let state = updater.read(cx);
     let muted = cx.theme().muted_foreground;
-    let version = div().text_sm().child(build_label(language, state.services.build));
+    let version = div().text_sm().child(ui::read("version", state.version_line(language)));
     let column = div().flex().flex_col().gap_2().child(version);
     if state.is_source_build() {
         let line = status_line(language, Some(&Status::SourceBuild), "");
-        return column.child(div().text_sm().text_color(muted).child(line)).into_any_element();
+        return column.child(div().text_sm().text_color(muted).child(ui::read("update-line", line))).into_any_element();
     }
     let session = state.session.read(cx);
     let preferences = session.settings().updates.clone();
@@ -38,7 +38,7 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyEle
         if is_unchecked { tr(language, Text::UpdateNotChecked).to_owned() } else { line(state, language, &checked) };
     let toggler = updater.clone();
     column
-        .child(div().text_sm().text_color(muted).child(line))
+        .child(div().text_sm().text_color(muted).child(ui::read("update-line", line)))
         .child(
             Switch::new("update-auto")
                 .checked(preferences.check_automatically)
@@ -72,6 +72,8 @@ fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>
     let is_busy = *state.phase() != Phase::Idle;
     let check = check_now(updater, language).disabled(state.is_checking() || is_busy);
     let mut controls = vec![check.into_any_element()];
+    // One this copy has caught up with can't be offered again.
+    let skipped = skipped.filter(|skipped| is_ahead(skipped, &state.services.current));
     controls.extend(skipped.map(|skipped| stop_skipping(updater, language, skipped)));
     if cancel_applies(state.phase()) {
         controls.push(crate::banner::cancel(updater, language));
@@ -79,6 +81,12 @@ fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>
         controls.push(install(updater, language));
     }
     controls
+}
+
+/// Whether the skipped version is newer than the running one; one that isn't a version counts, so it
+/// can be cleared.
+fn is_ahead(skipped: &str, current: &semver::Version) -> bool {
+    semver::Version::parse(skipped).map_or(true, |skipped| skipped > *current)
 }
 
 fn check_now(updater: &Entity<Updater>, language: Language) -> Button {
@@ -102,4 +110,16 @@ fn install(updater: &Entity<Updater>, language: Language) -> AnyElement {
         .primary()
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.update_and_restart(cx)))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_skipped_version_is_left_behind_once_this_one_reaches_it() {
+        let current = semver::Version::new(1, 3, 0);
+        assert!(is_ahead("1.4.0", &current) && is_ahead("odd", &current));
+        assert!(!is_ahead("1.3.0", &current) && !is_ahead("1.2.0", &current));
+    }
 }

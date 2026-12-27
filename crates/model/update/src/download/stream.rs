@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/22 19:55:47.045090
++ Revised: 	2026/12/27 20:21:29.649236
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -12,6 +12,7 @@ use std::sync::atomic::Ordering;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use network::{HttpClient, HttpError};
 use tempfile::NamedTempFile;
 
 use super::{DownloadError, DownloadJob, LOG, Progress, Watch};
@@ -28,8 +29,51 @@ const READ_AHEAD: usize = 4;
 /// Without a declared length, progress is told once per mebibyte.
 const PROGRESS_STEP: u64 = 1024 * 1024;
 
+/// Without the path a temporary file's errors name, which holds the user's name: this is logged.
 fn disk(error: std::io::Error) -> DownloadError {
-    DownloadError::Disk(error.to_string())
+    DownloadError::Disk(match error.raw_os_error() {
+        Some(_) => error.to_string(),
+        None => error.kind().to_string(),
+    })
+}
+
+/// How often a wait on the network looks at Cancel.
+const LOOK_EVERY: Duration = Duration::from_millis(250);
+
+/// One request, on a thread of its own, so a server that accepts it and never answers can't hold up
+/// Cancel or outlast the stall limit. A request given up is left to the transport's overall limit, as
+/// a blocked read is (`read_in_background`).
+pub(super) fn ask<T: Send + 'static>(
+    job: DownloadJob<'_>,
+    watch: Watch<'_>,
+    request: impl FnOnce(&dyn HttpClient) -> Result<T, HttpError> + Send + 'static,
+) -> Result<T, DownloadError> {
+    let (sender, receiver) = mpsc::sync_channel(1);
+    let http = job.http.clone();
+    let asking = std::thread::Builder::new().name("burnwarden-update-ask".to_owned()).spawn(move || {
+        if sender.send(request(&*http)).is_err() {
+            tracing::debug!(target: LOG, "an answer came after its request was given up");
+        }
+    });
+    if let Err(error) = asking {
+        tracing::error!(target: LOG, %error, "could not start a download request");
+        return Err(DownloadError::Interrupted);
+    }
+    let started = Instant::now();
+    loop {
+        if watch.cancel.load(Ordering::SeqCst) {
+            return Err(DownloadError::Cancelled);
+        }
+        let Some(left) = watch.limits.stall.checked_sub(started.elapsed()) else {
+            tracing::warn!(target: LOG, "the server didn't answer a download request");
+            return Err(DownloadError::Stalled);
+        };
+        match receiver.recv_timeout(left.min(LOOK_EVERY)) {
+            Ok(answer) => return Ok(answer?),
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => return Err(DownloadError::Interrupted),
+        }
+    }
 }
 
 pub(super) fn stream(
@@ -38,7 +82,8 @@ pub(super) fn stream(
     progress: &mut dyn FnMut(Progress),
 ) -> Result<(NamedTempFile, Digests), DownloadError> {
     let (folder, limits) = (job.folder, watch.limits);
-    let body = job.http.open(&job.offer.binary.url, "application/octet-stream")?;
+    let url = job.offer.binary.url.clone();
+    let body = ask(job, watch, move |http| http.open(&url, "application/octet-stream"))?;
     if body.length.is_some_and(|length| length > limits.max_bytes) {
         return Err(DownloadError::TooLarge);
     }
@@ -77,7 +122,7 @@ fn copy(
         }
         let left = limits.total.checked_sub(started.elapsed()).ok_or(DownloadError::TookTooLong)?;
         // A short wait keeps Cancel quick; a stall is measured from the last data.
-        match chunks.recv_timeout(left.min(Duration::from_millis(250))) {
+        match chunks.recv_timeout(left.min(LOOK_EVERY)) {
             Ok(chunk) => {
                 // The cause is logged here: the user sees only "didn't arrive whole" (Truncated).
                 let chunk = chunk.map_err(|error| {
@@ -188,6 +233,14 @@ mod tests {
             Ok(())
         })?;
         Ok(body)
+    }
+
+    #[test]
+    fn a_disk_error_never_names_the_folder() {
+        let folder = tempfile::tempdir().unwrap().path().join("gone");
+        let error = tempfile::Builder::new().tempfile_in(&folder).map_err(disk).unwrap_err();
+        let DownloadError::Disk(reason) = error else { panic!("{error:?}") };
+        assert!(!reason.is_empty() && !reason.contains("gone"), "{reason}");
     }
 
     #[test]

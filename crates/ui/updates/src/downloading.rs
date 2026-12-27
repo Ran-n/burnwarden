@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/15 20:03:12.296516
++ Revised: 	2026/12/27 20:21:32.731626
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -56,7 +56,7 @@ impl Updater {
             let mut progress = move |step| worker::tell(&report, Event::Progress(step));
             let keys = services.keys.clone();
             let folder = services.download_folder.clone();
-            let job = DownloadJob { http: &*http, offer: &job, keys: &keys, folder: &folder };
+            let job = DownloadJob { http: &http, offer: &job, keys: &keys, folder: &folder };
             let result = download(job, Watch { limits: Limits::default(), cancel: &cancel }, &mut progress)
                 .map_err(Failure::Download)
                 .and_then(|file| {

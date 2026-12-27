@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.029669
-+ Revised: 	2026/12/20 00:23:23.500711
++ Revised: 	2026/12/27 20:21:33.002345
 */
 
 //! Every updater sentence about the status, translated, built from typed reasons (never raw error
@@ -12,17 +12,17 @@ use settings::Language;
 use ui::{Text, format_moment, http_reason, tr, tr_with};
 use update::{Build, ReleaseError, Status, Target};
 
-pub(crate) use problems::problem_line;
+pub(crate) use problems::{problem_line, release_page};
 
 mod problems;
 
 /// "Version 1.2.3 · Windows x86-64 release" or "… · Built from source".
-pub fn build_label(language: Language, build: Build) -> String {
+pub(crate) fn build_label(language: Language, build: Build, version: &str) -> String {
     let kind = match build {
         Build::Release(target) => tr_with(language, Text::UpdateReleaseBuild, &[target_name(target)]),
         Build::Source => tr(language, Text::BuildFromSource).to_owned(),
     };
-    tr_with(language, Text::UpdateVersion, &[env!("CARGO_PKG_VERSION"), &kind])
+    tr_with(language, Text::UpdateVersion, &[version, &kind])
 }
 
 fn target_name(target: Target) -> &'static str {
@@ -116,7 +116,8 @@ mod tests {
     fn a_source_build_says_how_to_update() {
         assert!(status_line(Language::English, Some(&Status::SourceBuild), "").contains("git pull"));
         assert!(
-            build_label(Language::English, Build::Release(Target::WindowsX86_64)).ends_with("Windows x86-64 release")
+            build_label(Language::English, Build::Release(Target::WindowsX86_64), "1.2.3")
+                .ends_with("Windows x86-64 release")
         );
     }
 }

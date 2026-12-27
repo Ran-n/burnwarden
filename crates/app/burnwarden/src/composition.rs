@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/22 18:25:09.487768
++ Revised: 	2026/12/27 20:21:28.815525
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -46,7 +46,15 @@ pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
     let store: Arc<dyn SettingsStore> =
         if notice == Some(Notice::SettingsUnreadable) { Arc::new(LeftAlone) } else { settings_file };
     let (usage, promotions) = usage_source()?;
-    let services = Services { logon: crate::logon::sync(), settings: store, usage, promotions, clock: clock() };
+    let services = Services {
+        logon: crate::logon::sync(),
+        settings: store,
+        usage,
+        promotions,
+        clock: clock(),
+        licences_file: paths.licences.clone(),
+        open_file: desktop::open_file,
+    };
     Ok(Wiring { services, settings, notice })
 }
 

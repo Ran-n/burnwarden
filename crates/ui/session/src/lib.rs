@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/22 19:55:58.029500
++ Revised: 	2026/12/27 20:21:31.503706
 */
 
 //! The running app's state, shared by every screen.
@@ -12,12 +12,14 @@
 
 mod clock;
 mod hiding;
+mod licences;
 mod meter;
 mod notice;
 mod preferences;
 mod promotions;
 mod save_order;
 mod services;
+mod wall_timer;
 
 use gpui_kit::{Context, Task};
 use settings::{Language, Settings};

@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.430609
-#+ Revised: 	2026/12/21 17:40:54.004494
+#+ Revised: 	2026/12/27 20:21:30.540353
 # ------------------------------------------------------------------------------
 
 [package]
@@ -44,7 +44,6 @@ update.workspace = true
 test_forge.workspace = true
 semver.workspace = true
 serde_json.workspace = true
-chrono.workspace = true
 png.workspace = true
 base64.workspace = true
 

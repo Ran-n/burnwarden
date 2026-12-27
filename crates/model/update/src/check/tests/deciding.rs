@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.189001
-+ Revised: 	2026/12/21 17:10:51.475971
++ Revised: 	2026/12/27 20:21:29.483291
 */
 
 use proptest::prelude::*;
@@ -57,6 +57,14 @@ fn a_missing_file_means_no_build() {
 #[test]
 fn an_older_format_signature_alone_is_no_build() {
     assert_eq!(decide_one("1.0.0", Ok(release("1.1.0", "gh", &[".minisig"]))), Status::NoBuild(version("1.1.0")));
+}
+
+#[test]
+fn a_skipped_version_never_hides_a_newer_one_still_going_up() {
+    let skip = version("1.1.0");
+    let going_up = release("1.2.0", "gh", &[".minisig"]);
+    let answers = vec![("GitHub".to_owned(), Ok(going_up)), ("GitLab".to_owned(), Ok(release("1.1.0", "gl", &[])))];
+    assert_eq!(decide(PORTABLE, &version("1.0.0"), Some(&skip), answers), Status::NoBuild(version("1.2.0")));
 }
 
 #[test]

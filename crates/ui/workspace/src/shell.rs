@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/22 19:55:58.926905
++ Revised: 	2026/12/27 20:21:33.297932
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -95,7 +95,9 @@ impl Workspace {
             meter_ui::problem_banner(session, cx)
         } else {
             let refused = session.has_logon_failed();
-            refused.then(|| problem_bar(cx).child(tr(language, Text::LogonFailed)).into_any_element())
+            refused.then(|| {
+                problem_bar(cx).child(ui::read("logon-failed", tr(language, Text::LogonFailed))).into_any_element()
+            })
         };
         let app = notice_bar::render(self, cx);
         let update = updates_ui::banner(&self.updater, language, cx);

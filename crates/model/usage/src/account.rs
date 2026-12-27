@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/20 00:23:16.516089
++ Revised: 	2026/12/27 20:21:29.878904
 */
 
 //! Who is signed in and on which plan.
@@ -72,9 +72,10 @@ pub struct Account {
 
 impl Account {
     /// A partial read keeps, for the parts it missed, what the last read had, and is whole again
-    /// when that fills them; a whole one stands as it is.
+    /// when that fills them; a whole one stands as it is, and so does another person's.
     pub fn with_missing_parts_from(self, last: Option<Account>) -> Account {
-        let Some(last_org) = last.and_then(|last| last.api_org).filter(|_| self.is_partial) else { return self };
+        let last = last.filter(|last| self.is_partial && last.email == self.email);
+        let Some(last_org) = last.and_then(|last| last.api_org) else { return self };
         let api_org = match self.api_org {
             None => Some(last_org),
             Some(org) if org.balance.is_none() && org.uuid == last_org.uuid => {
@@ -132,6 +133,14 @@ mod tests {
         assert_eq!((filled.api_org, filled.is_partial), (Some(org("a", Some(500))), false));
         let no_balance = Account { api_org: Some(org("a", None)), is_partial: true, ..Account::default() };
         assert_eq!(no_balance.with_missing_parts_from(Some(last.clone())).api_org, Some(org("a", Some(500))));
+    }
+
+    #[test]
+    fn another_persons_account_lends_nothing() {
+        let person = |email: &str| Account { email: Some(email.to_owned()), ..Account::default() };
+        let last = Account { api_org: Some(org("a", Some(500))), ..person("one@example.com") };
+        let next = Account { is_partial: true, ..person("two@example.com") }.with_missing_parts_from(Some(last));
+        assert_eq!((next.api_org, next.is_partial), (None, true));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/22 23:27:07.715962
++ Revised: 	2026/12/27 20:21:30.840216
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -21,7 +21,7 @@ pub const MINIMUM: (u32, u32) = (440, 276);
 const MIN_CONTRAST: f64 = 4.5;
 
 /// Each tab by its baseline name and the settings that open it.
-fn tabs() -> [(&'static str, Value); 8] {
+fn tabs() -> [(&'static str, Value); 7] {
     [
         ("meter", json!({"page":"meter"})),
         ("credits", json!({"page":"credits"})),
@@ -30,7 +30,6 @@ fn tabs() -> [(&'static str, Value); 8] {
         ("settings", json!({"page":"settings","settings_tab":"general"})),
         ("settings-updates", json!({"page":"settings","settings_tab":"updates"})),
         ("settings-about", json!({"page":"settings","settings_tab":"about"})),
-        ("settings-licence", json!({"page":"settings","settings_tab":"licence"})),
     ]
 }
 
@@ -73,6 +72,7 @@ fn merged(base: &Value, more: Value) -> Value {
 fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u32)) -> Result<(), String> {
     let app = shared.app();
     let theme = settings["theme"].as_str().unwrap_or("light").to_owned();
+    let language = settings["language"].clone();
     app.show(settings, size)?;
     let state = app.state()?;
     let colors = Colors::from_state(&state)?;
@@ -80,6 +80,9 @@ fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u3
     let scale = state["window"]["scale"].as_f64().unwrap_or(1.);
     let expected = ((f64::from(size.0) * scale).round() as u32, (f64::from(size.1) * scale).round() as u32);
     let result = (|| {
+        if state["settings"]["language"] != language {
+            return Err(format!("the app is in {}, not {language}", state["settings"]["language"]));
+        }
         if (image.width, image.height) != expected {
             return Err(format!("the window is {}x{}, not {}x{}", image.width, image.height, expected.0, expected.1));
         }

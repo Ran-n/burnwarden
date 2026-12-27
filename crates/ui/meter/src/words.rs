@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/22 18:25:10.998708
++ Revised: 	2026/12/27 20:21:31.371383
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -97,14 +97,8 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
             tr_with(language, Text::CreditsOffReason, &[tr(language, Text::CreditsReasonOutOfCredits)])
         }
         // A reason this version has no words for: the service's code would be English in every
-        // language, so it says only "off" and leaves the code to the log.
-        Some(other) => {
-            tracing::info!(
-                target: "burnwarden::meter", reason = other, "credits are off for a reason with no words yet"
-            );
-            tr(language, Text::CreditsOff).to_owned()
-        }
-        None => tr(language, Text::CreditsOff).to_owned(),
+        // language, so it says only "off"; the session logs the code when the figures arrive.
+        Some(_) | None => tr(language, Text::CreditsOff).to_owned(),
     }
 }
 

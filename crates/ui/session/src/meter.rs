@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/22 18:25:11.062458
++ Revised: 	2026/12/27 20:21:31.641346
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -13,7 +13,7 @@ use chrono::{DateTime, Utc};
 use gpui_kit::{AppContext, Context};
 use usage::{Account, UsageError, UsageReport};
 
-use crate::Session;
+use crate::{Session, wall_timer};
 
 const LOG: &str = "burnwarden::meter";
 
@@ -49,6 +49,43 @@ pub struct MeterState {
 const QUIET_REFUSALS: u32 = 1;
 
 impl MeterState {
+    /// Before another sign-in's account is taken: its reads start their own count of misses, and when
+    /// its account wasn't read the one shown goes, since it may be another person's.
+    fn meet_new_sign_in(&mut self, account: Option<&Result<Account, UsageError>>) {
+        self.account_misses_in_a_row = 0;
+        if !matches!(account, Some(Ok(_))) {
+            self.account = None;
+        }
+    }
+
+    /// Keeps a fresh account read, filled from the last one where it missed a part; a failed one
+    /// leaves the last shown.
+    fn take_account(&mut self, account: Option<Result<Account, UsageError>>) {
+        match account {
+            Some(Ok(account)) => {
+                if account.is_partial {
+                    tracing::info!(target: LOG, "part of the account not read; the last values stay for it");
+                }
+                let account = account.with_missing_parts_from(self.account.take());
+                self.account_misses_in_a_row = if account.is_partial { self.account_misses_in_a_row + 1 } else { 0 };
+                self.account = Some(account);
+                self.account_problem = None;
+            }
+            Some(Err(error)) => {
+                tracing::warn!(target: LOG, %error, "account not read; the last one stays shown");
+                // A service asking to slow down gets no quick retry while an account is shown: only the
+                // regular reads ask.
+                self.account_misses_in_a_row = if error == UsageError::RateLimited && self.account.is_some() {
+                    ACCOUNT_RETRIES
+                } else {
+                    self.account_misses_in_a_row + 1
+                };
+                self.account_problem = Some(error);
+            }
+            None => {}
+        }
+    }
+
     /// The usage problem worth showing: every one but a lone refusal while figures are shown.
     pub fn shown_problem(&self) -> Option<&UsageError> {
         let is_lone_refusal = self.problem == Some(UsageError::RateLimited)
@@ -84,6 +121,8 @@ fn needs_account(meter: &MeterState) -> bool {
 
 /// One refresh's results, carried back to the UI thread.
 struct Fetched {
+    /// The usage came with another sign-in than the account shown, which may be another person's.
+    is_new_sign_in: bool,
     report: Result<UsageReport, UsageError>,
     account: Option<Result<Account, UsageError>>,
 }
@@ -124,8 +163,9 @@ impl Session {
             let fetched = cx
                 .background_spawn(async move {
                     let report = source.usage();
-                    let account = (report.is_ok() && wants_account).then(|| source.account());
-                    Fetched { report, account }
+                    let is_new_sign_in = report.is_ok() && source.has_new_sign_in();
+                    let account = (report.is_ok() && (wants_account || is_new_sign_in)).then(|| source.account());
+                    Fetched { is_new_sign_in, report, account }
                 })
                 .await;
             if this.update(cx, |session, cx| session.finish_refresh(fetched, cx)).is_err() {
@@ -140,7 +180,8 @@ impl Session {
         self.meter.refreshes += 1;
         match fetched.report {
             Ok(report) => {
-                tracing::info!(target: LOG, limits = report.limits.len(), "usage updated");
+                let credits_off = report.credits.as_ref().and_then(|credits| credits.disabled_reason.as_deref());
+                tracing::info!(target: LOG, limits = report.limits.len(), credits_off, "usage updated");
                 self.meter.report = Some(report);
                 self.meter.updated_at = Some(self.now());
                 self.meter.problem = None;
@@ -153,37 +194,12 @@ impl Session {
                 self.meter.problem = Some(error);
             }
         }
-        self.take_account(fetched.account);
+        if fetched.is_new_sign_in {
+            self.meter.meet_new_sign_in(fetched.account.as_ref());
+        }
+        self.meter.take_account(fetched.account);
         self.schedule_refresh(cx);
         cx.notify();
-    }
-
-    /// Keeps a fresh account read, filled from the last one where it missed a part; a failed one
-    /// leaves the last shown.
-    fn take_account(&mut self, account: Option<Result<Account, UsageError>>) {
-        match account {
-            Some(Ok(account)) => {
-                if account.is_partial {
-                    tracing::info!(target: LOG, "part of the account not read; the last values stay for it");
-                }
-                let account = account.with_missing_parts_from(self.meter.account.take());
-                self.meter.account_misses_in_a_row =
-                    if account.is_partial { self.meter.account_misses_in_a_row + 1 } else { 0 };
-                self.meter.account = Some(account);
-                self.meter.account_problem = None;
-            }
-            Some(Err(error)) => {
-                tracing::warn!(target: LOG, %error, "account not read; the last one stays shown");
-                // A service asking to slow down gets no quick retry: only the regular reads ask.
-                self.meter.account_misses_in_a_row = if error == UsageError::RateLimited {
-                    ACCOUNT_RETRIES
-                } else {
-                    self.meter.account_misses_in_a_row + 1
-                };
-                self.meter.account_problem = Some(error);
-            }
-            None => {}
-        }
     }
 
     /// Sets the next automatic refresh from the chosen interval and the back-off.
@@ -200,7 +216,7 @@ impl Session {
         self.meter.waiting_until = refusal_wait_ends(self.meter.problem.as_ref(), self.now(), wait);
         tracing::debug!(target: LOG, seconds = wait.as_secs(), "next refresh scheduled");
         self.refresh_timer = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(wait).await;
+            wall_timer::wait(wait, cx).await;
             if this.update(cx, |session, cx| session.refresh(cx)).is_err() {
                 tracing::debug!(target: LOG, "session closed before its refresh");
             }
@@ -280,6 +296,17 @@ mod tests {
         let mut meter = with_account(1);
         meter.account = meter.account.map(|account| usage::Account { is_partial: true, ..account });
         assert!(needs_account(&meter));
+    }
+
+    #[test]
+    fn another_sign_in_never_leaves_the_last_persons_account_shown() {
+        let mut meter = MeterState { account_misses_in_a_row: ACCOUNT_RETRIES, ..with_account(3) };
+        let refused = Some(Err(UsageError::RateLimited));
+        meter.meet_new_sign_in(refused.as_ref());
+        meter.take_account(refused);
+        assert_eq!(meter.account, None);
+        assert!(needs_account(&meter), "its own account is asked again on the next refresh");
+        assert_eq!(meter.shown_account_problem(), Some(&UsageError::RateLimited));
     }
 
     #[test]

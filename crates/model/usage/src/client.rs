@@ -1,15 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/22 19:55:49.680093
++ Revised: 	2026/12/27 20:21:29.944405
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
 
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use network::{HttpClient, HttpError, HttpPost};
-use sign_in::{ReadSignIn, SignIn, SignInError};
+use sign_in::{AccessToken, ReadSignIn, SignIn, SignInError};
 
 use crate::{
     Account, LinkedOrg, Money, UsageError, UsageReport, UsageSource, parse_linked_org, parse_prepaid_balance,
@@ -43,12 +43,26 @@ pub struct AnthropicUsage {
     base: String,
     sign_in: Arc<dyn ReadSignIn>,
     http: Arc<dyn HttpClient>,
+    used: Mutex<UsedSignIns>,
+}
+
+/// The sign-ins last sent, to notice another one. Kept in memory only.
+#[derive(Default)]
+struct UsedSignIns {
+    last: Option<AccessToken>,
+    /// The one the account was last asked with, whether or not it answered.
+    for_account: Option<AccessToken>,
 }
 
 impl AnthropicUsage {
     /// `base` is [`API_BASE`] except in tests, which point it at a local server.
     pub fn new(base: impl Into<String>, sign_in: Arc<dyn ReadSignIn>, http: Arc<dyn HttpClient>) -> Self {
-        Self { base: base.into(), sign_in, http }
+        Self { base: base.into(), sign_in, http, used: Mutex::default() }
+    }
+
+    /// The sign-ins last sent; plain values, so a panic elsewhere leaves them usable.
+    fn used(&self) -> std::sync::MutexGuard<'_, UsedSignIns> {
+        self.used.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// GETs `path` with the sign-in.
@@ -116,6 +130,7 @@ impl AnthropicUsage {
         if sign_in.has_expired(chrono::Utc::now()) {
             return Err(UsageError::SignInExpired);
         }
+        self.used().last = Some(sign_in.token.clone());
         Ok(sign_in)
     }
 }
@@ -182,9 +197,19 @@ impl UsageSource for AnthropicUsage {
     /// The profile, plus the linked API organisation and its balance; without those the account
     /// still shows.
     fn account(&self) -> Result<Account, UsageError> {
-        let account = parse_profile(&self.get(PROFILE_PATH)?)?;
+        let profile = self.get(PROFILE_PATH);
+        {
+            let mut used = self.used();
+            used.for_account = used.last.clone();
+        }
+        let account = parse_profile(&profile?)?;
         let (api_org, is_partial) = self.linked_org();
         Ok(Account { api_org, is_partial, ..account })
+    }
+
+    fn has_new_sign_in(&self) -> bool {
+        let used = self.used();
+        used.last != used.for_account
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:10:48.947728
-+ Revised: 	2026/12/25 01:33:06.689013
++ Revised: 	2026/12/27 20:21:29.116822
 */
 
 //! Finishing an update an older version made. Up to 0.5.0 the updater swapped only the program,
@@ -68,7 +68,7 @@ fn fetch_and_keep(services: &UpdateServices, setup: &RunSetup) -> Result<(), Str
     let offer = update::own_release(want, &services.current, &sources)
         .ok_or_else(|| "no source has this version's installer".to_owned())?;
     let http = (services.http_for)(Purpose::Download).map_err(|error| error.to_string())?;
-    let job = DownloadJob { http: &*http, offer: &offer, keys: &services.keys, folder: &services.download_folder };
+    let job = DownloadJob { http: &http, offer: &offer, keys: &services.keys, folder: &services.download_folder };
     let never = AtomicBool::new(false);
     let file = update::download(job, Watch { limits: Limits::default(), cancel: &never }, &mut |_| {})
         .map_err(|error| error.to_string())?;

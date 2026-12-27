@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.433634
-+ Revised: 	2026/12/20 00:23:15.119938
++ Revised: 	2026/12/27 20:21:28.999528
 */
 
 //! Where the app keeps its files: under Breren's folder in the user's data and config folders.
@@ -31,6 +31,8 @@ pub struct AppPaths {
     pub logs: PathBuf,
     /// Throwaway files: update downloads.
     pub cache: PathBuf,
+    /// The libraries' licences, written when the user opens them.
+    pub licences: PathBuf,
     /// Held by the one running copy.
     pub lock: PathBuf,
     /// What moving claudemeter's folders did, for the log once it is up (`log_adopted`).
@@ -66,6 +68,7 @@ impl AppPaths {
             settings: config.join("settings.json"),
             logs: data.join("logs"),
             cache: data.join("cache"),
+            licences: data.join("third-party-licences.txt"),
             lock: data.join("burnwarden.lock"),
             adopted: Vec::new(),
         }

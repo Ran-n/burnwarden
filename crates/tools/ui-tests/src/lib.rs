@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.682721
-+ Revised: 	2026/12/22 18:25:10.472126
++ Revised: 	2026/12/27 20:21:30.645181
 */
 
 //! The rendered UI test harness: the real app in its test-driver mode, on the stand-in usage, in
@@ -9,7 +9,7 @@
 //! and clicked with posted messages.
 
 pub mod app;
-mod fresh;
+pub mod fresh;
 pub mod home;
 pub mod image;
 pub mod layout;

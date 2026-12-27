@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/27 19:12:43.272071
+#+ Revised: 	2026/12/27 20:21:28.454875
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -32,8 +32,6 @@ meter_ui = { package = "burnwarden-ui-meter", path = "crates/ui/meter" }
 settings_ui = { package = "burnwarden-ui-settings", path = "crates/ui/settings" }
 updates_ui = { package = "burnwarden-ui-updates", path = "crates/ui/updates" }
 workspace = { package = "burnwarden-ui-workspace", path = "crates/ui/workspace" }
-sign_tool = { package = "burnwarden-sign", path = "crates/tools/sign" }
-ui_tests = { package = "burnwarden-ui-tests", path = "crates/tools/ui-tests" }
 test_forge = { package = "burnwarden-test-forge", path = "crates/tools/test-forge" }
 
 gpui-kit = "0.10.0"

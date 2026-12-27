@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:30.029503
-#+ Revised: 	2026/12/15 20:03:11.997339
+#+ Revised: 	2026/12/27 20:21:31.945512
 # ------------------------------------------------------------------------------
 
 [package]
@@ -20,7 +20,6 @@ settings.workspace = true
 session.workspace = true
 ui.workspace = true
 updates_ui.workspace = true
-update.workspace = true
 usage.workspace = true
 
 [lints]

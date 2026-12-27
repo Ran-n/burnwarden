@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.234387
-+ Revised: 	2026/12/20 01:09:48.874894
++ Revised: 	2026/12/27 20:21:32.269731
 */
 
 //! Settings › General, the system part: staying in the tray and starting at logon.
@@ -39,7 +39,11 @@ pub fn switches(view: &SettingsView, language: Language, cx: &mut Context<Settin
             starter.update(cx, |session, cx| session.switch_start_at_logon(choice, cx));
         });
     let no_tray = (!has_tray).then(|| {
-        div().text_xs().text_color(cx.theme().muted_foreground).child(tr(language, Text::NoTray)).into_any_element()
+        div()
+            .text_xs()
+            .text_color(cx.theme().muted_foreground)
+            .child(ui::read("no-tray", tr(language, Text::NoTray)))
+            .into_any_element()
     });
     [Some(close_to_tray.into_any_element()), no_tray, Some(logon.into_any_element())].into_iter().flatten().collect()
 }

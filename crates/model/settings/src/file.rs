@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/22 19:55:45.864012
++ Revised: 	2026/12/27 20:21:29.277996
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -58,17 +58,13 @@ impl JsonSettingsFile {
 /// Settings are a few hundred bytes; a file past this isn't ours, and is never read whole.
 const SIZE_LIMIT: u64 = 1024 * 1024;
 
-/// The file's text, or `None` when it is larger than [`SIZE_LIMIT`].
-/// The size is checked before the text is decoded: a cut through a character mustn't read as a
-/// file that can't be read at all.
-fn read_limited(path: &Path) -> std::io::Result<Option<String>> {
+/// The file's bytes, or `None` when it is larger than [`SIZE_LIMIT`]. They aren't decoded here: text
+/// that isn't UTF-8 is a damaged file, not one that can't be read.
+fn read_limited(path: &Path) -> std::io::Result<Option<Vec<u8>>> {
     use std::io::Read;
     let mut bytes = Vec::new();
     std::fs::File::open(path)?.take(SIZE_LIMIT + 1).read_to_end(&mut bytes)?;
-    if bytes.len() as u64 > SIZE_LIMIT {
-        return Ok(None);
-    }
-    String::from_utf8(bytes).map(Some).map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))
+    Ok((bytes.len() as u64 <= SIZE_LIMIT).then_some(bytes))
 }
 
 /// Deletes a `.partial` left by a failed save. Its absence is the normal case; any other failure
@@ -85,8 +81,8 @@ fn discard_partial(partial: &Path) {
 
 impl SettingsStore for JsonSettingsFile {
     fn load(&self) -> Result<Settings, SettingsError> {
-        let text = match read_limited(&self.path) {
-            Ok(Some(text)) => text,
+        let bytes = match read_limited(&self.path) {
+            Ok(Some(bytes)) => bytes,
             Ok(None) => {
                 tracing::warn!(target: "burnwarden::settings", limit = SIZE_LIMIT, "settings file is far too large");
                 return Err(SettingsError::Damaged(format!("larger than {SIZE_LIMIT} bytes")));
@@ -97,7 +93,7 @@ impl SettingsStore for JsonSettingsFile {
             }
             Err(error) => return Err(SettingsError::Io(error.to_string())),
         };
-        let settings: Settings = serde_json::from_str(&text).map_err(|error| {
+        let settings: Settings = serde_json::from_slice(&bytes).map_err(|error| {
             tracing::warn!(target: "burnwarden::settings", %error, "settings file is damaged");
             SettingsError::Damaged(error.to_string())
         })?;
@@ -188,6 +184,17 @@ mod tests {
         let path = folder.path().join("settings.json");
         std::fs::write(&path, "{not json").unwrap();
         assert!(matches!(JsonSettingsFile::new(path).load(), Err(SettingsError::Damaged(_))));
+    }
+
+    #[test]
+    fn a_file_in_another_encoding_is_damaged_not_unreadable() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        let utf16: Vec<u8> = "\u{feff}{}".encode_utf16().flat_map(u16::to_le_bytes).collect();
+        for bytes in [b"{\"theme\":\"\xff\"}".to_vec(), utf16] {
+            std::fs::write(&path, bytes).unwrap();
+            assert!(matches!(JsonSettingsFile::new(path.clone()).load(), Err(SettingsError::Damaged(_))));
+        }
     }
 
     #[test]

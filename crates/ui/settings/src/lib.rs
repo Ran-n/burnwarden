@@ -1,14 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.144822
-+ Revised: 	2026/12/22 11:55:30.074026
++ Revised: 	2026/12/27 20:21:32.134224
 */
 
 //! The settings page.
 
 mod about;
 mod appearance;
-mod licence;
 mod meter;
 mod system;
 mod view;

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.108610
-+ Revised: 	2026/12/27 13:48:45.180535
++ Revised: 	2026/12/27 20:21:32.073159
 */
 
 //! Settings › General, the look: theme and language.
@@ -23,11 +23,14 @@ pub fn theme(view: &SettingsView, language: Language, cx: &mut Context<SettingsV
     ];
     let buttons = choices.map(|(mode, label)| {
         let session = view.session.clone();
-        Button::new(("theme", mode as usize)).label(tr(language, label)).selected(mode == current).on_click(
-            move |_, _, cx| {
+        let label = tr(language, label);
+        Button::new(("theme", mode as usize))
+            .label(label)
+            .accessibility_label(format!("{}: {label}", tr(language, Text::Theme)))
+            .selected(mode == current)
+            .on_click(move |_, _, cx| {
                 session.update(cx, |session, cx| session.update_settings(|settings| settings.theme = mode, cx));
-            },
-        )
+            })
     });
     ButtonGroup::new("theme-group").small().outline().children(buttons).into_any_element()
 }

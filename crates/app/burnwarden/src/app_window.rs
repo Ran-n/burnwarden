@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/15 20:03:08.585055
++ Revised: 	2026/12/27 20:21:28.721807
 */
 
 //! The window's life: opened once, hidden to the tray and brought back, and taken down only when
@@ -11,7 +11,7 @@
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
-use gpui_kit::{AnyWindowHandle, App, AppContext, Context, Entity, Subscription, WeakEntity, Window};
+use gpui_kit::{AnyWindowHandle, App, AppContext, AsyncApp, Context, Entity, Subscription, WeakEntity, Window};
 use session::{HideRequested, Session};
 use settings::Language;
 use tray::{OnEvent, Tray, TrayEvent};
@@ -28,6 +28,9 @@ const LOG: &str = "burnwarden::window";
 /// How long the window is left hidden before the app quits on a close: time for Windows to deliver
 /// the focus change the hiding brings, while GPUI still knows the window.
 const HIDE_SETTLE: Duration = Duration::from_millis(100);
+/// How long the tray icon waits for a taskbar that isn't there yet, and how often it looks.
+const TASKBAR_WAIT: Duration = Duration::from_secs(30);
+const TASKBAR_LOOK_EVERY: Duration = Duration::from_millis(500);
 
 pub struct AppWindow {
     session: Entity<Session>,
@@ -91,8 +94,41 @@ impl AppWindow {
         self.tray.as_ref().and_then(tray::Tray::area)
     }
 
-    /// Shows the tray icon; without one the window is never hidden.
-    pub fn start_tray(&mut self, on_event: OnEvent, cx: &mut Context<Self>) {
+    /// Shows the tray icon, then the window as `start` says; without an icon the window is never
+    /// hidden. At logon the taskbar may not be there yet: the icon then waits for it, while a window
+    /// asked for shows at once.
+    pub fn start_with_tray(&mut self, on_event: OnEvent, start: StartMode, cx: &mut Context<Self>) {
+        if self.is_driven || desktop::has_taskbar() {
+            self.start_tray(on_event, cx);
+            self.start(start, cx);
+            return;
+        }
+        tracing::info!(target: LOG, "waiting for the taskbar");
+        if start == StartMode::Window {
+            self.show(cx);
+        }
+        cx.spawn(async move |this, cx| {
+            wait_for_taskbar(cx).await;
+            let started = this.update(cx, |this, cx| this.start_late_tray(on_event, start, cx));
+            started.unwrap_or_else(|error| tracing::debug!(target: LOG, %error, "the app quit before its tray icon"));
+        })
+        .detach();
+    }
+
+    /// The icon after the wait for the taskbar, then what a start in the tray still has to do.
+    fn start_late_tray(&mut self, on_event: OnEvent, start: StartMode, cx: &mut Context<Self>) {
+        if self.is_quitting {
+            return;
+        }
+        self.start_tray(on_event, cx);
+        if start == StartMode::Tray {
+            self.start(start, cx);
+        }
+    }
+
+    /// Asked for once only: a tray that refused keeps a hidden window of its own, which adds a second
+    /// icon when the taskbar restarts.
+    fn start_tray(&mut self, on_event: OnEvent, cx: &mut Context<Self>) {
         if !self.is_driven || driver::keeps_tray() {
             match app_tray::start(self.language, on_event) {
                 Ok(tray) => self.tray = Some(tray),
@@ -100,6 +136,8 @@ impl AppWindow {
             }
         }
         if self.is_driven || self.tray.is_some() {
+            // The new icon has no figures yet: the change below gives it them.
+            self.tray_summary.clear();
             self.session.update(cx, |session, cx| session.tray_started(cx));
         }
     }
@@ -115,7 +153,7 @@ impl AppWindow {
     }
 
     /// Opens the window at start: hidden when asked to and possible.
-    pub fn start(&mut self, start: StartMode, cx: &mut Context<Self>) {
+    fn start(&mut self, start: StartMode, cx: &mut Context<Self>) {
         if start == StartMode::Tray && self.session.read(cx).has_tray() {
             tracing::info!(target: LOG, "started in the tray");
             return;
@@ -326,6 +364,17 @@ impl AppWindow {
         self.is_quitting = true;
         if self.tray.take().is_some() {
             tracing::info!(target: LOG, "tray icon stopped");
+        }
+    }
+}
+
+/// Returns once the taskbar is there, or after [`TASKBAR_WAIT`].
+async fn wait_for_taskbar(cx: &AsyncApp) {
+    let looks = TASKBAR_WAIT.as_millis() / TASKBAR_LOOK_EVERY.as_millis();
+    for _ in 0..looks {
+        cx.background_executor().timer(TASKBAR_LOOK_EVERY).await;
+        if desktop::has_taskbar() {
+            return;
         }
     }
 }

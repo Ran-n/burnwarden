@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/22 18:25:10.966036
++ Revised: 	2026/12/27 20:21:31.292707
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -89,7 +89,7 @@ impl MeterView {
             .gap_2()
             .text_xs()
             .text_color(cx.theme().muted_foreground)
-            .child(div().flex_none().child(updated))
+            .child(div().flex_none().child(ui::read("updated", updated)))
             .children(note)
             .child(
                 Button::new("refresh")
@@ -109,14 +109,22 @@ impl MeterView {
         let session = self.session.read(cx);
         let promotion = session.promotions().first()?;
         let text = words::promotion_line(session.language(), promotion, session.now());
-        Some(div().flex_1().min_w_0().truncate().text_center().text_color(ui::gold_text(cx)).child(text))
+        Some(
+            div()
+                .flex_1()
+                .min_w_0()
+                .truncate()
+                .text_center()
+                .text_color(ui::gold_text(cx))
+                .child(ui::read("promotion", text)),
+        )
     }
 
     fn figures(&self, language: Language, page: Page, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let session = self.session.read(cx);
         let meter = session.meter();
         let Some(report) = meter.report.as_ref() else { return Vec::new() };
-        let boost = usage::promotion_multiplier(session.promotions());
+        let boost = usage::promotion_multiplier(session.promotions(), session.now());
         let figures = Figures { language, report, account: meter.account.as_ref(), clock: session.clock(), boost };
         // The free reset is offered where it matters: on its own tab, and in the countdown's panel
         // while a limit is used up (`tabs` places it).
@@ -146,7 +154,7 @@ fn tick(cx: &mut Context<MeterView>) -> Task<()> {
 pub fn problem_banner(session: &Session, cx: &App) -> Option<AnyElement> {
     let (language, meter) = (session.language(), session.meter());
     let problem = meter.shown_problem().or_else(|| meter.shown_account_problem())?;
-    Some(problem_bar(cx).child(words::problem_text(language, problem)).into_any_element())
+    Some(problem_bar(cx).child(ui::read("usage-problem", words::problem_text(language, problem))).into_any_element())
 }
 
 impl Render for MeterView {

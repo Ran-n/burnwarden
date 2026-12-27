@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/20 01:00:20.493476
-+ Revised: 	2026/12/22 19:55:53.422670
++ Revised: 	2026/12/27 20:21:31.037229
 */
 
 //! The Usage tab while a plan limit is used up: one live countdown to when work can go on takes
@@ -11,7 +11,7 @@ use chrono::{DateTime, FixedOffset};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
-use ui::{Text, format_live, format_moment, format_money, format_percent, tr, tr_with};
+use ui::{Text, format_live, format_moment, format_money, format_percent, read, tr, tr_with};
 use usage::{Credits, Limit, LimitKind, Lockout};
 
 use crate::tabs::Figures;
@@ -35,8 +35,8 @@ pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx:
     let Figures { language, report, clock, .. } = figures;
     let theme = cx.theme();
     let others = report.limits.iter().filter(|limit| !std::ptr::eq(*limit, lockout.limit));
-    let others = others.map(|limit| {
-        let line = other(language, limit);
+    let others = others.enumerate().map(|(place, limit)| {
+        let line = other(language, limit, place);
         // Faded in the muted text colour, not see-through: still readable (4.5:1) on the panel.
         if lockout.leaves_relevant(limit) { line } else { line.text_color(theme.muted_foreground) }
     });
@@ -58,11 +58,13 @@ pub fn render(figures: Figures, lockout: Lockout, offer: Option<AnyElement>, cx:
                 .text_sm()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(theme.danger)
-                .child(tr(language, title(&lockout.limit.kind))),
+                .child(read("locked-title", tr(language, title(&lockout.limit.kind)))),
         )
         .children(lockout.ends_at().map(|at| countdown(format_live(language, clock.now(), at), size)))
-        .children(back.map(|back| div().text_xs().text_color(theme.muted_foreground).child(back)))
-        .children(credits.map(|credits| div().text_xs().text_color(theme.success).child(on_credits(language, credits))))
+        .children(back.map(|back| div().text_xs().text_color(theme.muted_foreground).child(read("locked-back", back))))
+        .children(credits.map(|credits| {
+            div().text_xs().text_color(theme.success).child(read("locked-credits", on_credits(language, credits)))
+        }))
         .child(div().flex().flex_wrap().justify_center().gap_x_4().pt_1().text_xs().children(others))
         .children(offer.map(|offer| div().w_full().text_left().child(offer)))
         .into_any_element()
@@ -77,7 +79,7 @@ fn title(kind: &LimitKind) -> Text {
 
 /// The time left, large.
 fn countdown(left: String, size: f32) -> Div {
-    div().text_size(px(size)).line_height(px(size * 1.15)).font_weight(FontWeight::BOLD).child(left)
+    div().text_size(px(size)).line_height(px(size * 1.15)).font_weight(FontWeight::BOLD).child(read("countdown", left))
 }
 
 /// When work can go on; once that has passed, that the new figures are awaited.
@@ -98,7 +100,8 @@ fn on_credits(language: Language, credits: &Credits) -> String {
     tr_with(language, Text::LockedOnCredits, &[&amount])
 }
 
-fn other(language: Language, limit: &Limit) -> Div {
+fn other(language: Language, limit: &Limit, place: usize) -> Div {
     let label = words::gauge_label(language, &limit.kind);
-    div().child(format!("{label} {}", format_percent(language, limit.percent)))
+    let text = format!("{label} {}", format_percent(language, limit.percent));
+    div().child(read(format!("other {place}"), text))
 }

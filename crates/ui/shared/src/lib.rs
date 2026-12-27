@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.507933
-+ Revised: 	2026/12/27 13:48:45.406093
++ Revised: 	2026/12/27 20:21:32.579418
 */
 
 //! What every screen of BurnWarden shares: words, formats, theme and small controls.
@@ -18,7 +18,7 @@ mod vector_picture;
 pub use animated_picture::{AnimatedPicture, FrameSvg, Scheme, plays_asked};
 pub use assets::AppAssets;
 pub use controls::{
-    BAR_BUTTON_HEIGHT, bar_button, empty_state, on_problem_bar, page_button, panel, problem_bar, section_title,
+    BAR_BUTTON_HEIGHT, bar_button, empty_state, on_problem_bar, page_button, panel, problem_bar, read, section_title,
     side_by_side,
 };
 pub use format::{

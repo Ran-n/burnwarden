@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/22 23:55:15.070886
++ Revised: 	2026/12/27 20:21:30.792197
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -130,14 +130,13 @@ fn click_pages(shared: &mut Shared) -> Result<(), String> {
     result
 }
 
-/// The tabs of Settings, in the header, open their part, and the arrow on About's open licence goes
-/// back to About; the choice is saved.
+/// The tabs of Settings, in the header, open their part; the choice is saved.
 fn click_settings_tabs(shared: &mut Shared) -> Result<(), String> {
     let app = shared.app();
-    app.show(json!({"page":"settings","settings_tab":"licence","theme":"light","language":"english"}), NORMAL)?;
+    app.show(json!({"page":"settings","settings_tab":"general","theme":"light","language":"english"}), NORMAL)?;
     let result = (|| {
         let tabs = settings_bar(app)?;
-        for (index, tab) in [(0, "about"), (2, "updates"), (1, "general"), (3, "about")] {
+        for (index, tab) in [(3, "about"), (2, "updates"), (1, "general")] {
             app.click(tabs[index].center())?;
             app.wait_for(SOON, |state| state["settings"]["settings_tab"] == tab)?;
         }

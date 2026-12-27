@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.703449
-+ Revised: 	2026/12/21 13:39:33.445538
++ Revised: 	2026/12/27 20:21:30.305657
 */
 
 //! Where usage comes from (Strategy), so the session and the tests can use a fake.
@@ -36,4 +36,10 @@ pub enum UsageError {
 pub trait UsageSource: Send + Sync {
     fn usage(&self) -> Result<UsageReport, UsageError>;
     fn account(&self) -> Result<Account, UsageError>;
+    /// Whether the last usage read went out with another sign-in than the last account read: the
+    /// account shown may then be another person's. A renewed sign-in counts too, at the cost of one
+    /// account read.
+    fn has_new_sign_in(&self) -> bool {
+        false
+    }
 }

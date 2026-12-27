@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/22 19:55:58.799451
++ Revised: 	2026/12/27 20:21:33.174186
 */
 
 //! The header, which is also the window's title bar and its only bar: the usage tabs on the left,
@@ -13,7 +13,7 @@ use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizabl
 use gpui_kit::{
     AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window, WindowControlArea, div,
 };
-use settings::{Language, Page, SettingsTab};
+use settings::{Language, Page};
 use ui::{Text, tr};
 
 use crate::Workspace;
@@ -95,31 +95,27 @@ fn tabs(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) -> Ve
 fn settings_tabs(workspace: &Workspace, cx: &mut Context<Workspace>) -> Vec<Button> {
     let session = workspace.session.read(cx);
     let (language, current) = (session.language(), session.settings().settings_tab);
-    let is_shown = |tab| tab == current || (tab == SettingsTab::About && current == SettingsTab::Licence);
     let tabs = settings_ui::TABS.map(|(tab, text)| {
         Button::new(("settings-tab", tab as usize))
             .ghost()
             .small()
             .label(tr(language, text))
-            .selected(is_shown(tab))
+            .selected(tab == current)
             .on_click(cx.listener(move |workspace, _, _, cx| workspace.show_settings(tab, cx)))
     });
-    std::iter::once(back(language, current, cx)).chain(tabs).collect()
+    std::iter::once(back(language, cx)).chain(tabs).collect()
 }
 
-/// Back to where this was opened from: About for its open licence, otherwise the last usage tab.
-fn back(language: Language, current: SettingsTab, cx: &mut Context<Workspace>) -> Button {
-    let text = tr(language, if current == SettingsTab::Licence { Text::BackToAbout } else { Text::BackToUsage });
+/// Back to the last usage tab.
+fn back(language: Language, cx: &mut Context<Workspace>) -> Button {
+    let text = tr(language, Text::BackToUsage);
     Button::new("settings-back")
         .ghost()
         .small()
         .icon(IconName::ArrowLeft)
         .tooltip(text)
         .accessibility_label(text)
-        .on_click(cx.listener(move |workspace, _, _, cx| match current {
-            SettingsTab::Licence => workspace.show_settings(SettingsTab::About, cx),
-            _ => workspace.show(workspace.back_page(cx), cx),
-        }))
+        .on_click(cx.listener(|workspace, _, _, cx| workspace.show(workspace.back_page(cx), cx)))
 }
 
 /// Keep-on-top, Settings, then hide-to-tray, as icons.

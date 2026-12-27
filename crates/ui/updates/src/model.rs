@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/27 17:16:04.847195
++ Revised: 	2026/12/27 20:21:32.839064
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -173,9 +173,9 @@ impl Updater {
         self.services.build == update::Build::Source
     }
 
-    /// How this copy was built: a release for a target, or from source.
-    pub fn build(&self) -> update::Build {
-        self.services.build
+    /// "Version 1.2.3 · Windows x86-64 release": which version this copy is, and how it was built.
+    pub fn version_line(&self, language: settings::Language) -> String {
+        crate::words::build_label(language, self.services.build, &self.services.shown_version)
     }
 
     pub(crate) fn is_dismissed(&self, version: &Version) -> bool {

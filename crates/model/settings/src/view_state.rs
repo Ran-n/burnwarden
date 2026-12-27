@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/22 11:55:27.513947
++ Revised: 	2026/12/27 20:21:29.336825
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -41,12 +41,10 @@ pub enum SettingsTab {
     #[serde(alias = "appearance")]
     General,
     Updates,
+    /// 0.4.0 and 0.5.0 had a Credits page of its own, `credits`, and 0.6.0 to 0.9.1 the licences'
+    /// texts, `licence`.
+    #[serde(alias = "credits", alias = "licence")]
     About,
-    /// About with its "Read the licence" fold open: the app's license, then the libraries' under
-    /// "Third-party licences". 0.4.0 and 0.5.0 had them on a Credits page of About's, `credits`.
-    /// A version without it opens General.
-    #[serde(alias = "credits")]
-    Licence,
 }
 
 /// The window layout this version draws; a size saved under an older one doesn't fit it.
@@ -108,7 +106,8 @@ mod tests {
         assert_eq!(serde_json::from_str::<SettingsTab>(r#""about""#).unwrap(), SettingsTab::About);
         // A version before 0.5.0, left on the tab that is now part of General.
         assert_eq!(serde_json::from_str::<SettingsTab>(r#""appearance""#).unwrap(), SettingsTab::General);
-        assert_eq!(serde_json::from_str::<SettingsTab>(r#""credits""#).unwrap(), SettingsTab::Licence);
-        assert_eq!(serde_json::to_string(&SettingsTab::Licence).unwrap(), r#""licence""#);
+        // Pages older versions had inside About.
+        assert_eq!(serde_json::from_str::<SettingsTab>(r#""credits""#).unwrap(), SettingsTab::About);
+        assert_eq!(serde_json::from_str::<SettingsTab>(r#""licence""#).unwrap(), SettingsTab::About);
     }
 }

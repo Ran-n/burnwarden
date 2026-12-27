@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.507234
-+ Revised: 	2026/12/22 19:55:47.082397
++ Revised: 	2026/12/27 20:21:29.709596
 */
 
 use std::sync::Arc;
@@ -68,7 +68,7 @@ impl Fixture {
     pub(super) fn run(&self, limits: Limits, cancel: &AtomicBool) -> Result<VerifiedFile, DownloadError> {
         let mut steps = Vec::new();
         let keys = [self.key.public()];
-        let job = DownloadJob { http: &*self.http, offer: &self.offer, keys: &keys, folder: self.folder.path() };
+        let job = DownloadJob { http: &self.http, offer: &self.offer, keys: &keys, folder: self.folder.path() };
         download(job, Watch { limits, cancel }, &mut |step| steps.push(step))
     }
 
@@ -94,7 +94,7 @@ fn progress_comes_once_per_percent() {
     let f = fixture();
     let mut steps = Vec::new();
     let keys = [f.key.public()];
-    let job = DownloadJob { http: &*f.http, offer: &f.offer, keys: &keys, folder: f.folder.path() };
+    let job = DownloadJob { http: &f.http, offer: &f.offer, keys: &keys, folder: f.folder.path() };
     let watch = Watch { limits: Limits::default(), cancel: &AtomicBool::new(false) };
     let _file = download(job, watch, &mut |s| steps.push(s)).unwrap();
     assert_eq!(steps.last(), Some(&Progress::Percent(100)));

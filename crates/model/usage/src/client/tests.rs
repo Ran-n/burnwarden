@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/22 19:55:49.579848
++ Revised: 	2026/12/27 20:21:30.006250
 */
 
 use std::sync::Mutex;
@@ -170,6 +170,27 @@ fn the_account_carries_the_linked_api_organisation_and_its_balance() {
             "https://api.test/api/oauth/organizations/00000000-0000-4000-8000-000000000002/prepaid/credits",
         ]
     );
+}
+
+#[test]
+fn another_sign_in_is_noticed_until_the_account_is_asked_with_it() {
+    let answers = vec![Ok(b"{\"limits\":[]}".to_vec()), Ok(PROFILE.to_vec()), Err(HttpError::Status(500))];
+    let again = answers.clone();
+    let failed = vec![Ok(b"{\"limits\":[]}".to_vec()), Err(HttpError::Status(500))];
+    let http = FakeHttp::new(answers.into_iter().chain(again).chain(failed).collect());
+    // Three reads (usage, profile, memberships) as one person, then as another; then a failed one.
+    let sign_ins = ["a", "a", "a", "b", "b", "b", "c"].map(token).to_vec();
+    let client = client(sign_ins, http);
+    for _ in 0..2 {
+        client.usage().unwrap();
+        assert!(client.has_new_sign_in());
+        client.account().unwrap();
+        assert!(!client.has_new_sign_in());
+    }
+    client.usage().unwrap();
+    assert!(client.has_new_sign_in());
+    client.account().unwrap_err();
+    assert!(!client.has_new_sign_in(), "a failed read is retried by the usual rules, not on every refresh");
 }
 
 #[test]

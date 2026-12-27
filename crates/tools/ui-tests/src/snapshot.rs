@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:53.877781
-+ Revised: 	2026/12/15 20:03:11.530668
++ Revised: 	2026/12/27 20:21:30.697980
 */
 
 //! Whole screens compared with reviewed baselines in `baselines/`. A failure writes
@@ -15,8 +15,9 @@ use crate::image::Image;
 
 /// A pixel counts as changed past this difference in any channel (text antialiasing varies).
 const PIXEL_TOLERANCE: u8 = 24;
-/// The share of changed pixels allowed (the version number in Settings changes every release).
-const CHANGED_SHARE: f64 = 0.004;
+/// The share of changed pixels allowed: a few dozen, less than one changed word. The captures hold
+/// nothing that changes by itself: the driver fixes the clock and the version shown.
+const CHANGED_SHARE: f64 = 0.0004;
 
 fn folders() -> (PathBuf, PathBuf) {
     let crate_root = Path::new(env!("CARGO_MANIFEST_DIR"));

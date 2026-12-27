@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.394714
-+ Revised: 	2026/12/15 09:38:16.979257
++ Revised: 	2026/12/27 20:21:30.409384
 */
 
 //! A fixture release server for updater tests: canned routes, a declared length that may differ
@@ -25,11 +25,13 @@ pub struct Reply {
     pub pace: Option<(usize, Duration)>,
     /// Sends the headers and then nothing, for as long as the test runs.
     pub hang: bool,
+    /// Takes the request and never answers, not even with the headers.
+    pub silent: bool,
 }
 
 impl Reply {
     pub fn ok(body: impl Into<Vec<u8>>) -> Self {
-        Self { status: 200, body: body.into(), declared_length: None, pace: None, hang: false }
+        Self { status: 200, body: body.into(), declared_length: None, pace: None, hang: false, silent: false }
     }
 
     pub fn status(status: u16) -> Self {
@@ -38,6 +40,10 @@ impl Reply {
 
     pub fn hanging() -> Self {
         Self { hang: true, ..Self::ok(Vec::new()) }
+    }
+
+    pub fn silent() -> Self {
+        Self { silent: true, ..Self::ok(Vec::new()) }
     }
 
     pub fn declaring(mut self, length: u64) -> Self {
@@ -111,6 +117,10 @@ fn serve(mut stream: TcpStream, state: &Mutex<State>) {
         state.requests.push(head);
         state.routes.get(&path).cloned().unwrap_or_else(|| Reply::status(404))
     };
+    if reply.silent {
+        std::thread::sleep(Duration::from_secs(3600));
+        return;
+    }
     let length = reply.declared_length.unwrap_or(reply.body.len() as u64);
     let header = format!("HTTP/1.1 {} X\r\nContent-Length: {length}\r\nConnection: close\r\n\r\n", reply.status);
     if stream.write_all(header.as_bytes()).is_err() {

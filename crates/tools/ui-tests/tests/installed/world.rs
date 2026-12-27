@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/21 17:40:52.486971
-+ Revised: 	2026/12/25 01:33:07.468856
++ Revised: 	2026/12/27 20:21:30.744159
 */
 
 //! The installer test's own installer, one scratch installation per case, a local forge that
@@ -49,10 +49,8 @@ impl World {
         if !common.contains(TEST_GUID) || !common.contains(&format!("'{TEST_NAME}'")) {
             return Err("TEST_GUID or TEST_NAME no longer match packaging/windows/common.ps1".to_owned());
         }
+        ui_tests::fresh::ensure_fresh_binary()?;
         let program = ui_tests::app::app_binary();
-        if !program.is_file() {
-            return Err(format!("{} is missing: run cargo build -p burnwarden first", program.display()));
-        }
         let build = Scratch::new("installed-build")?;
         let script = repo().join("packaging/windows/build-installer.ps1");
         // Compiling and compressing the installer takes minutes on a busy machine, not seconds.
@@ -75,6 +73,12 @@ impl World {
     pub fn setup_bytes(&self) -> Result<Vec<u8>, String> {
         std::fs::read(&self.setup).map_err(|e| e.to_string())
     }
+}
+
+/// The desktop's and the Start menu's: with one missing, a setup that lost it would pass unseen.
+fn both_shortcuts() -> Result<Vec<PathBuf>, String> {
+    let found = shortcuts()?;
+    if found.len() == 2 { Ok(found) } else { Err(format!("{} shortcuts, not 2: {found:?}", found.len())) }
 }
 
 /// One scratch installation, removed when dropped.
@@ -147,7 +151,7 @@ impl Installed {
 
     /// The shortcuts spelled in another case, as a change of the name's spelling leaves them.
     pub fn respell_shortcuts(&self) -> Result<(), String> {
-        for shortcut in shortcuts()? {
+        for shortcut in both_shortcuts()? {
             let odd = shortcut.with_file_name(format!("{}.lnk", TEST_NAME.to_lowercase()));
             let aside = shortcut.with_extension("tmp");
             std::fs::rename(&shortcut, &aside)
@@ -230,7 +234,7 @@ impl Installed {
         if recorded != version {
             return Err(format!("the record says {recorded}, not {version}"));
         }
-        for shortcut in shortcuts()? {
+        for shortcut in both_shortcuts()? {
             let name = shortcut.file_name().unwrap_or_default().to_string_lossy().into_owned();
             if name != format!("{TEST_NAME}.lnk") {
                 return Err(format!("a shortcut kept another spelling: {name}"));

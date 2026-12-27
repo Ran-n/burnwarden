@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 19:12:43.171782
++ Revised: 	2026/12/27 20:21:28.246809
 -->
 
 # Changelog
@@ -12,9 +12,37 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+### Added
+
+- Added a button to an update problem's bar that opens the release page, instead of an address to type
+- Added the time to a limit reset's last day once it is two days away or less
+
 ### Changed
 
 - The license is now PBL v2.1; earlier releases stay under v2.0
+- Changed About's licence name to a link to its text on GitHub, and moved the libraries' licences to a text file that **Third-party licences** opens; neither unfolds inside About any more
+- Changed the messages for settings that couldn't be saved and for a refused start at logon to say what to do
+- Changed the reads after a service that couldn't be reached to come within 5 minutes, whatever the interval
+
+### Fixed
+
+- Fixed the usage figures and the promotion staying as they were before the computer slept, for up to an hour or a day after it woke: they are read again within seconds
+- Fixed the previous account's name, plan and API balance showing beside another account's usage after signing in to Claude Code with it
+- Fixed a settings file in another text encoding never being replaced, so no change was ever saved again; it is now kept aside like any damaged file
+- Fixed **Cancel** and the one-minute limit doing nothing while a server took an update's request and never answered
+- Fixed a skipped version hiding a newer one that was still being published, and **Stop skipping** staying after a newer version was installed
+- Fixed the plan still showing a promotion's multiple after the promotion ended
+- Fixed BurnWarden closing with the terminal it was started from
+- Fixed BurnWarden running without its tray icon when it started at logon before the taskbar: it waits for the taskbar for up to 30 seconds
+- Fixed the last changes to the settings being lost when Windows shut down during an update's download
+- Fixed an answer with only unreadable limits showing as a plan without limits
+- Fixed screen readers reading none of the figures, messages and errors, only the buttons, and the refresh and theme choices without what they are for
+- Fixed switches that are off being almost invisible
+- Fixed the Credits tab writing a log line each time it was drawn
+
+### Security
+
+- Fixed the user's folder, with their name, being written to the log when an update couldn't be saved
 
 ## [0.9.1] - 2026-12-27
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/22 19:55:49.803579
++ Revised: 	2026/12/27 20:21:30.154860
 */
 
 use chrono::TimeZone;
@@ -195,6 +195,8 @@ fn an_answer_with_no_limits_field_is_unreadable_not_an_account_without_limits() 
     assert!(matches!(parse_usage(br#"{"extra_usage":null}"#), Err(UsageError::Unreadable(_))));
     assert!(parse_usage(br#"{"limits":[]}"#).unwrap().limits.is_empty());
     assert!(parse_usage(br#"{"five_hour":null}"#).unwrap().limits.is_empty());
+    let changed = parse_usage(br#"{"five_hour":{"used":3},"seven_day":null}"#);
+    assert!(matches!(changed, Err(UsageError::Unreadable(_))), "{changed:?}");
     // A limits field that is there but null is the service saying "none now".
     assert!(parse_usage(br#"{"limits":null}"#).unwrap().limits.is_empty());
 }

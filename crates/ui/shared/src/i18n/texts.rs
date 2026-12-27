@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/27 13:48:45.288000
++ Revised: 	2026/12/27 20:21:32.462395
 */
 
 //! Every text with its English, Spanish and Galician wording, one entry each.
@@ -31,7 +31,12 @@ texts! {
         "Este escritorio no tiene bandeja, así que la ventana no se puede ocultar.",
         "Este escritorio non ten bandexa, así que a xanela non se pode agochar.";
     Dismiss => "Dismiss", "Cerrar", "Pechar";
-    SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.", "Non se puideron gardar os axustes.";
+    SettingsNotSaved => "Couldn't save the settings. Check that your user folder isn't full or read-only.",
+        "No se han podido guardar los ajustes. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.",
+        "Non se puideron gardar os axustes. Comproba que o teu cartafol de usuario non estea cheo nin sexa de só lectura.";
+    LicencesNotOpened => "Couldn't open the third-party licences. Check that your user folder isn't full or read-only, and that Windows has a program for .txt files.",
+        "No se han podido abrir las licencias de terceros. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura, y que Windows tenga un programa para los archivos .txt.",
+        "Non se puideron abrir as licenzas de terceiros. Comproba que o teu cartafol de usuario non estea cheo nin sexa de só lectura, e que Windows teña un programa para os ficheiros .txt.";
     SettingsLostOnQuit => "BurnWarden couldn't save your last changes to the settings, so they are lost. Change them again when you next start BurnWarden.",
         "BurnWarden no ha podido guardar tus últimos cambios en los ajustes, así que se han perdido. Vuelve a cambiarlos la próxima vez que abras BurnWarden.",
         "BurnWarden non puido gardar os teus últimos cambios nos axustes, así que se perderon. Volve facelos a próxima vez que abras BurnWarden.";
@@ -168,9 +173,9 @@ texts! {
     StartAtLogonTray => "Start at logon (in the tray)", "Iniciar al entrar en el sistema (en la bandeja)",
         "Iniciar ao entrar no sistema (na bandexa)";
     StartAtLogon => "Start at logon", "Iniciar al entrar en el sistema", "Iniciar ao entrar no sistema";
-    LogonFailed => "Could not change start at logon. The system didn't allow it.",
-        "No se pudo cambiar el inicio al entrar en el sistema. El sistema no lo permitió.",
-        "Non se puido cambiar o inicio ao entrar no sistema. O sistema non o permitiu.";
+    LogonFailed => "Couldn't change start at logon: Windows didn't allow it. A security program or your organisation may block it; allow BurnWarden there and try again.",
+        "No se ha podido cambiar el inicio al entrar en el sistema: Windows no lo ha permitido. Puede que lo bloquee un programa de seguridad o tu organización; permite BurnWarden ahí y vuelve a intentarlo.",
+        "Non se puido cambiar o inicio ao entrar no sistema: Windows non o permitiu. Pode que o bloquee un programa de seguridade ou a túa organización; permite BurnWarden aí e téntao de novo.";
     SectionUpdates => "Updates", "Actualizaciones", "Actualizacións";
     SectionAbout => "About", "Acerca de", "Acerca de";
 
@@ -179,10 +184,7 @@ texts! {
     BackToUsage => "Back to your usage", "Volver a tu uso", "Volver ao teu uso";
     PublishedBy => "Published by", "Publicada por", "Publicada por";
     License => "Licence:", "Licencia:", "Licenza:";
-    ReadLicence => "Read the licence", "Leer la licencia", "Ler a licenza";
-    HideLicence => "Hide the licence", "Ocultar la licencia", "Agochar a licenza";
     ThirdPartyLicences => "Third-party licences", "Licencias de terceros", "Licenzas de terceiros";
-    BackToAbout => "Back to About", "Volver a Acerca de", "Volver a Acerca de";
     NotAffiliated => "Unofficial: not made or endorsed by Anthropic, whose usage service may change. Claude is its trademark.",
         "No oficial: ni hecha ni respaldada por Anthropic, cuyo servicio de uso puede cambiar. Claude es una marca suya.",
         "Non oficial: nin feita nin avalada por Anthropic, cuxo servizo de uso pode cambiar. Claude é unha marca súa.";
@@ -223,6 +225,7 @@ texts! {
     UpdateAndRestart => "Update and restart", "Actualizar y reiniciar", "Actualizar e reiniciar";
     UpdateSkip => "Skip this version", "Saltar esta versión", "Saltar esta versión";
     UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la versión {}", "Deixar de saltar a versión {}";
+    UpdateOpenPage => "Open the release page", "Abrir la página de la versión", "Abrir a páxina da versión";
     UpdateCancel => "Cancel", "Cancelar", "Cancelar";
     UpdateDownloadingPercent => "Downloading BurnWarden {}… {}%", "Descargando BurnWarden {}… {} %",
         "Descargando BurnWarden {}… {} %";
@@ -237,15 +240,15 @@ texts! {
     UpdateSignatureRefused => "The download of BurnWarden {} isn't signed with BurnWarden's release key, so it wasn't installed.",
         "La descarga de BurnWarden {} no está firmada con la clave de publicación de BurnWarden, así que no se ha instalado.",
         "A descarga de BurnWarden {} non está asinada coa clave de publicación de BurnWarden, así que non se instalou.";
-    UpdateDownloadFailed => "BurnWarden {} couldn't be downloaded: {}. Try again, or download it from {}",
-        "No se ha podido descargar BurnWarden {}: {}. Vuelve a intentarlo o descárgala desde {}",
-        "Non se puido descargar BurnWarden {}: {}. Téntao de novo ou descárgaa desde {}";
-    UpdateReplaceFailed => "BurnWarden couldn't replace itself at {}: {}. Download it from the release page instead: {}",
-        "BurnWarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}",
-        "BurnWarden non puido substituírse en {}: {}. Descárgaa desde a páxina da versión: {}";
-    UpdateSetupFailed => "BurnWarden {} couldn't be installed: its installer stopped before it finished (its log: {}). Download it from the release page instead: {}",
-        "No se ha podido instalar BurnWarden {}: su instalador se detuvo antes de terminar (su registro: {}). Descárgala desde la página de la versión: {}",
-        "Non se puido instalar BurnWarden {}: o seu instalador detívose antes de rematar (o seu rexistro: {}). Descárgaa desde a páxina da versión: {}";
+    UpdateDownloadFailed => "BurnWarden {} couldn't be downloaded: {}. Try again, or download it from its release page.",
+        "No se ha podido descargar BurnWarden {}: {}. Vuelve a intentarlo o descárgala desde la página de la versión.",
+        "Non se puido descargar BurnWarden {}: {}. Téntao de novo ou descárgaa desde a páxina da versión.";
+    UpdateReplaceFailed => "BurnWarden couldn't replace itself at {}: {}. Download it from the release page instead.",
+        "BurnWarden no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión.",
+        "BurnWarden non puido substituírse en {}: {}. Descárgaa desde a páxina da versión.";
+    UpdateSetupFailed => "BurnWarden {} couldn't be installed: its installer stopped before it finished (its log: {}). Download it from the release page instead.",
+        "No se ha podido instalar BurnWarden {}: su instalador se detuvo antes de terminar (su registro: {}). Descárgala desde la página de la versión.",
+        "Non se puido instalar BurnWarden {}: o seu instalador detívose antes de rematar (o seu rexistro: {}). Descárgaa desde a páxina da versión.";
     ReasonTimeout => "the request timed out", "la petición tardó demasiado", "a petición tardou demasiado";
     ReasonHostNotFound => "the server couldn't be found", "no se ha encontrado el servidor", "non se atopou o servidor";
     ReasonConnectionFailed => "the connection failed", "la conexión ha fallado", "a conexión fallou";

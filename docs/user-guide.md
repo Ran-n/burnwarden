@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/27 17:16:04.959138
++ Revised: 	2026/12/27 20:21:33.453760
 -->
 
 # BurnWarden user guide
@@ -120,9 +120,9 @@ minimise from the taskbar button. **Alt+F4** closes from the keyboard.
 
 On Settings the header shows Settings' own tabs, **General**, **Updates** and **About**, with an
 arrow at the left back to the usage tab you came from, remembered after a restart too (the gear
-goes back too). About's **Read
-the licence** opens BurnWarden's licence in full, followed by the licences of the libraries it is
-built from; **Hide the licence** goes back. Click BurnWarden's icon there and its flame flickers
+goes back too). In About the
+licence's name opens its text on GitHub, and **Third-party licences** opens those of the libraries
+BurnWarden is built from in your text editor, without a connection. Click BurnWarden's icon there and its flame flickers
 while the eye blinks twice, closing to rehydrate itself; click Breren's logo and it forms: the
 huts settle, then the walls trace in from the inside out. Neither plays when Windows' *Animation
 effects* are off (Settings › Accessibility › Visual effects; read when BurnWarden starts).
@@ -188,10 +188,11 @@ becomes `burnwarden.exe`, and the shortcuts and the uninstaller take the new nam
 | *Claude Code's sign-in has expired* | Open Claude Code and send a message; it renews its sign-in and BurnWarden picks it up on its next refresh |
 | *Claude Code's sign-in isn't allowed to read usage* | The sign-in lacks that permission (a token made for running Claude Code elsewhere doesn't have it): run `/login` in Claude Code |
 | *The usage service asked to slow down* | Nothing: BurnWarden waits longer before the next try, and **Refresh now** stays greyed out until then (from the tray it opens the window). A single refusal passes quietly (the bottom line just adds when the next try is); the message shows only when refusals come in a row. Choose a longer interval if it shows often |
-| *The usage service couldn't be reached* | Check your internet connection; BurnWarden keeps trying at the chosen interval |
+| *The usage service couldn't be reached* | Check your internet connection; BurnWarden tries again within 5 minutes |
 | *…answered in a way this version doesn't understand* | Anthropic changed the service. Check **Settings › Updates** for a new version |
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\burnwarden\config` |
 | *BurnWarden couldn't save your last changes to the settings* (a dialog, after it closed) | The same, found on the way out: the last changes are lost; make them again after starting BurnWarden. On a quit that installs an update it isn't shown, so the installer isn't kept waiting; the log says it |
+| *Couldn't open the third-party licences* | Your user folder is full or read-only, or Windows has no program for `.txt` files; the file is `%APPDATA%\Breren\burnwarden\data\third-party-licences.txt` |
 | *The settings file was damaged* | It made no sense, or was far larger (over 1 MiB) than a settings file. The defaults are in use; the old file is kept beside it as `settings.json.damaged-<date>-<time>` |
 | *The settings file couldn't be read* | Another program (often a backup or antivirus tool) held it at start. BurnWarden leaves it alone and saves nothing until it restarts: quit and start it again |
 | *BurnWarden is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |

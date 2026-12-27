@@ -1,24 +1,27 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/22 18:25:10.867806
++ Revised: 	2026/12/27 20:21:30.989655
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
 //! organisation, and where the week's usage went.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, FixedOffset, TimeDelta, Utc};
 use gpui_kit::component::ActiveTheme;
-use gpui_kit::{AnyElement, App, FontWeight, IntoElement, ParentElement, Styled, div};
+use gpui_kit::{AnyElement, App, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, div};
 use session::Clock;
 use settings::Language;
-use ui::{Text, format_date, format_money, format_percent, section_title, tr, tr_with};
+use ui::{Text, format_clock, format_date, format_money, format_percent, read, section_title, tr, tr_with};
 use usage::{Credits, LinkedOrg, ResetGrant, UsageShare};
 
 use crate::bar;
 use crate::sections::group;
 use crate::tabs::Figures;
 use crate::{bar_level, words};
+
+/// How near its end a grant shows the time of it.
+const TIME_SHOWN_WITHIN: TimeDelta = TimeDelta::days(2);
 
 /// Extra-usage credits: what was used this month, against the cap when there is one, and whether
 /// they are on.
@@ -40,9 +43,14 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
                 .flex()
                 .flex_col()
                 .gap_1()
-                .child(div().text_sm().child(amount))
+                .child(div().text_sm().child(read("credits-used", amount)))
                 .children(bar)
-                .child(div().text_xs().text_color(muted).child(words::credits_state(language, credits))),
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(muted)
+                        .child(read("credits-state", words::credits_state(language, credits))),
+                ),
         )
         .into_any_element()
 }
@@ -53,7 +61,11 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
 /// `title`, the free reset's line, stands in for the plain title when given.
 pub fn resets(figures: Figures, title: Option<AnyElement>, cx: &App) -> AnyElement {
     let Figures { language, report, clock, .. } = figures;
-    let rows = report.resets.iter().map(|grant| reset_row(language, grant, clock, cx));
+    let rows = report
+        .resets
+        .iter()
+        .enumerate()
+        .map(|(row, grant)| div().id(("reset", row)).child(reset_row(language, grant, clock, cx)));
     let title = title.unwrap_or_else(|| section_title(tr(language, Text::ResetsTitle), cx).into_any_element());
     group(cx).child(title).children(rows).into_any_element()
 }
@@ -73,6 +85,16 @@ fn resets_left(language: Language, grant: &ResetGrant) -> String {
     }
 }
 
+/// The day a grant ends, with the time too near it: a grant can end in the morning, and "use by" that
+/// day alone would read as the whole of it.
+fn use_by(language: Language, at: DateTime<FixedOffset>, now: DateTime<FixedOffset>) -> String {
+    let day = format_date(language, at);
+    if (at - now).abs() > TIME_SHOWN_WITHIN {
+        return day;
+    }
+    tr_with(language, Text::DayAndTime, &[&day, &format_clock(at)])
+}
+
 fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let used_up = grant.is_used_up();
@@ -83,20 +105,21 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
         (resets_left(language, grant), if spent { theme.muted_foreground } else { theme.foreground })
     };
     let until = (!used_up).then_some(grant.ends_at).flatten().map(|at| {
-        let date = format_date(language, clock.local(at));
+        let date = use_by(language, clock.local(at), clock.local(clock.now()));
         if spent {
             tr_with(language, Text::ResetExpired, &[&date])
         } else {
             tr_with(language, Text::ResetUseBy, &[&date])
         }
     });
+    let part = |what: &'static str, text: String| read(what, text);
     let label_color = if spent { theme.muted_foreground } else { theme.foreground };
     div()
         .flex()
         .justify_between()
         .gap_3()
         .text_xs()
-        .child(div().flex_1().min_w_0().text_color(label_color).child(grant.label.clone()))
+        .child(div().flex_1().min_w_0().text_color(label_color).child(part("label", grant.label.clone())))
         // Both figures at the right, so a two-line name costs no third line.
         .child(
             div()
@@ -104,8 +127,8 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
                 .flex_col()
                 .flex_none()
                 .items_end()
-                .child(div().font_weight(FontWeight::MEDIUM).text_color(color).child(count))
-                .children(until.map(|line| div().text_color(theme.muted_foreground).child(line))),
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(color).child(part("count", count)))
+                .children(until.map(|line| div().text_color(theme.muted_foreground).child(part("until", line)))),
         )
         .into_any_element()
 }
@@ -125,9 +148,12 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
                 .flex()
                 .flex_col()
                 .gap_0p5()
-                .child(div().text_sm().child(org.name.clone()))
-                .children(balance.map(|line| div().text_sm().font_weight(FontWeight::MEDIUM).child(line)))
-                .children(linked.map(|line| div().text_xs().text_color(muted).child(line))),
+                .child(div().text_sm().child(read("api-org", org.name.clone())))
+                .children(
+                    balance
+                        .map(|line| div().text_sm().font_weight(FontWeight::MEDIUM).child(read("api-balance", line))),
+                )
+                .children(linked.map(|line| div().text_xs().text_color(muted).child(read("api-linked", line)))),
         )
         .into_any_element()
 }
@@ -135,13 +161,16 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
 /// Where the week's usage went, one share per surface, each as a percentage of the limit.
 pub fn breakdown(language: Language, shares: &[UsageShare], cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
-    let rows = shares.iter().map(|share| {
+    let rows = shares.iter().enumerate().map(|(row, share)| {
+        let label = words::share_label(language, share);
+        let figure = read("figure", format_percent(language, share.percent_of_limit));
         div()
+            .id(("share", row))
             .flex()
             .justify_between()
             .text_xs()
-            .child(words::share_label(language, share))
-            .child(div().text_color(muted).child(format_percent(language, share.percent_of_limit)))
+            .child(read("label", label))
+            .child(div().text_color(muted).child(figure))
     });
     group(cx)
         .child(section_title(tr(language, Text::BreakdownTitle), cx))
@@ -177,6 +206,15 @@ mod tests {
     fn a_grant_without_an_end_is_spent_only_when_used_up() {
         assert!(!is_spent(&grant(1, None), at(10)));
         assert!(is_spent(&grant(0, None), at(10)));
+    }
+
+    #[test]
+    fn a_grant_near_its_end_says_the_time_too() {
+        let madrid = FixedOffset::east_opt(3600).unwrap();
+        let end = Utc.with_ymd_and_hms(2026, 12, 25, 7, 59, 0).unwrap().with_timezone(&madrid);
+        let days_before = |days| use_by(Language::English, end, end - TimeDelta::days(days));
+        assert_eq!(days_before(1), "Dec 25, 2026 at 08:59");
+        assert_eq!(days_before(5), "Dec 25, 2026");
     }
 
     #[test]

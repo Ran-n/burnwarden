@@ -936,6 +936,7 @@ dependencies = [
  "chrono",
  "gpui-kit",
  "sys-locale",
+ "tempfile",
  "tracing",
 ]
 
@@ -947,7 +948,6 @@ dependencies = [
  "burnwarden-ui-session",
  "burnwarden-ui-shared",
  "burnwarden-ui-updates",
- "burnwarden-update",
  "burnwarden-usage",
  "gpui-kit",
 ]
@@ -973,7 +973,6 @@ dependencies = [
  "burnwarden-desktop",
  "burnwarden-test-forge",
  "burnwarden-update",
- "chrono",
  "png 0.17.16",
  "semver",
  "serde_json",

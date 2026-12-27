@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/22 19:55:47.117449
++ Revised: 	2026/12/27 20:21:29.574540
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
 //! requested, and the bytes are checked against both the checksum and the signature after.
 
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
@@ -33,7 +34,7 @@ const MAX_DOWNLOAD: u64 = 200 * 1024 * 1024;
 #[derive(Debug, Clone, Copy)]
 pub struct Limits {
     pub max_bytes: u64,
-    /// No data for this long.
+    /// No data, or no answer to a request, for this long.
     pub stall: Duration,
     pub total: Duration,
     pub chunk: usize,
@@ -113,7 +114,7 @@ impl VerifiedFile {
 /// What to download, from where, checked against which keys, and into which folder.
 #[derive(Clone, Copy)]
 pub struct DownloadJob<'a> {
-    pub http: &'a dyn HttpClient,
+    pub http: &'a Arc<dyn HttpClient>,
     pub offer: &'a Offer,
     pub keys: &'a [PublicKey],
     pub folder: &'a Path,
@@ -132,7 +133,7 @@ pub fn download(
     watch: Watch<'_>,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<VerifiedFile, DownloadError> {
-    let checked = verify_statement(job.http, job.offer, job.keys)?;
+    let checked = verify_statement(job, watch)?;
     let version = &job.offer.release.version;
     tracing::info!(target: LOG, %version, "download started");
     let result = stream(job, watch, progress).and_then(|(file, digests)| {
@@ -169,11 +170,16 @@ struct Checked {
 }
 
 /// Step 1: the `.b3` and `.minisig`, and the signed statement for this version, name and hash.
-fn verify_statement(http: &dyn HttpClient, offer: &Offer, keys: &[PublicKey]) -> Result<Checked, DownloadError> {
-    let checksum = http.fetch(&offer.checksum.url, "text/plain", SMALL_FILE_LIMIT)?;
+fn verify_statement(job: DownloadJob<'_>, watch: Watch<'_>) -> Result<Checked, DownloadError> {
+    let DownloadJob { offer, keys, .. } = job;
+    let small_file = |url: &str| {
+        let url = url.to_owned();
+        stream::ask(job, watch, move |http| http.fetch(&url, "text/plain", SMALL_FILE_LIMIT))
+    };
+    let checksum = small_file(&offer.checksum.url)?;
     let hash =
         std::str::from_utf8(&checksum).ok().and_then(parse_checksum_line).ok_or(DownloadError::BadChecksumFile)?;
-    let text = String::from_utf8_lossy(&http.fetch(&offer.signature.url, "text/plain", SMALL_FILE_LIMIT)?).into_owned();
+    let text = String::from_utf8_lossy(&small_file(&offer.signature.url)?).into_owned();
     let signature = parse(&text)?;
     let expected = statement(&offer.release.version, &offer.binary.name, &hash);
     let key = accept_statement(&signature, keys, &expected).inspect_err(|error| {

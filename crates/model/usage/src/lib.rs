@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.407419
-+ Revised: 	2026/12/22 18:25:10.069566
++ Revised: 	2026/12/27 20:21:30.059194
 */
 
 //! Claude plan usage, without any window: what the usage service says, read tolerantly.
@@ -40,5 +40,5 @@ pub use promo::{
 };
 pub use report::{UsageReport, UsageShare};
 pub use resets::{ResetGrant, next_usable, resets_left};
-pub use schedule::{MAX_BACKOFF, REFRESH_MINUTES_RANGE, next_refresh_in};
+pub use schedule::{MAX_BACKOFF, MAX_WAIT_UNREACHED, REFRESH_MINUTES_RANGE, next_refresh_in};
 pub use source::{UsageError, UsageSource};

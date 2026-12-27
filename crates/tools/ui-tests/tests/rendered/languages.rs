@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 13:46:42.905139
-+ Revised: 	2026/12/27 14:04:29.369650
++ Revised: 	2026/12/27 21:59:20.781828
 */
 
 //! The language picker in Settings › General: its list drawn, a pick kept, and each way to close it.
@@ -123,12 +123,19 @@ fn open_list(app: &mut TestApp) -> Result<Rect, String> {
     let line = *rows.get(2).ok_or("no language line")?;
     let picker = ink_columns(&before, line, colors.background, 12).pop().ok_or("no language picker")?;
     app.click(picker.center())?;
-    app.settle()?;
-    let after = app.capture()?;
     // Below the picker: pressing it also changes how the picker itself looks.
     let below = line.y + line.height;
     let under = |image: &Image| image.crop(Rect { x: 0, y: below, width: image.width, height: image.height - below });
-    let list = changed(&under(&before), &under(&after)).ok_or("the list didn't open")?;
+    // A busy computer may take a moment to draw it: a window still as before hasn't settled, but not begun.
+    let deadline = std::time::Instant::now() + SOON;
+    while changed(&under(&before), &under(&app.capture()?)).is_none() {
+        if std::time::Instant::now() > deadline {
+            return Err("the list didn't open".to_owned());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    app.settle()?;
+    let list = changed(&under(&before), &under(&app.capture()?)).ok_or("the list closed by itself")?;
     Ok(Rect { y: list.y + below, ..list })
 }
 
