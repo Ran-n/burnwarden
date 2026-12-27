@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 13:48:45.752852
++ Revised: 	2026/12/27 14:14:22.693275
 -->
 
 # Changelog
@@ -14,7 +14,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Added
 
-- Added each language's flag beside its name where the language is chosen
+- Added each language's flag beside its name where the language is chosen; a screen reader reads the name
 
 ### Changed
 

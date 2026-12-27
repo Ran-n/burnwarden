@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.985167
-+ Revised: 	2026/12/21 17:10:52.038614
++ Revised: 	2026/12/27 14:06:35.058378
 */
 
 use std::path::PathBuf;
@@ -37,7 +37,7 @@ pub struct UpdateServices {
     pub replacer: Arc<dyn Replacer>,
     /// The running program's path, read before any swap; what a restart starts.
     pub program: PathBuf,
-    /// Off under the UI test driver, so a test never checks on its own.
+    /// Off under the UI test driver, unless a test asks for them.
     pub automatic_checks: bool,
     /// The setup an earlier run started on its way out, which stopped before it finished.
     pub failed_setup: Option<PendingSetup>,

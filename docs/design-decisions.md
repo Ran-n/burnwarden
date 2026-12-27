@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/27 13:48:45.851989
++ Revised: 	2026/12/27 14:06:34.620521
 -->
 
 # BurnWarden design decisions
@@ -172,7 +172,7 @@ The user found the free reset's and the update's buttons too tight (2026-12-22):
 
 Two seconds after every start, however recent the last check was; then an hour after each answer, and 15 minutes after a check that failed or found a release still going up (`update::Schedule`). Until 0.8.1 it waited a minute after the start and a day after the last success, saved across starts, so a release could stay unannounced for a day; the user decided on 2026-12-27 that every app says it as soon as it opens. The saved `last_check` is only what the line in Settings shows.
 
-The waits go by the computer's clock, looked at every 15 seconds at most: a timer doesn't count the time the computer sleeps, so one long timer would end late by that much, while a check that came due during sleep now runs within 15 seconds of waking. A clock set back starts the wait again, so it costs at most one. The requests stay few (two small ones an hour), carry no identifier, and stop with **Check for updates automatically** off.
+The waits go by the computer's clock, looked at every 15 seconds at most: a timer doesn't count the time the computer sleeps, so one long timer would end late by that much, while a check that came due during sleep now runs within 15 seconds of waking. A clock set back starts the wait again, so it costs at most one. The requests stay few (two small ones an hour), carry no identifier, and stop with **Check for updates automatically** off, save the one made on meeting settings from a newer version (D15).
 
 ## D26. The language is picked from its flag
 

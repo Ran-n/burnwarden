@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/27 13:48:45.697781
++ Revised: 	2026/12/27 14:06:33.918538
 -->
 
 <div align="center">
@@ -134,7 +134,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 ## Privacy and your data
 
 - **No account of its own, no telemetry.** BurnWarden talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
-- **Update checks.** It asks GitHub and GitLab for the latest release two seconds after every start, then every hour while it stays open (after 15 minutes when a check fails or a new release isn't complete yet). The request says only that it is BurnWarden and its version; like any request, it shows them your IP address. **Settings › Updates › Check for updates automatically** turns the checks off.
+- **Update checks.** It asks GitHub and GitLab for the latest release two seconds after every start, then every hour while it stays open (after 15 minutes when a check fails or a new release isn't complete yet). The request says only that it is BurnWarden and its version; like any request, it shows them your IP address. **Settings › Updates › Check for updates automatically** turns these checks off; it then asks only when you press **Check now**, or when it finds settings saved by a newer version of itself.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
 - **What it keeps.** Your settings in `%APPDATA%\Breren\burnwarden\config\settings.json`, a log (one file a day, the last 14) in `%APPDATA%\Breren\burnwarden\data\logs`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\burnwarden\cache\updates`. Your usage figures stay in memory and are gone when it quits.
 - **What Anthropic sees.** The same requests Claude Code makes for `/usage` and for its usage-promotion notices, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). BurnWarden only reads: nothing on your account is ever changed. Its button for a free limit reset opens claude.ai in your browser, where you use the reset yourself.

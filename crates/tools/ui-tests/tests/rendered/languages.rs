@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 13:46:42.905139
-+ Revised: 	2026/12/27 13:48:46.138856
++ Revised: 	2026/12/27 14:04:29.369650
 */
 
 //! The language picker in Settings › General: its list drawn, a pick kept, and each way to close it.
@@ -54,11 +54,19 @@ fn pick_each(app: &mut TestApp) -> Result<(), String> {
         app.wait_for(SOON, |state| state["language"] == code && state["settings"]["language"] == saved)?;
         app.settle()?;
         let after_pick = app.capture()?;
+        open_list(app)?;
+        let list_after_pick = app.capture()?;
         // Shown anew, nothing is open: the same picture means the pick closed the list.
         open_general(app, json!({}), NORMAL)?;
         if changed(&after_pick, &app.capture()?).is_some() {
             return Err(format!("the list didn't close after {saved}"));
         }
+        // Opened again on the same page, the list marks the language just picked.
+        open_list(app)?;
+        if changed(&list_after_pick, &app.capture()?).is_some() {
+            return Err(format!("the list opened after picking {saved} isn't the one for {saved}"));
+        }
+        close(app)?;
     }
     back_to_usage(app)
 }

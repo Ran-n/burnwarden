@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/27 13:40:54.489446
-+ Revised: 	2026/12/27 13:48:46.064260
++ Revised: 	2026/12/27 14:08:33.939978
 */
 
 //! The one way to change the language: a button with the flag and the name of the one in use, which
@@ -39,25 +39,30 @@ pub fn language_picker(
         .small()
         .outline()
         .accessibility_label(label)
-        .child(flag_and_name(current, window, cx))
+        .child(flag_and(current.own_name(), current, window, cx))
         .dropdown_caret(true)
         .dropdown_menu_with_anchor(Anchor::TopRight, move |menu, _, _| {
             Language::ALL.into_iter().fold(menu, |menu, language| {
                 let pick = pick.clone();
-                let item = PopupMenuItem::element(move |window, cx| flag_and_name(language, window, cx))
-                    .checked(language == current)
-                    .on_click(move |_, _, cx| pick(language, cx));
+                let item =
+                    PopupMenuItem::element(move |window, cx| flag_and(read_aloud(language), language, window, cx))
+                        .checked(language == current)
+                        .on_click(move |_, _, cx| pick(language, cx));
                 menu.item(item)
             })
         })
         .into_any_element()
 }
 
-/// A language as every list shows it. Its name is a text with an id, which is what a screen reader
-/// reads: the kit's menu gives a drawn item no name of its own.
-fn flag_and_name(language: Language, window: &mut Window, cx: &mut App) -> AnyElement {
-    let name = gpui_kit::Text::new(language.code().into(), language.own_name().into());
+/// A language as every list shows it: its flag, then `name`.
+fn flag_and(name: impl IntoElement, language: Language, window: &mut Window, cx: &mut App) -> AnyElement {
     div().flex().items_center().gap_2().child(flag(language, window, cx)).child(name).into_any_element()
+}
+
+/// The language's name for its item in the list. A text with an id is what a screen reader reads: the
+/// kit's menu gives a drawn item no name of its own.
+fn read_aloud(language: Language) -> gpui_kit::Text {
+    gpui_kit::Text::new(language.code().into(), language.own_name().into())
 }
 
 /// The flag in a thin border, so a white one has an edge on a light page.
