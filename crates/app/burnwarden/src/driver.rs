@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.203378
-+ Revised: 	2026/12/22 18:25:09.520959
++ Revised: 	2026/12/27 13:48:43.823386
 */
 
 //! The rendered UI test driver: debug builds started with `BURNWARDEN_UI_TEST=1` read one JSON
@@ -50,6 +50,12 @@ pub fn shows_window() -> bool {
 /// real-input tests that click it. Otherwise the tray's events come as driver commands.
 pub fn keeps_tray() -> bool {
     std::env::var_os("BURNWARDEN_UI_TEST_TRAY").is_some_and(|value| value == "1")
+}
+
+/// Whether the driven app makes its automatic update checks (`BURNWARDEN_UI_TEST_CHECKS=on`), for the
+/// test of the check at start. Otherwise a driven app checks only when told to.
+pub fn checks_for_updates() -> bool {
+    is_active() && std::env::var_os("BURNWARDEN_UI_TEST_CHECKS").is_some_and(|value| value == "on")
 }
 
 /// Whether animations play. Driven, Windows' setting is left out, so a run doesn't depend on the

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/22 18:25:11.362673
++ Revised: 	2026/12/27 13:48:45.634928
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -14,7 +14,7 @@ use std::time::Duration;
 use gpui_kit::{Context, Entity, Subscription, Task};
 use semver::Version;
 use session::Session;
-use update::{DownloadError, InstallError, Progress, ReleaseError, Status};
+use update::{DownloadError, InstallError, Progress, ReleaseError, Schedule, Status};
 
 use crate::{UpdateServices, newer};
 
@@ -94,10 +94,8 @@ pub struct Updater {
     pub(crate) problem: Option<Problem>,
     /// The offer hidden with ×, until the next start or another version.
     pub(crate) dismissed: Option<Version>,
-    /// Seconds since the epoch of a failed check after the last success.
-    pub(crate) failed_at: Option<i64>,
-    /// No automatic check before this (start-up plus a minute).
-    pub(crate) earliest: i64,
+    /// When this run checks next by itself.
+    pub(crate) next_check: Schedule,
     /// Bumped whenever the schedule changes, so stale timers do nothing.
     pub(crate) generation: u64,
     pub(crate) cancel: Arc<AtomicBool>,
@@ -117,7 +115,6 @@ pub struct Updater {
 
 impl Updater {
     pub fn new(services: UpdateServices, session: Entity<Session>, cx: &mut Context<Self>) -> Self {
-        let earliest = now().saturating_add(update::FIRST_CHECK_DELAY.as_secs() as i64);
         let status = (services.build == update::Build::Source).then_some(Status::SourceBuild);
         let problem = services.failed_setup.clone().map(|failed| Problem::Install {
             version: failed.version,
@@ -134,8 +131,7 @@ impl Updater {
             phase: Phase::Idle,
             problem,
             dismissed: None,
-            failed_at: None,
-            earliest,
+            next_check: Schedule::starting(now()),
             generation: 0,
             cancel: Arc::new(AtomicBool::new(false)),
             installed: Arc::new(AtomicBool::new(false)),

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/25 03:13:33.118830
++ Revised: 	2026/12/27 13:48:45.995508
 -->
 
 # BurnWarden user guide
@@ -133,10 +133,10 @@ effects* are off (Settings › Accessibility › Visual effects; read when BurnW
 | **Keep the window above other windows** | The window stays on top of other windows; on by default, and the same as the header's pin |
 | **Show where the week's usage went** | Shows or hides the weekly breakdown |
 | **Theme** | System, Light or Dark |
-| **Language** | System, Galego, English or Español |
+| **Language** | The flag and name of the language in use; press it for the list: Galego, English or Español. Until you pick one, BurnWarden uses Windows' language (English when it isn't one of these) |
 | **Keep running in the tray when I close the window** | Closing the window hides it instead of quitting |
 | **Start at logon (in the tray)** | Starts BurnWarden hidden in the tray when you log on to Windows |
-| **Check for updates automatically** | Looks for a new version a minute after BurnWarden starts (also when it starts in the tray), then once a day; after a failed check, an hour later |
+| **Check for updates automatically** | On by default. Looks for a new version two seconds after every start (also when it starts in the tray), then every hour while BurnWarden is open; 15 minutes later when a check fails or the new version isn't ready for download yet. When the computer wakes from sleep, a check that came due meanwhile runs right away |
 
 Everything you change, including the window's place and size, is remembered.
 

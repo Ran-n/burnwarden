@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/22 19:55:50.210656
++ Revised: 	2026/12/27 13:48:44.851962
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -203,6 +203,11 @@ impl TestApp {
     /// A click at physical client coordinates, posted to the window.
     pub fn click(&self, (x, y): (i32, i32)) -> Result<(), String> {
         desktop::test_window::click(self.window()?, x, y).map_err(|error| error.to_string())
+    }
+
+    /// Escape, posted to the window.
+    pub fn press_escape(&self) -> Result<(), String> {
+        desktop::test_window::press_escape(self.window()?).map_err(|error| error.to_string())
     }
 
     /// Turns the mouse wheel over physical client coordinates; positive notches scroll down.

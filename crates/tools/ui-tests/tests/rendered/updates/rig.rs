@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.988645
-+ Revised: 	2026/12/22 18:25:10.835478
++ Revised: 	2026/12/27 13:48:45.090791
 */
 
 //! An app that believes it is a Windows release build, a local forge with a signed release, a
@@ -88,19 +88,32 @@ impl Rig {
 
     /// Starts the app on the settings page (its content doesn't depend on the clock).
     pub fn launch(&self) -> Result<TestApp, String> {
-        let environment = [
-            ("BURNWARDEN_RELEASE_TARGET", "windows-x86_64".to_owned()),
-            ("BURNWARDEN_UPDATE_SOURCES", format!("{}|{}", self.forge.url("/github"), self.forge.url("/gitlab"))),
-            ("BURNWARDEN_UPDATE_KEY", self.key.public().to_minisign()),
-            ("BURNWARDEN_UPDATE_DIR", self.downloads.display().to_string()),
-            ("BURNWARDEN_UPDATE_REPLACE", self.program.display().to_string()),
-        ];
-        let mut app = self.home.launch(&environment)?;
+        let mut app = self.home.launch(&self.environment())?;
         app.show(
             json!({"page":"settings","settings_tab":"updates","theme":"light","language":"english"}),
             crate::screens::NORMAL,
         )?;
         Ok(app)
+    }
+
+    /// Starts the app with `settings` already saved and its automatic checks on.
+    pub fn launch_checking_by_itself(&self, settings: &serde_json::Value) -> Result<TestApp, String> {
+        let file = self.home.path().join("config").join("settings.json");
+        std::fs::write(file, settings.to_string()).map_err(|error| error.to_string())?;
+        let mut environment = self.environment().to_vec();
+        environment.push(("BURNWARDEN_UI_TEST_CHECKS", "on".to_owned()));
+        self.home.launch(&environment)
+    }
+
+    /// A release build that asks this rig's forge, trusts its key and replaces its program.
+    fn environment(&self) -> [(&'static str, String); 5] {
+        [
+            ("BURNWARDEN_RELEASE_TARGET", "windows-x86_64".to_owned()),
+            ("BURNWARDEN_UPDATE_SOURCES", format!("{}|{}", self.forge.url("/github"), self.forge.url("/gitlab"))),
+            ("BURNWARDEN_UPDATE_KEY", self.key.public().to_minisign()),
+            ("BURNWARDEN_UPDATE_DIR", self.downloads.display().to_string()),
+            ("BURNWARDEN_UPDATE_REPLACE", self.program.display().to_string()),
+        ]
     }
 
     /// Check now, and wait until the offer is known.

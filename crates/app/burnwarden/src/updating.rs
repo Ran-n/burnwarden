@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/25 02:19:52.918141
++ Revised: 	2026/12/27 13:48:44.002141
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs) or, for an
@@ -38,7 +38,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
 /// A backstop only: the download enforces its own 30-minute and stall limits.
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(31 * 60);
 
-/// Whether the updater checks on its own; never under the test driver.
+/// Whether the updater checks on its own; under the test driver only when a test asks for it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AutomaticChecks {
     Allowed,

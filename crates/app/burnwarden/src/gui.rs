@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/24 21:30:00.986521
++ Revised: 	2026/12/27 13:48:43.892998
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -49,9 +49,11 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: Arc<LogFile>) -> ExitCo
             return ExitCode::FAILURE;
         }
     };
-    let checks = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
+    let unless_driven = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
+    let checks = if driver::checks_for_updates() { AutomaticChecks::Allowed } else { unless_driven };
     let update_services = updating::services(paths, checks);
-    updating::start_up_chores(&update_services, start, checks);
+    // Driven, never: these would finish an older version's update with this computer's own record.
+    updating::start_up_chores(&update_services, start, unless_driven);
     let told = Told::default();
     let launch = Launch { wiring, update_services, listener, events, start, told: told.clone(), log_file };
     gpui_kit::application().with_assets(ui::AppAssets).run(move |cx| launch.open(cx));

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/22 19:55:51.091552
++ Revised: 	2026/12/27 13:48:44.942515
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
@@ -18,6 +18,7 @@ mod bars;
 mod clicks;
 mod gauges;
 mod hiding;
+mod languages;
 mod locked;
 mod pace;
 mod promotion;
@@ -66,6 +67,7 @@ fn main() -> ExitCode {
         slow_down::cases(),
         about::cases(),
         clicks::cases(),
+        languages::cases(),
         hiding::cases(),
         updates::cases(),
     ];

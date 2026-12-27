@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/22 11:55:30.188396
++ Revised: 	2026/12/27 13:48:45.234855
 */
 
 //! The settings page's entity: the section of the tab chosen in the window's header (General,
@@ -40,7 +40,7 @@ impl SettingsView {
     }
 
     /// The choices, one a line, then the switches.
-    fn general(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
+    fn general(&self, language: Language, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         div()
             .flex()
             .flex_col()
@@ -48,7 +48,7 @@ impl SettingsView {
             .text_sm()
             .child(row(language, Text::RefreshEvery, meter::refresh(self, cx)))
             .child(row(language, Text::Theme, appearance::theme(self, language, cx)))
-            .child(row(language, Text::SectionLanguage, appearance::language(self, language, cx)))
+            .child(row(language, Text::SectionLanguage, appearance::language(self, language, window, cx)))
             .children(meter::switches(self, language, cx))
             .children(system::switches(self, language, cx))
             .into_any_element()
@@ -69,7 +69,7 @@ impl Render for SettingsView {
         let body = match tab {
             // Its long text scrolls by itself.
             SettingsTab::Licence => return div().size_full().child(licence::render(&self.session, language)),
-            SettingsTab::General => self.general(language, cx),
+            SettingsTab::General => self.general(language, window, cx),
             SettingsTab::Updates => updates_ui::section(&self.updater, language, cx),
             SettingsTab::About => about::render(&self.session, self.updater.read(cx).build(), window, cx),
         };

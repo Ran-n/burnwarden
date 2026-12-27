@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:49.643731
-+ Revised: 	2026/12/20 00:23:18.296916
++ Revised: 	2026/12/27 13:48:44.715580
 */
 
 //! Another process's window, for the rendered UI tests: find it, capture its pixels with
@@ -29,14 +29,16 @@ mod imp {
     };
     use windows_sys::Win32::Storage::Xps::PrintWindow;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetClientRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE, WM_LBUTTONDOWN,
-        WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
+        EnumWindows, GetClientRect, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, WM_CLOSE, WM_KEYDOWN,
+        WM_KEYUP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL,
     };
 
     use super::Capture;
 
     /// The left button is down (`MK_LBUTTON`).
     const LEFT_BUTTON: usize = 0x0001;
+    /// The Escape key (`VK_ESCAPE`).
+    const ESCAPE: usize = 0x1B;
     /// One notch of a mouse wheel (`WHEEL_DELTA`).
     const WHEEL_NOTCH: i32 = 120;
     /// `PW_CLIENTONLY | PW_RENDERFULLCONTENT`: the client area, DirectX content included.
@@ -130,6 +132,11 @@ mod imp {
         post(hwnd, WM_LBUTTONUP, 0, (x, y))
     }
 
+    pub fn press_escape(hwnd: isize) -> io::Result<()> {
+        post(hwnd, WM_KEYDOWN, ESCAPE, (0, 0))?;
+        post(hwnd, WM_KEYUP, ESCAPE, (0, 0))
+    }
+
     /// `notches` turns of the wheel over client point (x, y); positive scrolls down. The wheel
     /// message carries screen coordinates, unlike the button messages.
     pub fn scroll(hwnd: isize, x: i32, y: i32, notches: i32) -> io::Result<()> {
@@ -170,6 +177,10 @@ mod imp {
         Err(io::Error::from(io::ErrorKind::Unsupported))
     }
 
+    pub fn press_escape(_hwnd: isize) -> io::Result<()> {
+        Err(io::Error::from(io::ErrorKind::Unsupported))
+    }
+
     pub fn scroll(_hwnd: isize, _x: i32, _y: i32, _notches: i32) -> io::Result<()> {
         Err(io::Error::from(io::ErrorKind::Unsupported))
     }
@@ -197,6 +208,11 @@ pub fn hover(hwnd: isize, x: i32, y: i32) -> io::Result<()> {
 /// A left click at client coordinates (physical pixels), sent as window messages.
 pub fn click(hwnd: isize, x: i32, y: i32) -> io::Result<()> {
     imp::click(hwnd, x, y)
+}
+
+/// Presses and lets go of Escape in the window, sent as window messages.
+pub fn press_escape(hwnd: isize) -> io::Result<()> {
+    imp::press_escape(hwnd)
 }
 
 /// Turns the mouse wheel `notches` times over client coordinates (physical pixels); positive

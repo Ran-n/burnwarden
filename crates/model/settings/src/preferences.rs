@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/22 23:27:07.580213
++ Revised: 	2026/12/27 13:48:44.267898
 */
 
 use serde::{Deserialize, Serialize};
@@ -34,6 +34,15 @@ impl Language {
         }
     }
 
+    /// The language's name in itself, never translated.
+    pub fn own_name(self) -> &'static str {
+        match self {
+            Language::English => "English",
+            Language::Spanish => "Español",
+            Language::Galician => "Galego",
+        }
+    }
+
     /// Picks the language for a system locale such as `es-ES`; English when it isn't translated.
     pub fn for_locale(locale: &str) -> Language {
         let primary = locale.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
@@ -59,7 +68,7 @@ pub struct Settings {
     /// The format version; a file that doesn't say is the current one.
     #[serde(deserialize_with = "or_default")]
     pub version: SchemaVersion,
-    /// The language picked in Settings; `None` follows the system language.
+    /// The language picked in Settings; `None`, until one is, follows the system language.
     #[serde(deserialize_with = "or_default")]
     pub language: Option<Language>,
     /// The theme: light, dark or the system's.

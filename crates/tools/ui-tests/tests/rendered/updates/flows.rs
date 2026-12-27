@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.157982
-+ Revised: 	2026/12/22 18:25:10.769645
++ Revised: 	2026/12/27 13:58:37.315506
 */
 
 //! Offer, install and restart; skip; settings before a check; cancel and quit mid-download;
@@ -20,6 +20,8 @@ use crate::Case;
 pub fn cases() -> Vec<Case> {
     vec![
         ("update settings before a check".to_owned(), Box::new(|_| settings_before_check())),
+        ("update check at every start".to_owned(), Box::new(|_| check_at_start())),
+        ("update no check at start when off".to_owned(), Box::new(|_| no_check_at_start_when_off())),
         ("update offer, install and restart".to_owned(), Box::new(|_| install_and_restart())),
         ("update skip this version".to_owned(), Box::new(|_| skip_version())),
         ("update cancel mid-download".to_owned(), Box::new(|_| cancel_download())),
@@ -38,6 +40,34 @@ fn settings_before_check() -> Result<(), String> {
         snapshot::check(&format!("settings-updates-release-{theme}"), &app.capture()?)?;
     }
     app.quit().map(drop)
+}
+
+/// Settings whose last check was a moment ago, with `automatic` as the choice to check by itself.
+fn just_checked(automatic: &serde_json::Value) -> serde_json::Value {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_secs());
+    json!({"theme":"light","language":"english","page":"meter",
+        "updates":{"check_automatically":automatic,"last_check":now}})
+}
+
+/// A start looks for a new version by itself and offers it, even just after the last check.
+fn check_at_start() -> Result<(), String> {
+    let rig = Rig::new("update-start")?;
+    let mut app = rig.launch_checking_by_itself(&just_checked(&json!(true)))?;
+    app.wait_for(Duration::from_secs(20), |s| s["update"]["status"] == format!("available {NEW}"))?;
+    find_banner(&mut app, Bar::Offer)?;
+    app.quit().map(drop)?;
+    let asked = (rig.forge.hits("/github"), rig.forge.hits("/gitlab"));
+    if asked == (1, 1) { Ok(()) } else { Err(format!("GitHub and GitLab were asked {asked:?} times, not once")) }
+}
+
+/// With automatic checks off, a start asks nobody.
+fn no_check_at_start_when_off() -> Result<(), String> {
+    let rig = Rig::new("update-start-off")?;
+    let app = rig.launch_checking_by_itself(&just_checked(&json!(false)))?;
+    // Well past the two seconds a start waits.
+    std::thread::sleep(Duration::from_secs(5));
+    app.quit().map(drop)?;
+    if rig.forge.requests().is_empty() { Ok(()) } else { Err("it checked with automatic checks off".to_owned()) }
 }
 
 /// The offer banner in both themes; a click on Update and restart installs and restarts.

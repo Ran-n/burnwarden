@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.507933
-+ Revised: 	2026/12/22 19:55:58.662961
++ Revised: 	2026/12/27 13:48:45.406093
 */
 
 //! What every screen of BurnWarden shares: words, formats, theme and small controls.
@@ -11,6 +11,7 @@ mod assets;
 mod controls;
 mod format;
 mod i18n;
+mod languages;
 mod theme;
 mod vector_picture;
 
@@ -25,5 +26,6 @@ pub use format::{
     format_percent, reset_line,
 };
 pub use i18n::{Text, http_reason, tr, tr_with};
+pub use languages::language_picker;
 pub use theme::{apply_theme, gold_text, green_text};
 pub use vector_picture::VectorPicture;

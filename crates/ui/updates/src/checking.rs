@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/22 19:55:58.764242
++ Revised: 	2026/12/27 13:58:36.638526
 */
 
 //! The schedule and the check itself.
@@ -10,12 +10,15 @@ use std::time::Duration;
 
 use gpui_kit::{App, Context};
 use semver::Version;
-use update::{Build, ReleaseError, Status, Want, check, forge_sources, next_check_at};
+use update::{Build, Outcome, ReleaseError, Status, Want, check, forge_sources};
 
 use crate::model::now;
 use crate::{Phase, Problem, Purpose, Updater, worker};
 
 const LOG: &str = "burnwarden::update";
+/// The longest the timer sleeps before it reads the clock again: a computer's sleep doesn't count in
+/// a timer, so one long wait would end late by as much.
+const CLOCK_LOOK: Duration = Duration::from_secs(15);
 
 /// The status when no source could be asked: every source is named with the same reason.
 fn all_sources_failed(reason: &ReleaseError) -> Status {
@@ -64,19 +67,24 @@ impl Updater {
     pub(crate) fn schedule(&mut self, cx: &mut Context<Self>) {
         self.generation += 1;
         let generation = self.generation;
-        let preferences = self.session.read(cx).settings().updates.clone();
-        if !self.services.automatic_checks || !preferences.check_automatically || self.is_source_build() {
+        let is_wanted = self.session.read(cx).settings().updates.check_automatically;
+        if !self.services.automatic_checks || !is_wanted || self.is_source_build() {
             self.timer = None;
             return;
         }
-        let at = next_check_at(preferences.last_check, self.failed_at, now(), self.earliest);
-        let wait = Duration::from_secs(u64::try_from(at - now()).unwrap_or(0));
         self.timer = Some(cx.spawn(async move |this, cx| {
-            cx.background_executor().timer(wait).await;
+            while let Ok(Some(left)) = this.update(cx, |updater, _| updater.wait_left()) {
+                cx.background_executor().timer(left.min(CLOCK_LOOK)).await;
+            }
             if this.update(cx, |updater, cx| updater.check_if_current(generation, cx)).is_err() {
                 tracing::debug!(target: LOG, "window closed before the check was due");
             }
         }));
+    }
+
+    /// How long the automatic check still waits; `None` once it is due.
+    fn wait_left(&mut self) -> Option<Duration> {
+        Some(self.next_check.time_left(now())).filter(|left| !left.is_zero())
     }
 
     pub fn set_check_automatically(&mut self, choice: AutoCheck, cx: &mut Context<Self>) {
@@ -139,10 +147,10 @@ impl Updater {
         if origin == CheckOrigin::NewerData {
             self.newer_pending = matches!(status, Status::Failed(_));
         }
+        self.next_check.check_ended(outcome(&status), now());
         match status {
             Status::Failed(reasons) => {
                 tracing::warn!(target: LOG, ?reasons, "update check failed");
-                self.failed_at = Some(now());
                 if origin == CheckOrigin::User {
                     self.problem = Some(Problem::CheckFailed(reasons.clone()));
                 }
@@ -153,7 +161,6 @@ impl Updater {
             }
             status => {
                 tracing::info!(target: LOG, ?status, "update check finished");
-                self.failed_at = None;
                 if matches!(self.problem, Some(Problem::CheckFailed(_))) {
                     self.problem = None;
                 }
@@ -201,6 +208,15 @@ impl Updater {
             self.status = None;
         }
         self.check_now(CheckOrigin::User, cx);
+    }
+}
+
+/// What a check's status means for the next one: a failure, or a release still going up, is asked
+/// about again sooner.
+fn outcome(status: &Status) -> Outcome {
+    match status {
+        Status::Failed(_) | Status::NoBuild(_) => Outcome::Unsettled,
+        _ => Outcome::Answered,
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.122320
-+ Revised: 	2026/12/22 18:25:11.333224
++ Revised: 	2026/12/27 13:58:37.147153
 */
 
 use semver::Version;
@@ -35,6 +35,15 @@ fn a_second_check_waits_for_the_first() {
 #[test]
 fn a_source_build_never_checks() {
     assert!(!may_start_check(CheckSlot::Free, Build::Source, &Phase::Idle));
+}
+
+#[test]
+fn a_failure_and_a_release_still_going_up_are_asked_about_sooner() {
+    let version = Version::new(1, 2, 0);
+    assert_eq!(outcome(&all_sources_failed(&ReleaseError::Crashed)), Outcome::Unsettled);
+    assert_eq!(outcome(&Status::NoBuild(version.clone())), Outcome::Unsettled);
+    assert_eq!(outcome(&Status::UpToDate), Outcome::Answered);
+    assert_eq!(outcome(&Status::Skipped(version)), Outcome::Answered);
 }
 
 #[test]

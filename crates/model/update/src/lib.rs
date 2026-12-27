@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.668015
-+ Revised: 	2026/12/25 01:33:07.174545
++ Revised: 	2026/12/27 13:48:44.482391
 */
 
 //! The in-app updater, without any window: every rule here is testable on its own.
@@ -36,7 +36,7 @@ pub use registration::{
     is_behind_its_program, is_installed_copy, sync_registration,
 };
 pub use release::{Asset, Release, ReleaseError, parse_github, parse_gitlab, parse_tag};
-pub use schedule::{CHECK_INTERVAL, FIRST_CHECK_DELAY, RETRY_INTERVAL, next_check_at};
+pub use schedule::{CHECK_INTERVAL, FIRST_CHECK_DELAY, Outcome, RETRY_INTERVAL, Schedule};
 pub use source::{
     ForgeSource, GITHUB_LATEST, GITLAB_LATEST, RELEASE_JSON_LIMIT, ReleaseSource, SMALL_FILE_LIMIT, SourceUrls,
     forge_sources,

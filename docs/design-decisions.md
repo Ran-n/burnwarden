@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/25 03:13:33.064172
++ Revised: 	2026/12/27 13:48:45.851989
 -->
 
 # BurnWarden design decisions
@@ -167,3 +167,15 @@ To fit the smallest window, Breren's logo moved up beside the app's name (the ve
 ## D24. Room around button labels
 
 The user found the free reset's and the update's buttons too tight (2026-12-22): the kit's small sizes leave a label almost touching the edges. Buttons with a label come from two shared helpers in `crates/ui/shared/src/controls.rs`: `ui::bar_button` (24 px high, 10 px at the sides) for bars and lines of small text, and `ui::page_button` (28 px, 12 px) for a page's own actions. The update bar, Settings' Updates and **Use on claude.ai** use them; the borderless ones elsewhere (Refresh, About's links, the header) keep the kit's sizes. The update bar stays 32 px high, its own padding giving way to the taller buttons. The countdown's panel has 1 px gaps instead of 4 when both the credits line and the free reset share it: its bottom edge was cut off in the smallest window.
+
+## D25. When it looks for updates
+
+Two seconds after every start, however recent the last check was; then an hour after each answer, and 15 minutes after a check that failed or found a release still going up (`update::Schedule`). Until 0.8.1 it waited a minute after the start and a day after the last success, saved across starts, so a release could stay unannounced for a day; the user decided on 2026-12-27 that every app says it as soon as it opens. The saved `last_check` is only what the line in Settings shows.
+
+The waits go by the computer's clock, looked at every 15 seconds at most: a timer doesn't count the time the computer sleeps, so one long timer would end late by that much, while a check that came due during sleep now runs within 15 seconds of waking. A clock set back starts the wait again, so it costs at most one. The requests stay few (two small ones an hour), carry no identifier, and stop with **Check for updates automatically** off.
+
+## D26. The language is picked from its flag
+
+One button in Settings › General shows the flag and name of the language in use and opens the list of all, each with its flag and its own name (`ui::language_picker`); the user chose this on 2026-12-27 for every app, instead of a row of text buttons. *System* is no longer a choice, because it isn't a language and has no flag: until one is picked the app follows Windows, and shows that language's flag. A copy that had *System* keeps following Windows until a language is picked. BurnWarden has no sign-in screen of its own (it reads Claude Code's), so the picker is only in Settings.
+
+The flags are drawings of ours (`assets/flags`, all 3:2 in a thin border), never emoji, which Windows shows as two letters: the United Kingdom's for English, Galicia's without the coat of arms, and Spain's civil flag, which has none. The list is the kit's menu, which closes on a pick, on Escape and on a press elsewhere; the kit gives a drawn item no name for screen readers, so the language's name is a text with an id, which they read.

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/25 03:44:31.859521
++ Revised: 	2026/12/27 13:48:45.752852
 -->
 
 # Changelog
@@ -11,6 +11,17 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+
+- Added each language's flag beside its name where the language is chosen
+
+### Changed
+
+- Changed the automatic update check to run two seconds after every start and every hour while BurnWarden stays open, instead of once a day, so a new version shows as soon as you open it; after a failed check, or a release still going up, it asks again in 15 minutes instead of an hour
+- Changed an update check that came due while the computer slept to run as soon as it wakes
+- Changed the language choice in Settings to one button with the flag and name of the language in use, which opens the list of languages; *System* is no longer in it, and BurnWarden follows Windows' language until you pick one
+- Changed the README's privacy notes to say when BurnWarden looks for updates, what the request holds and how to turn it off
 
 ## [0.8.1] - 2026-12-25
 

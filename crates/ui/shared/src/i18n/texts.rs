@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/25 01:33:07.504118
++ Revised: 	2026/12/27 13:48:45.288000
 */
 
 //! Every text with its English, Spanish and Galician wording, one entry each.
@@ -163,10 +163,6 @@ texts! {
     ThemeLight => "Light", "Claro", "Claro";
     ThemeDark => "Dark", "Oscuro", "Escuro";
     SectionLanguage => "Language", "Idioma", "Idioma";
-    LanguageSystem => "System", "Sistema", "Sistema";
-    LanguageEnglish => "English", "English", "English";
-    LanguageGalician => "Galego", "Galego", "Galego";
-    LanguageSpanish => "Español", "Español", "Español";
     CloseToTray => "Keep running in the tray when I close the window", "Seguir en la bandeja al cerrar la ventana",
         "Seguir na bandexa ao pechar a xanela";
     StartAtLogonTray => "Start at logon (in the tray)", "Iniciar al entrar en el sistema (en la bandeja)",
