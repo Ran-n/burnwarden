@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/27 16:22:38.369526
+#+ Revised: 	2026/12/27 19:12:43.272071
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -11,7 +11,7 @@ members = ["crates/*/*"]
 default-members = ["crates/app/burnwarden"]
 
 [workspace.package]
-version = "0.9.0"
+version = "0.9.1"
 edition = "2024"
 license-file = "LICENSE"
 authors = ["Ran# <ran.hash@proton.me>"]
