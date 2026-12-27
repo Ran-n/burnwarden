@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/27 14:06:34.620521
++ Revised: 	2026/12/27 14:31:54.377725
 -->
 
 # BurnWarden design decisions
@@ -110,7 +110,7 @@ A running copy listens on a loopback port and writes it to a file, so a second l
 
 ## D17. Dependency advisories we can't act on
 
-`cargo audit` reports no vulnerabilities (the one found before 0.1.0, RUSTSEC-2026-0620 in `curve25519-dalek` 4, was fixed by moving to `ed25519-dalek` 3). It still warns about 11 crates, all brought in by the toolkit, none by a choice of ours: `paste`, `instant`, `rustybuzz`, `ttf-parser` and `rustls-pemfile` through `gpui-kit` (its components, text shaping, SVG and asset loading); `glib`, `proc-macro-error`, `zbus_names`, `zvariant` and `zvariant_derive` through the Linux tray and accessibility crates, which a Windows build doesn't compile; and `chrono`, unmaintained, which `gpui` itself depends on, so dropping it from our own crates wouldn't remove it. They're rechecked at every release; a warning that becomes a vulnerability blocks it.
+`cargo audit` reports no vulnerabilities but one ignored on purpose, below (the one found before 0.1.0, RUSTSEC-2026-0620 in `curve25519-dalek` 4, was fixed by moving to `ed25519-dalek` 3). It still warns about 11 crates, all brought in by the toolkit, none by a choice of ours: `paste`, `instant`, `rustybuzz`, `ttf-parser` and `rustls-pemfile` through `gpui-kit` (its components, text shaping, SVG and asset loading); `glib`, `proc-macro-error`, `zbus_names`, `zvariant` and `zvariant_derive` through the Linux tray and accessibility crates, which a Windows build doesn't compile; and `chrono`, unmaintained, which `gpui` itself depends on, so dropping it from our own crates wouldn't remove it. They're rechecked at every release; a warning that becomes a vulnerability blocks it, unless the library is never built into the program and has no fix to move to, and the user agrees to ignore it. Such an advisory is one entry in `.cargo/audit.toml`, with the reason and when to drop it. There is one: RUSTSEC-2026-0724 in `zbus` 5 (Linux only; agreed on 2026-12-27), which the toolkit's `accesskit_unix` still asks for; `zbus` 6 was updated.
 
 ## D18. Renamed from claudemeter, without stranding its copies
 

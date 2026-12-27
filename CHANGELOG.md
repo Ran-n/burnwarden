@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 14:27:38.920242
++ Revised: 	2026/12/27 14:31:54.411246
 -->
 
 # Changelog
@@ -25,7 +25,7 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ### Security
 
-- Updated `zbus` 6 to 6.9.0 for RUSTSEC-2026-0724; it is a Linux library that the Windows program never contains
+- Updated `zbus` 6 to 6.9.0 for RUSTSEC-2026-0724; it is a Linux library that the Windows program never contains, so the dependency check ignores the same advisory in `zbus` 5, which the toolkit still asks for
 
 ## [0.8.1] - 2026-12-25
 

@@ -1,0 +1,15 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/27 14:31:54.229115
+#+ Revised: 	2026/12/27 14:31:54.229115
+# ------------------------------------------------------------------------------
+
+# `cargo audit` settings. Every ignored advisory says why it can't affect BurnWarden (design decisions, D17).
+[advisories]
+ignore = [
+    # zbus 5 (D-Bus, Linux only): Cargo.lock lists it because the toolkit has a Linux half; BurnWarden is
+    # built for Windows only, so it is never compiled (`cargo tree --workspace -i zbus@5.19.0` prints
+    # nothing). Drop this once no zbus older than 6.9.0 is left in Cargo.lock: accesskit_unix 0.24.2, the
+    # newest on 2026-12-27, still asks for zbus 5.
+    "RUSTSEC-2026-0724",
+]
