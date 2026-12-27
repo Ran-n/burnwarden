@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/27 14:06:33.918538
++ Revised: 	2026/12/27 20:21:28.564585
 -->
 
 <div align="center">
@@ -20,7 +20,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="https://gitlab.com/Ran-n/burnwarden/-/releases"><img src="assets/badges/gitlab-releases.svg" alt="GitLab releases"></a>
 
 <a href="https://github.com/Ran-n/burnwarden/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/burnwarden?include_prereleases&label=version" alt="Latest version"></a>
-<a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
+<a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.1"></a>
 
 <img src="assets/screenshots/meter.svg" width="460" alt="BurnWarden's wide, low window: tabs for Usage, Credits, Resets and Activity; the plan, Max 5× (its multiple in gold), then the account, in one line; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
@@ -240,7 +240,7 @@ Contributions are welcome; [CONTRIBUTING.md](CONTRIBUTING.md) explains how. Cont
 
 ## License
 
-[PayBack License (PBL) v2.0](LICENSE): free for personal and non-commercial use; commercial use shares revenue with the contributors.
+[PayBack License (PBL) v2.1](LICENSE): free for personal and non-commercial use; commercial use shares revenue with the contributors.
 
 ---
 

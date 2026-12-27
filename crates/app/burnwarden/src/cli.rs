@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.995588
-+ Revised: 	2026/12/15 20:03:08.612963
++ Revised: 	2026/12/27 20:21:28.767187
 */
 
 //! Command-line arguments.
@@ -12,7 +12,7 @@ use update::REPLACE_FLAG;
 
 pub const HELP: &str = "\
 burnwarden — shows how much of your Claude plan you've used.
-Made by Breren · https://breren.com · PayBack License (PBL) v2.0
+Made by Breren · https://breren.com · PayBack License (PBL) v2.1
 
 Usage:
   burnwarden             open the app
@@ -143,6 +143,6 @@ mod tests {
     #[test]
     fn version_line_carries_the_manifest_version() {
         assert_eq!(version_line(), format!("burnwarden {}", env!("CARGO_PKG_VERSION")));
-        assert!(HELP.contains("Breren") && HELP.contains("PBL) v2.0"));
+        assert!(HELP.contains("Breren") && HELP.contains("PBL) v2.1"));
     }
 }

@@ -12,6 +12,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 
 ## [Unreleased]
 
+### Changed
+
+- The license is now PBL v2.1; earlier releases stay under v2.0
+
 ## [0.9.1] - 2026-12-27
 
 ### Fixed
