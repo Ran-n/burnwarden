@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/25 03:13:32.980831
+#+ Revised: 	2026/12/27 20:21:28.133292
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -96,14 +96,18 @@ jobs:
           ./packaging/windows/build-installer.ps1 -Binary $env:BINARY -OutputDir dist
           # Also the upgrade from the latest published release, which a clean runner can install.
           $previous = gh release list --repo $env:GITHUB_REPOSITORY --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty'
+          # pwsh goes on after a program fails: unchecked, a failed `gh` would skip the upgrade tests unseen.
+          if ($LASTEXITCODE) { throw 'the latest release could not be read' }
           if ($previous) {
             gh release download $previous --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir previous
+            if ($LASTEXITCODE) { throw "the setup of $previous could not be downloaded" }
             # A release in the bridge period has the same installer under both names: either will do.
             $setup = Get-ChildItem previous -Filter '*-setup.exe' | Sort-Object Name | Select-Object -First 1
             ./packaging/windows/test-installer.ps1 -Previous $setup.FullName
             # And, until update::BRIDGE_UNTIL, from the last release under the old name.
             if ($previous -ne $env:LAST_CLAUDEMETER) {
               gh release download $env:LAST_CLAUDEMETER --repo $env:GITHUB_REPOSITORY --pattern '*-setup.exe' --dir claudemeter
+              if ($LASTEXITCODE) { throw "the setup of $env:LAST_CLAUDEMETER could not be downloaded" }
               $setup = Get-ChildItem claudemeter -Filter '*-setup.exe' | Select-Object -First 1
               ./packaging/windows/test-installer.ps1 -Previous $setup.FullName
             }
