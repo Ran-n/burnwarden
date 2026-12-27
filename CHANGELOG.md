@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/27 14:14:22.693275
++ Revised: 	2026/12/27 14:27:38.920242
 -->
 
 # Changelog
@@ -22,6 +22,10 @@ All notable changes to BurnWarden (called claudemeter up to 0.3.1) are recorded 
 - Changed an update check that came due while the computer slept to run as soon as it wakes
 - Changed the language choice in Settings to one button with the flag and name of the language in use, which opens the list of languages; *System* is no longer in it, and BurnWarden follows Windows' language until you pick one
 - Changed the README's privacy notes to say when BurnWarden looks for updates, what the request holds and how to turn it off
+
+### Security
+
+- Updated `zbus` 6 to 6.9.0 for RUSTSEC-2026-0724; it is a Linux library that the Windows program never contains
 
 ## [0.8.1] - 2026-12-25
 
